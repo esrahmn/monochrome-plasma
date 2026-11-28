@@ -1,4 +1,4 @@
-function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/monochrome-plasma"
+function sync-dots --description "Sync portable KDE Plasma settings to ~/monochrome-plasma"
     set -l REPO "$HOME/monochrome-plasma"
     mkdir -p "$REPO/config" "$REPO/local/share" "$REPO/system/sddm" "$REPO/system/grub" "$REPO/screenshots"
 
@@ -34,8 +34,8 @@ function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/mono
         end
     end
 
-    # 1. Konfigurasi tampilan. Layout panel dan lockscreen dikecualikan karena
-    #    sering menyimpan path wallpaper, resolusi, dan widget khusus mesin.
+    # 1. Display settings. The panel layout and lockscreen are excluded because they
+    #    often contain machine-specific wallpaper paths, resolutions, and widgets.
     for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc konsolerc starship.toml
         __copy_file "$HOME/.config/$f" "$REPO/config/$f"
     end
@@ -43,7 +43,7 @@ function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/mono
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"
     __copy_file "$HOME/.config/gtk-4.0/settings.ini" "$REPO/config/gtk-4.0/settings.ini"
 
-    # 2. Terminal & CLI. Simpan path Fastfetch sebagai template portable.
+    # 2. Terminal & CLI. Store the Fastfetch path as a portable template.
     __copy_file "$HOME/.config/fish/config.fish" "$REPO/config/fish/config.fish"
     __copy_dir "$HOME/.config/fish/functions" "$REPO/config/fish/functions"
     __copy_dir "$HOME/.config/fastfetch" "$REPO/config/fastfetch"
@@ -55,7 +55,7 @@ function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/mono
     end
     __copy_dir "$HOME/.config/cava" "$REPO/config/cava"
 
-    # 3. Custom Liquid Glass Lockscreen & aset tema lokal.
+    # 3. Custom Liquid Glass Lockscreen and local theme assets.
     __copy_dir "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$REPO/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
     __copy_dir "$HOME/.local/share/icons/WhiteSur-Monochrome" "$REPO/local/share/icons/WhiteSur-Monochrome"
     __copy_dir "$HOME/.local/share/plasma/look-and-feel/Monochrome" "$REPO/local/share/plasma/look-and-feel/Monochrome"
@@ -63,12 +63,12 @@ function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/mono
     __copy_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"
 
-    # 4. Konfigurasi SDDM & GRUB (jika terbaca tanpa root).
+    # 4. SDDM & GRUB configs (when readable without root).
     __copy_file "/usr/share/sddm/themes/MacSDDM/theme.conf" "$REPO/system/sddm/MacSDDM-theme.conf"
     __copy_dir "/etc/sddm.conf.d" "$REPO/system/sddm/sddm.conf.d"
     __copy_file "/etc/default/grub" "$REPO/system/grub/grub"
 
-    # 5. File pendukung repo (hanya dibuat jika belum ada).
+    # 5. Repository support files (created only if they do not already exist).
     touch "$REPO/screenshots/.gitkeep"
     if not test -f "$REPO/.gitignore"
         printf '%s\n' '.DS_Store' '*.bak' '*~' '.env' '.env.*' '!.env.example' '*.pem' '*.key' '*.swp' > "$REPO/.gitignore"
@@ -87,5 +87,5 @@ function sync-dots --description "Sync konfigurasi portable KDE Plasma ke ~/mono
     end
 
     functions -e __copy_file __copy_dir
-    echo "Selesai! Konfigurasi portable disalin ke $REPO"
+    echo "Done! Portable settings copied to $REPO"
 end
