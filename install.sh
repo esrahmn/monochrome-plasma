@@ -4,6 +4,35 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
 HAS_BACKUP=false
+DRY_RUN=false
+
+usage() {
+    printf 'Usage: %s [--dry-run] [--help]\n' "${0##*/}"
+    printf '  --dry-run  Simulasikan pilihan dan file yang akan terdampak tanpa mengubah sistem.\n'
+    printf '  --help     Tampilkan bantuan ini.\n'
+}
+
+case "${1:-}" in
+    --dry-run)
+        DRY_RUN=true
+        shift
+        ;;
+    --help|-h)
+        usage
+        exit 0
+        ;;
+    "")
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+if [ "$#" -gt 0 ]; then
+    usage >&2
+    exit 2
+fi
 
 # Install gum secara diam-diam jika belum ada
 ensure_gum() {
@@ -23,7 +52,9 @@ ensure_gum() {
     fi
 }
 
-ensure_gum
+if [ "$DRY_RUN" = false ]; then
+    ensure_gum
+fi
 
 # Tema warna monokrom untuk gum
 export GUM_CHOOSE_CURSOR_FOREGROUND="#FFFFFF"
@@ -118,28 +149,155 @@ install_config_files() {
     ' _ "$HOME/.config" "$stage" "$@"
 }
 
-clear
-gum style \
-    --border rounded \
-    --border-foreground "#FFFFFF" \
-    --padding "1 3" \
-    --margin "1 0" \
-    --align center \
-    "$(gum style --bold --foreground '#FFFFFF' 'MONOCHROME-PLASMA')" \
-    "$(gum style --foreground '#9E9E9E' 'CachyOS • KDE Plasma 6 • Liquid Glass Lockscreen')"
+component_labels() {
+    printf '%s\n' \
+        "Plasma, KWin, Klassy & GTK Configs" \
+        "Desktop Layout (opsional; mengganti panel, widget, dan favorit aplikasi)" \
+        "Liquid Glass Lockscreen" \
+        "Icons, Color Schemes & Plasma Themes" \
+        "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
+        "SDDM Login Theme Config (Butuh sudo)"
+}
 
-CHOICES=$(gum choose --no-limit \
-    --header "Pilih komponen yang ingin dipasang (Spasi = pilih, Enter = lanjut):" \
-    --selected "Plasma, KWin, Klassy & GTK Configs,Liquid Glass Lockscreen,Icons, Color Schemes & Plasma Themes,Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
-    "Plasma, KWin, Klassy & GTK Configs" \
-    "Desktop Layout (opsional; mengganti panel, widget, dan favorit aplikasi)" \
-    "Liquid Glass Lockscreen" \
-    "Icons, Color Schemes & Plasma Themes" \
-    "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
-    "SDDM Login Theme Config (Butuh sudo)")
+choose_components_without_gum() {
+    local number=0
+    local selection
+    local index
+    local -a indices=()
+
+    printf 'Pilih komponen untuk simulasi (nomor dipisah spasi atau koma):\n' >&2
+    while IFS= read -r label; do
+        number=$((number + 1))
+        printf '  %d) %s\n' "$number" "$label" >&2
+    done < <(component_labels)
+    printf 'Pilihan: ' >&2
+    IFS= read -r selection || true
+    IFS=', ' read -r -a indices <<< "$selection"
+
+    for index in "${indices[@]}"; do
+        case "$index" in
+            1) printf '%s\n' "Plasma, KWin, Klassy & GTK Configs" ;;
+            2) printf '%s\n' "Desktop Layout (opsional; mengganti panel, widget, dan favorit aplikasi)" ;;
+            3) printf '%s\n' "Liquid Glass Lockscreen" ;;
+            4) printf '%s\n' "Icons, Color Schemes & Plasma Themes" ;;
+            5) printf '%s\n' "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" ;;
+            6) printf '%s\n' "SDDM Login Theme Config (Butuh sudo)" ;;
+            "") ;;
+            *)
+                printf 'Pilihan tidak valid: %s\n' "$index" >&2
+                return 2
+                ;;
+        esac
+    done
+}
+
+is_selected() {
+    printf '%s\n' "$CHOICES" | grep -Fqx -- "$1"
+}
+
+dry_run_target() {
+    local source="$1"
+    local target="$2"
+    local state="akan dibuat"
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        state="sudah ada; akan diganti setelah backup"
+    fi
+    printf '  - %s -> %s (%s)\n' "$source" "$target" "$state"
+}
+
+dry_run_config_files() {
+    local item
+    for item in "$@"; do
+        if [ -e "$REPO_DIR/config/$item" ] || [ -L "$REPO_DIR/config/$item" ]; then
+            dry_run_target "$REPO_DIR/config/$item" "$HOME/.config/$item"
+        fi
+    done
+}
+
+print_dry_run() {
+    printf '\nDRY RUN — simulasi saja; tidak ada file yang ditulis.\n'
+    printf 'gum: %s (tidak dipasang dalam dry-run)\n' "$(command -v gum >/dev/null 2>&1 && echo tersedia || echo tidak tersedia)"
+    printf 'Backup yang akan digunakan jika file tujuan sudah ada: %s (belum dibuat)\n\n' "$BACKUP_DIR"
+
+    if is_selected "Plasma, KWin, Klassy & GTK Configs"; then
+        printf 'Plasma, KWin, Klassy & GTK:\n'
+        dry_run_config_files kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
+    fi
+    if is_selected "Desktop Layout (opsional; mengganti panel, widget, dan favorit aplikasi)"; then
+        printf 'Desktop layout opsional:\n'
+        dry_run_config_files plasma-org.kde.plasma.desktop-appletsrc
+    fi
+    if is_selected "Liquid Glass Lockscreen"; then
+        printf 'Liquid Glass Lockscreen:\n'
+        dry_run_target "$REPO_DIR/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
+        printf '  - Backup existing shell bila ada: %s (tanpa menulis)\n' "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
+        printf '  - Membuat symlink untuk file shell Plasma lainnya dari /usr/share/plasma/shells/org.kde.plasma.desktop/\n'
+    fi
+    if is_selected "Icons, Color Schemes & Plasma Themes"; then
+        printf 'Icons, Color Schemes & Plasma Themes:\n'
+        local sub
+        for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
+            dry_run_target "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
+        done
+    fi
+    if is_selected "Terminal & CLI (Fish, Starship, Fastfetch, Cava)"; then
+        printf 'Terminal & CLI:\n'
+        dry_run_config_files fish starship.toml fastfetch cava konsolerc
+        dry_run_target "$REPO_DIR/local/share/konsole" "$HOME/.local/share/konsole"
+        printf '  - Fastfetch home token akan diganti saat instalasi sebenarnya.\n'
+    fi
+    if is_selected "SDDM Login Theme Config (Butuh sudo)"; then
+        printf 'SDDM (instalasi sebenarnya memerlukan sudo):\n'
+        if [ -d "/usr/share/sddm/themes/MacSDDM" ]; then
+            dry_run_target "$REPO_DIR/system/sddm/MacSDDM-theme.conf" "/usr/share/sddm/themes/MacSDDM/theme.conf"
+            dry_run_target "$REPO_DIR/system/sddm/sddm.conf.d/90-macsddm.conf" "/etc/sddm.conf.d/90-macsddm.conf"
+        else
+            printf '  - Dilewati: tema MacSDDM belum ada di /usr/share/sddm/themes/MacSDDM.\n'
+        fi
+    fi
+
+    printf '\nRestart KWin/Plasma tidak dijalankan dalam dry-run.\n'
+    printf 'Tidak ada sudo, pemasangan paket, backup, atau perubahan konfigurasi yang dilakukan.\n'
+}
+
+if command -v gum >/dev/null 2>&1; then
+    clear
+    gum style \
+        --border rounded \
+        --border-foreground "#FFFFFF" \
+        --padding "1 3" \
+        --margin "1 0" \
+        --align center \
+        "$(gum style --bold --foreground '#FFFFFF' 'MONOCHROME-PLASMA')" \
+        "$(gum style --foreground '#9E9E9E' 'CachyOS • KDE Plasma 6 • Liquid Glass Lockscreen')"
+
+    CHOICES=$(gum choose --no-limit \
+        --header "Pilih komponen yang ingin dipasang (Spasi = pilih, Enter = lanjut):" \
+        --selected "Plasma, KWin, Klassy & GTK Configs,Liquid Glass Lockscreen,Icons, Color Schemes & Plasma Themes,Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
+        "Plasma, KWin, Klassy & GTK Configs" \
+        "Desktop Layout (opsional; mengganti panel, widget, dan favorit aplikasi)" \
+        "Liquid Glass Lockscreen" \
+        "Icons, Color Schemes & Plasma Themes" \
+        "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
+        "SDDM Login Theme Config (Butuh sudo)")
+elif [ "$DRY_RUN" = true ]; then
+    CHOICES=$(choose_components_without_gum)
+else
+    echo "Error: gum tidak tersedia setelah proses instalasi." >&2
+    exit 1
+fi
 
 if [ -z "$CHOICES" ]; then
-    gum style --foreground "#9E9E9E" "Instalasi dibatalkan."
+    if command -v gum >/dev/null 2>&1; then
+        gum style --foreground "#9E9E9E" "Instalasi dibatalkan."
+    else
+        printf 'Tidak ada komponen dipilih.\n'
+    fi
+    exit 0
+fi
+
+if [ "$DRY_RUN" = true ]; then
+    print_dry_run
     exit 0
 fi
 

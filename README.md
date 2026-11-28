@@ -35,8 +35,11 @@ The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts i
 ```bash
 git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
+./install.sh --dry-run
 ./install.sh
 ```
+
+Run `./install.sh --dry-run` first to preview the selected components and destination paths. It does not install `gum`, create backups, call `sudo`, write configuration files, or restart Plasma. If `gum` is already installed, the preview uses its component picker; otherwise, it asks for component numbers in the terminal. Run `./install.sh` to apply the selected components for real.
 
 Use `Space` to toggle components and `Enter` to apply. The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
