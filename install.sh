@@ -60,7 +60,8 @@ fi
 # Monochrome color theme for gum.
 export GUM_CHOOSE_CURSOR_FOREGROUND="#FFFFFF"
 export GUM_CHOOSE_SELECTED_FOREGROUND="#FFFFFF"
-export GUM_CHOOSE_HEADER_FOREGROUND="#9E9E9E"
+export GUM_CHOOSE_HEADER_FOREGROUND="#C4C4C4"
+export GUM_CHOOSE_ITEM_FOREGROUND="#B3B3B3"
 export GUM_CONFIRM_SELECTED_BACKGROUND="#FFFFFF"
 export GUM_CONFIRM_SELECTED_FOREGROUND="#000000"
 export GUM_CONFIRM_UNSELECTED_BACKGROUND="#1A1A1A"
@@ -152,12 +153,12 @@ install_config_files() {
 
 component_labels() {
     printf '%s\n' \
-        "Plasma + KWin + Klassy + GTK Configs" \
-        "Desktop Layout (optional; replaces panels/widgets/app favorites)" \
+        "Plasma + KWin + GTK + Klassy" \
+        "Desktop Layout (replaces panels and favorites)" \
         "Liquid Glass Lockscreen" \
-        "Icons + Color Schemes + Plasma Themes" \
-        "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
-        "SDDM Login Theme Config (Requires sudo)"
+        "Icons + Colors + Plasma Themes" \
+        "Terminal & CLI (Fish / Starship / Fastfetch / Cava)" \
+        "SDDM Login Theme (requires sudo)"
 }
 
 choose_components_without_gum() {
@@ -177,12 +178,12 @@ choose_components_without_gum() {
 
     for index in "${indices[@]}"; do
         case "$index" in
-            1) printf '%s\n' "Plasma + KWin + Klassy + GTK Configs" ;;
-            2) printf '%s\n' "Desktop Layout (optional; replaces panels/widgets/app favorites)" ;;
+            1) printf '%s\n' "Plasma + KWin + GTK + Klassy" ;;
+            2) printf '%s\n' "Desktop Layout (replaces panels and favorites)" ;;
             3) printf '%s\n' "Liquid Glass Lockscreen" ;;
-            4) printf '%s\n' "Icons + Color Schemes + Plasma Themes" ;;
-            5) printf '%s\n' "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" ;;
-            6) printf '%s\n' "SDDM Login Theme Config (Requires sudo)" ;;
+            4) printf '%s\n' "Icons + Colors + Plasma Themes" ;;
+            5) printf '%s\n' "Terminal & CLI (Fish / Starship / Fastfetch / Cava)" ;;
+            6) printf '%s\n' "SDDM Login Theme (requires sudo)" ;;
             "") ;;
             *)
                 printf 'Invalid selection: %s\n' "$index" >&2
@@ -220,11 +221,11 @@ print_dry_run() {
     printf 'gum: %s (not installed during dry run)\n' "$(command -v gum >/dev/null 2>&1 && echo available || echo unavailable)"
     printf 'Planned backup location (used if destination files already exist): %s (not created)\n\n' "$BACKUP_DIR"
 
-    if is_selected "Plasma + KWin + Klassy + GTK Configs"; then
+    if is_selected "Plasma + KWin + GTK + Klassy"; then
         printf 'Plasma, KWin, Klassy & GTK:\n'
         dry_run_config_files kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
     fi
-    if is_selected "Desktop Layout (optional; replaces panels/widgets/app favorites)"; then
+    if is_selected "Desktop Layout (replaces panels and favorites)"; then
         printf 'Optional desktop layout:\n'
         dry_run_config_files plasma-org.kde.plasma.desktop-appletsrc
     fi
@@ -234,20 +235,20 @@ print_dry_run() {
         printf '  - Existing shell will be backed up if present: %s (no changes made)\n' "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
         printf '  - Other Plasma shell files will be symlinked from /usr/share/plasma/shells/org.kde.plasma.desktop/\n'
     fi
-    if is_selected "Icons + Color Schemes + Plasma Themes"; then
+    if is_selected "Icons + Colors + Plasma Themes"; then
         printf 'Icons + Color Schemes + Plasma Themes:\n'
         local sub
         for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
             dry_run_target "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
         done
     fi
-    if is_selected "Terminal & CLI (Fish + Starship + Fastfetch + Cava)"; then
+    if is_selected "Terminal & CLI (Fish / Starship / Fastfetch / Cava)"; then
         printf 'Terminal & CLI:\n'
         dry_run_config_files fish starship.toml fastfetch cava konsolerc
         dry_run_target "$REPO_DIR/local/share/konsole" "$HOME/.local/share/konsole"
         printf '  - Fastfetch home token will be replaced during a real installation.\n'
     fi
-    if is_selected "SDDM Login Theme Config (Requires sudo)"; then
+    if is_selected "SDDM Login Theme (requires sudo)"; then
         printf 'SDDM (requires sudo for a real installation):\n'
         if [ -d "/usr/share/sddm/themes/MacSDDM" ]; then
             dry_run_target "$REPO_DIR/system/sddm/MacSDDM-theme.conf" "/usr/share/sddm/themes/MacSDDM/theme.conf"
@@ -266,21 +267,23 @@ if command -v gum >/dev/null 2>&1; then
     gum style \
         --border rounded \
         --border-foreground "#FFFFFF" \
-        --padding "1 3" \
+        --padding "1 2" \
         --margin "1 0" \
         --align center \
         "$(gum style --bold --foreground '#FFFFFF' 'MONOCHROME-PLASMA')" \
-        "$(gum style --foreground '#9E9E9E' 'CachyOS • KDE Plasma 6 • Liquid Glass Lockscreen')"
+        "$(gum style --foreground '#C4C4C4' 'CachyOS • KDE Plasma 6')"
 
     CHOICES=$(gum choose --no-limit \
-        --header "Select components to install (Space = select, Enter = continue):" \
-        --selected "Plasma + KWin + Klassy + GTK Configs,Liquid Glass Lockscreen,Icons + Color Schemes + Plasma Themes,Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
-        "Plasma + KWin + Klassy + GTK Configs" \
-        "Desktop Layout (optional; replaces panels/widgets/app favorites)" \
+        --height 8 \
+        --padding "0 1" \
+        --header "Select components to install:" \
+        --selected "Plasma + KWin + GTK + Klassy,Liquid Glass Lockscreen,Icons + Colors + Plasma Themes,Terminal & CLI (Fish / Starship / Fastfetch / Cava)" \
+        "Plasma + KWin + GTK + Klassy" \
+        "Desktop Layout (replaces panels and favorites)" \
         "Liquid Glass Lockscreen" \
-        "Icons + Color Schemes + Plasma Themes" \
-        "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
-        "SDDM Login Theme Config (Requires sudo)")
+        "Icons + Colors + Plasma Themes" \
+        "Terminal & CLI (Fish / Starship / Fastfetch / Cava)" \
+        "SDDM Login Theme (requires sudo)")
 elif [ "$DRY_RUN" = true ]; then
     CHOICES=$(choose_components_without_gum)
 else
@@ -305,13 +308,13 @@ fi
 echo ""
 
 # 1. Plasma, KWin, Klassy & GTK. The personal desktop layout is not installed here.
-if echo "$CHOICES" | grep -qx "Plasma + KWin + Klassy + GTK Configs"; then
+if echo "$CHOICES" | grep -qx "Plasma + KWin + GTK + Klassy"; then
     install_config_files "Installing KDE Plasma, KWin, Klassy & GTK configs..." \
         kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
 fi
 
 # 2. The optional desktop layout can replace panels, widgets, and application favorites.
-if echo "$CHOICES" | grep -qx "Desktop Layout (optional; replaces panels/widgets/app favorites)"; then
+if echo "$CHOICES" | grep -qx "Desktop Layout (replaces panels and favorites)"; then
     install_config_files "Installing optional desktop layout..." \
         plasma-org.kde.plasma.desktop-appletsrc
 fi
@@ -337,14 +340,14 @@ if echo "$CHOICES" | grep -qx "Liquid Glass Lockscreen"; then
 fi
 
 # 4. Icons + Color Schemes + Plasma Themes
-if echo "$CHOICES" | grep -qx "Icons + Color Schemes + Plasma Themes"; then
+if echo "$CHOICES" | grep -qx "Icons + Colors + Plasma Themes"; then
     for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
         copy_config_item "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
     done
 fi
 
 # 5. Terminal & CLI
-if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish + Starship + Fastfetch + Cava)"; then
+if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish / Starship / Fastfetch / Cava)"; then
     for item in fish starship.toml fastfetch cava konsolerc; do
         copy_config_item "$REPO_DIR/config/$item" "$HOME/.config/$item"
     done
@@ -363,7 +366,7 @@ if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish + Starship + Fastfetch + Cav
 fi
 
 # 6. SDDM config (system backups are stored in the user's backup directory).
-if echo "$CHOICES" | grep -qx "SDDM Login Theme Config (Requires sudo)"; then
+if echo "$CHOICES" | grep -qx "SDDM Login Theme (requires sudo)"; then
     if [ -d "/usr/share/sddm/themes/MacSDDM" ]; then
         sudo -v
         backup_system_target "/usr/share/sddm/themes/MacSDDM/theme.conf"
