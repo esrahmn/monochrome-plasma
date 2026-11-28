@@ -1,0 +1,8 @@
+[Greeter]
+Theme=mono-lock
+
+[Greeter][Wallpaper][org.kde.image][General]
+DynamicMode=2
+Image=file:///home/esra/Pictures/bg.jpg
+PreviewImage=file:///home/esra/Pictures/bg.jpg
+SlidePaths=/home/esra/.local/share/wallpapers/,/usr/share/wallpapers/

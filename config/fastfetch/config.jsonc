@@ -1,0 +1,88 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+
+    "logo": {
+        "type": "file",
+        "source": "/home/esra/.config/fastfetch/logo/yeezus.txt",
+        "color": {
+            "1": "38;2;242;242;242",
+            "2": "38;2;115;115;115"
+        },
+        "padding": { "top": 0, "left": 2, "right": 6 }
+    },
+
+    "display": {
+        "brightColor": false,
+        "separator": "   ",
+        "key": {
+            "width": 9,
+            "type": "string"
+        },
+        "color": {
+            "keys": "38;2;110;110;110",
+            "title": "1;38;2;250;250;250",
+            "output": "38;2;235;235;235"
+        },
+        "bar": {
+            "width": 12,
+            "char": {
+                "elapsed": "━",
+                "total": "─"
+            },
+            "border": {
+                "left": "",
+                "right": ""
+            },
+            "color": {
+                "elapsed": "38;2;240;240;240",
+                "total": "38;2;58;58;58"
+            }
+        },
+        "percent": {
+            "type": ["num", "bar"],
+            "color": {
+                "green": "38;2;190;190;190",
+                "yellow": "38;2;220;220;220",
+                "red": "38;2;255;255;255"
+            }
+        }
+    },
+
+    "modules": [
+        "break",
+        "break",
+        {
+            "type": "title",
+            "format": "{user-name-colored}{at-symbol-colored}{host-name-colored}",
+            "color": {
+                "user": "1;38;2;250;250;250",
+                "at": "38;2;85;85;85",
+                "host": "38;2;150;150;150"
+            }
+        },
+        "break",
+        { "type": "os",       "key": "os",       "format": "{name}" },
+        { "type": "kernel",   "key": "kernel",   "format": "{release}" },
+        { "type": "de",       "key": "desktop",  "format": "{pretty-name}" },
+        { "type": "shell",    "key": "shell",    "format": "{pretty-name}" },
+        { "type": "cpu",      "key": "cpu",      "format": "{name}" },
+        { "type": "gpu",      "key": "gpu",      "format": "AMD Barcelo" },
+        {
+            "type": "memory",
+            "key": "memory",
+            "format": "{used} / {total}"
+        },
+        {
+            "type": "disk",
+            "key": "disk",
+            "folders": "/",
+            "format": "{size-used} / {size-total}"
+        },
+        { "type": "uptime",   "key": "uptime" },
+        "break",
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;45;45;45m━━\u001b[38;2;85;85;85m━━\u001b[38;2;130;130;130m━━\u001b[38;2;180;180;180m━━\u001b[38;2;245;245;245m━━\u001b[0m"
+        }
+    ]
+}
