@@ -42,8 +42,8 @@ ensure_gum() {
 
     if command -v pacman >/dev/null 2>&1; then
         sudo -v
-        if ! sudo pacman -Sy --noconfirm --needed gum >/dev/null 2>&1; then
-            echo "Error: Failed to install gum with pacman. Install gum manually and run the installer again." >&2
+        if ! sudo pacman -S --noconfirm --needed gum >/dev/null 2>&1; then
+            echo "Error: Failed to install gum with pacman. Check your repository configuration or install gum manually with 'sudo pacman -S --needed gum', then run the installer again." >&2
             exit 1
         fi
     else
@@ -151,11 +151,11 @@ install_config_files() {
 
 component_labels() {
     printf '%s\n' \
-        "Plasma, KWin, Klassy & GTK Configs" \
-        "Desktop Layout (optional; replaces panels, widgets, and application favorites)" \
+        "Plasma + KWin + Klassy + GTK Configs" \
+        "Desktop Layout (optional; replaces panels/widgets/app favorites)" \
         "Liquid Glass Lockscreen" \
-        "Icons, Color Schemes & Plasma Themes" \
-        "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
+        "Icons + Color Schemes + Plasma Themes" \
+        "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
         "SDDM Login Theme Config (Requires sudo)"
 }
 
@@ -176,11 +176,11 @@ choose_components_without_gum() {
 
     for index in "${indices[@]}"; do
         case "$index" in
-            1) printf '%s\n' "Plasma, KWin, Klassy & GTK Configs" ;;
-            2) printf '%s\n' "Desktop Layout (optional; replaces panels, widgets, and application favorites)" ;;
+            1) printf '%s\n' "Plasma + KWin + Klassy + GTK Configs" ;;
+            2) printf '%s\n' "Desktop Layout (optional; replaces panels/widgets/app favorites)" ;;
             3) printf '%s\n' "Liquid Glass Lockscreen" ;;
-            4) printf '%s\n' "Icons, Color Schemes & Plasma Themes" ;;
-            5) printf '%s\n' "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" ;;
+            4) printf '%s\n' "Icons + Color Schemes + Plasma Themes" ;;
+            5) printf '%s\n' "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" ;;
             6) printf '%s\n' "SDDM Login Theme Config (Requires sudo)" ;;
             "") ;;
             *)
@@ -219,11 +219,11 @@ print_dry_run() {
     printf 'gum: %s (not installed during dry run)\n' "$(command -v gum >/dev/null 2>&1 && echo available || echo unavailable)"
     printf 'Planned backup location (used if destination files already exist): %s (not created)\n\n' "$BACKUP_DIR"
 
-    if is_selected "Plasma, KWin, Klassy & GTK Configs"; then
+    if is_selected "Plasma + KWin + Klassy + GTK Configs"; then
         printf 'Plasma, KWin, Klassy & GTK:\n'
         dry_run_config_files kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
     fi
-    if is_selected "Desktop Layout (optional; replaces panels, widgets, and application favorites)"; then
+    if is_selected "Desktop Layout (optional; replaces panels/widgets/app favorites)"; then
         printf 'Optional desktop layout:\n'
         dry_run_config_files plasma-org.kde.plasma.desktop-appletsrc
     fi
@@ -233,14 +233,14 @@ print_dry_run() {
         printf '  - Existing shell will be backed up if present: %s (no changes made)\n' "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
         printf '  - Other Plasma shell files will be symlinked from /usr/share/plasma/shells/org.kde.plasma.desktop/\n'
     fi
-    if is_selected "Icons, Color Schemes & Plasma Themes"; then
-        printf 'Icons, Color Schemes & Plasma Themes:\n'
+    if is_selected "Icons + Color Schemes + Plasma Themes"; then
+        printf 'Icons + Color Schemes + Plasma Themes:\n'
         local sub
         for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
             dry_run_target "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
         done
     fi
-    if is_selected "Terminal & CLI (Fish, Starship, Fastfetch, Cava)"; then
+    if is_selected "Terminal & CLI (Fish + Starship + Fastfetch + Cava)"; then
         printf 'Terminal & CLI:\n'
         dry_run_config_files fish starship.toml fastfetch cava konsolerc
         dry_run_target "$REPO_DIR/local/share/konsole" "$HOME/.local/share/konsole"
@@ -273,12 +273,12 @@ if command -v gum >/dev/null 2>&1; then
 
     CHOICES=$(gum choose --no-limit \
         --header "Select components to install (Space = select, Enter = continue):" \
-        --selected "Plasma, KWin, Klassy & GTK Configs,Liquid Glass Lockscreen,Icons, Color Schemes & Plasma Themes,Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
-        "Plasma, KWin, Klassy & GTK Configs" \
-        "Desktop Layout (optional; replaces panels, widgets, and application favorites)" \
+        --selected "Plasma + KWin + Klassy + GTK Configs,Liquid Glass Lockscreen,Icons + Color Schemes + Plasma Themes,Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
+        "Plasma + KWin + Klassy + GTK Configs" \
+        "Desktop Layout (optional; replaces panels/widgets/app favorites)" \
         "Liquid Glass Lockscreen" \
-        "Icons, Color Schemes & Plasma Themes" \
-        "Terminal & CLI (Fish, Starship, Fastfetch, Cava)" \
+        "Icons + Color Schemes + Plasma Themes" \
+        "Terminal & CLI (Fish + Starship + Fastfetch + Cava)" \
         "SDDM Login Theme Config (Requires sudo)")
 elif [ "$DRY_RUN" = true ]; then
     CHOICES=$(choose_components_without_gum)
@@ -304,14 +304,14 @@ fi
 echo ""
 
 # 1. Plasma, KWin, Klassy & GTK. The personal desktop layout is not installed here.
-if echo "$CHOICES" | grep -qx "Plasma, KWin, Klassy & GTK Configs"; then
+if echo "$CHOICES" | grep -qx "Plasma + KWin + Klassy + GTK Configs"; then
     install_config_files "Installing KDE Plasma, KWin, Klassy & GTK configs..." \
         kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
     gum style --foreground "#FFFFFF" "✓ Plasma, KWin, Klassy & GTK installed"
 fi
 
 # 2. The optional desktop layout can replace panels, widgets, and application favorites.
-if echo "$CHOICES" | grep -qx "Desktop Layout (optional; replaces panels, widgets, and application favorites)"; then
+if echo "$CHOICES" | grep -qx "Desktop Layout (optional; replaces panels/widgets/app favorites)"; then
     install_config_files "Installing optional desktop layout..." \
         plasma-org.kde.plasma.desktop-appletsrc
     gum style --foreground "#FFFFFF" "✓ Desktop layout installed; the system default wallpaper and icons are kept"
@@ -336,8 +336,8 @@ if echo "$CHOICES" | grep -qx "Liquid Glass Lockscreen"; then
     gum style --foreground "#FFFFFF" "✓ Liquid Glass Lockscreen installed"
 fi
 
-# 4. Icons, Color Schemes & Plasma Themes
-if echo "$CHOICES" | grep -qx "Icons, Color Schemes & Plasma Themes"; then
+# 4. Icons + Color Schemes + Plasma Themes
+if echo "$CHOICES" | grep -qx "Icons + Color Schemes + Plasma Themes"; then
     for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
         copy_config_item "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
     done
@@ -345,7 +345,7 @@ if echo "$CHOICES" | grep -qx "Icons, Color Schemes & Plasma Themes"; then
 fi
 
 # 5. Terminal & CLI
-if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish, Starship, Fastfetch, Cava)"; then
+if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish + Starship + Fastfetch + Cava)"; then
     for item in fish starship.toml fastfetch cava konsolerc; do
         copy_config_item "$REPO_DIR/config/$item" "$HOME/.config/$item"
     done
