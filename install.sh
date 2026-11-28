@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
 HAS_BACKUP=false
+HAS_SKIPPED=false
 DRY_RUN=false
 
 usage() {
@@ -307,14 +308,12 @@ echo ""
 if echo "$CHOICES" | grep -qx "Plasma + KWin + Klassy + GTK Configs"; then
     install_config_files "Installing KDE Plasma, KWin, Klassy & GTK configs..." \
         kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
-    gum style --foreground "#FFFFFF" "✓ Plasma, KWin, Klassy & GTK installed"
 fi
 
 # 2. The optional desktop layout can replace panels, widgets, and application favorites.
 if echo "$CHOICES" | grep -qx "Desktop Layout (optional; replaces panels/widgets/app favorites)"; then
     install_config_files "Installing optional desktop layout..." \
         plasma-org.kde.plasma.desktop-appletsrc
-    gum style --foreground "#FFFFFF" "✓ Desktop layout installed; the system default wallpaper and icons are kept"
 fi
 
 # 3. Custom Liquid Glass Lockscreen
@@ -335,7 +334,6 @@ if echo "$CHOICES" | grep -qx "Liquid Glass Lockscreen"; then
         rm -rf "$dest/contents/logout"
         cp -r /usr/share/plasma/shells/org.kde.plasma.desktop/contents/logout "$dest/contents/"
     ' _ "$REPO_DIR" "$DEST_SHELL"
-    gum style --foreground "#FFFFFF" "✓ Liquid Glass Lockscreen installed"
 fi
 
 # 4. Icons + Color Schemes + Plasma Themes
@@ -343,7 +341,6 @@ if echo "$CHOICES" | grep -qx "Icons + Color Schemes + Plasma Themes"; then
     for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
         copy_config_item "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
     done
-    gum style --foreground "#FFFFFF" "✓ WhiteSur-Monochrome, Color Schemes & Plasma Themes installed"
 fi
 
 # 5. Terminal & CLI
@@ -363,7 +360,6 @@ if echo "$CHOICES" | grep -qx "Terminal & CLI (Fish + Starship + Fastfetch + Cav
         home_sed="${home_sed//|/\\|}"
         sed -i "s|__MONOCHROME_HOME__|$home_sed|g" "$FASTFETCH_CONFIG"
     fi
-    gum style --foreground "#FFFFFF" "✓ Konsole, Fish, Starship, Fastfetch & Cava installed"
 fi
 
 # 6. SDDM config (system backups are stored in the user's backup directory).
@@ -375,15 +371,10 @@ if echo "$CHOICES" | grep -qx "SDDM Login Theme Config (Requires sudo)"; then
         sudo cp -f "$REPO_DIR/system/sddm/MacSDDM-theme.conf" "/usr/share/sddm/themes/MacSDDM/theme.conf"
         sudo mkdir -p /etc/sddm.conf.d
         sudo cp -f "$REPO_DIR/system/sddm/sddm.conf.d/90-macsddm.conf" "/etc/sddm.conf.d/90-macsddm.conf"
-        gum style --foreground "#FFFFFF" "✓ MacSDDM configuration installed"
     else
+        HAS_SKIPPED=true
         gum style --foreground "#9E9E9E" "! The MacSDDM theme is not present at /usr/share/sddm/themes/MacSDDM (skipped)"
     fi
-fi
-
-echo ""
-if [ "$HAS_BACKUP" = true ]; then
-    gum style --foreground "#9E9E9E" "Backups of existing configs are saved to: $BACKUP_DIR"
 fi
 
 if gum confirm "Reload KWin & Plasma Shell now to apply the changes immediately?"; then
@@ -391,9 +382,18 @@ if gum confirm "Reload KWin & Plasma Shell now to apply the changes immediately?
     systemctl --user restart plasma-plasmashell.service >/dev/null 2>&1 || true
 fi
 
+if [ "$HAS_SKIPPED" = true ]; then
+    FINAL_MESSAGE="Installation complete; a selected component was skipped."
+else
+    FINAL_MESSAGE="All selected components have been installed."
+fi
+if [ "$HAS_BACKUP" = true ]; then
+    FINAL_MESSAGE+=$'\nBackups saved to: '"$BACKUP_DIR"
+fi
+
 gum style \
     --border rounded \
     --border-foreground "#FFFFFF" \
     --padding "0 2" \
     --margin "1 0" \
-    "Done! The monochrome-plasma theme has been applied successfully."
+    "$FINAL_MESSAGE"
