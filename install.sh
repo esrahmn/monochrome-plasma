@@ -13,7 +13,7 @@ Interactive Split-Pane TUI installer for monochrome-plasma dotfiles.
 
 Options:
   --dry-run     Start with Dry-Run mode enabled (no files modified)
-  --verbose     Show detailed source -> destination mappings
+  --verbose     Expand full per-file paths in inspector & execution log
   -h, --help    Show this help message
 USAGE
             exit 0
@@ -79,6 +79,7 @@ class ComponentGroup:
     title: str
     subtitle: str
     note: str
+    scope_label: str
     default_selected: bool
     requires_sudo: bool = False
     targets: List[TargetItem] = field(default_factory=list)
@@ -167,6 +168,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="Plasma + KWin + GTK + Klassy",
             subtitle="Core KDE styling, window borders, shortcuts & GTK themes",
             note="Applies monochrome color schemes, Klassy/Darkly styles, cursor, and GTK-3/4 settings.",
+            scope_label="~/.config/ (Plasma, KWin, Klassy, Darkly, GTK)",
             default_selected=True,
             targets=plasma_targets,
         ),
@@ -175,6 +177,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="Desktop Layout",
             subtitle="Replaces current panels, docks & launcher favorites",
             note="CAUTION: Replaces plasma-org.kde.plasma.desktop-appletsrc (panels & pinned apps).",
+            scope_label="~/.config/ (Plasma applets & panel layout)",
             default_selected=False,
             targets=layout_targets,
         ),
@@ -183,6 +186,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="Liquid Glass Lockscreen",
             subtitle="Custom QML lockscreen override + logout prompt",
             note="Links shared Plasma shell files from /usr/share and copies custom lockscreen + logout.",
+            scope_label="~/.local/share/plasma/shells/org.kde.plasma.desktop",
             default_selected=True,
             targets=lockscreen_targets,
         ),
@@ -191,6 +195,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="Icons + Colors + Plasma Themes",
             subtitle="WhiteSur-Monochrome icons, Macmono colors & desktop themes",
             note="Installs monochrome icon pack, Konsole/Plasma color schemes, and Look-and-Feel.",
+            scope_label="~/.local/share/ (icons, color-schemes, plasma themes)",
             default_selected=True,
             targets=theme_targets,
         ),
@@ -199,6 +204,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="Terminal & CLI",
             subtitle="Konsole profiles, Fish shell, Starship, Fastfetch & Cava",
             note="Configures Fish functions (including sync-dots), Starship prompt, and Yeezus Fastfetch.",
+            scope_label="~/.config/ & ~/.local/share/konsole/",
             default_selected=True,
             targets=cli_targets,
         ),
@@ -207,6 +213,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             title="SDDM Login Theme",
             subtitle="MacSDDM theme.conf & sddm.conf.d (requires sudo)",
             note="Requires sudo; automatically skipped if /usr/share/sddm/themes/MacSDDM is not installed.",
+            scope_label="/usr/share/sddm/ & /etc/sddm.conf.d/",
             default_selected=False,
             requires_sudo=True,
             targets=sddm_targets,
@@ -225,6 +232,16 @@ def short_path(path: Path) -> str:
     if s.startswith(home_str):
         return "~" + s[len(home_str):]
     return s
+
+
+def describe_source(src: Path) -> str:
+    if not src.exists():
+        return "missing"
+    if src.is_dir():
+        count = sum(1 for _ in src.rglob("*") if _.is_file())
+        return f"dir · {count} files"
+    size_kb = max(1, (src.stat().st_size + 1023) // 1024)
+    return f"file · {size_kb} KB"
 
 
 class MonochromeInstallerApp(App):
@@ -474,23 +491,44 @@ class MonochromeInstallerApp(App):
         t.append(grp.note + "\n", style="#7A7A7A")
         t.append("─" * 48 + "\n", style="#333333")
 
-        for item in grp.targets:
-            exists = target_exists(item.dst)
-            if item.is_sudo:
-                badge = "[ SUDO ]"
-                bstyle = "bold #D0D0D0"
-            elif exists:
-                badge = "[BACKUP]"
-                bstyle = "bold #FFFFFF"
-            else:
-                badge = "[ NEW  ]"
-                bstyle = "#888888"
+        if not self.verbose:
+            # COMPACT MODE: High-level summary without flooding individual file paths
+            backup_cnt = sum(1 for item in grp.targets if not item.is_sudo and target_exists(item.dst))
+            new_cnt = sum(1 for item in grp.targets if not item.is_sudo and not target_exists(item.dst))
+            sudo_cnt = sum(1 for item in grp.targets if item.is_sudo)
 
-            t.append(f"{badge} ", style=bstyle)
-            t.append(short_path(item.dst), style="#E0E0E0")
-            if self.verbose:
-                t.append(f"\n         ← {item.src_rel}", style="#686868")
+            t.append("Scope   : ", style="#7A7A7A")
+            t.append(f"{grp.scope_label}\n", style="#E0E0E0")
+
+            t.append("Targets : ", style="#7A7A7A")
+            t.append(f"{len(grp.targets)} items", style="bold #FFFFFF")
+            if sudo_cnt:
+                t.append(f" ({sudo_cnt} system/sudo targets)\n", style="#9E9E9E")
+            else:
+                t.append(f" ({backup_cnt} backup, {new_cnt} new)\n", style="#9E9E9E")
+
             t.append("\n")
+            t.append("Compact view active — press ", style="#666666")
+            t.append("V", style="bold #CCCCCC")
+            t.append(" to inspect individual target paths.", style="#666666")
+        else:
+            # VERBOSE MODE: Full per-file list with single-line metadata (no duplicate stacked path)
+            for item in grp.targets:
+                exists = target_exists(item.dst)
+                if item.is_sudo:
+                    badge = "[ SUDO ]"
+                    bstyle = "bold #D0D0D0"
+                elif exists:
+                    badge = "[BACKUP]"
+                    bstyle = "bold #FFFFFF"
+                else:
+                    badge = "[ NEW  ]"
+                    bstyle = "#888888"
+
+                meta = describe_source(self.repo_dir / item.src_rel)
+                t.append(f"{badge} ", style=bstyle)
+                t.append(short_path(item.dst), style="#E0E0E0")
+                t.append(f"  ({meta})\n", style="#686868")
 
         self.query_one("#inspector-content", Static).update(t)
 
@@ -688,17 +726,13 @@ class MonochromeInstallerApp(App):
         exec_pane.styles.display = "block"
         self._refresh_footer()
 
-        all_steps: List[Tuple[ComponentGroup, TargetItem]] = []
-        for grp in selected_groups:
-            for item in grp.targets:
-                all_steps.append((grp, item))
-
+        total_targets = sum(len(g.targets) for g in selected_groups)
         pbar = self.query_one("#exec-progress", ProgressBar)
-        pbar.update(total=max(len(all_steps), 1), progress=0)
+        pbar.update(total=max(total_targets, 1), progress=0)
 
         mode_label = "DRY-RUN SIMULATION" if self.dry_run else "LIVE INSTALLATION"
         self.query_one("#exec-title", Static).update(
-            Text(f"{mode_label} — Processing {len(all_steps)} targets...", style="bold #FFFFFF")
+            Text(f"{mode_label} — Processing {total_targets} targets...", style="bold #FFFFFF")
         )
 
         log = self.query_one("#exec-log", RichLog)
@@ -706,44 +740,72 @@ class MonochromeInstallerApp(App):
 
         backed_up_count = 0
         applied_count = 0
+        step_idx = 0
 
-        for step_idx, (grp, item) in enumerate(all_steps, start=1):
-            src = self.repo_dir / item.src_rel
-            dst = item.dst
-            exists = target_exists(dst)
+        for grp in selected_groups:
+            grp_applied = 0
+            grp_backed = 0
+            grp_skipped = False
 
-            if self.dry_run:
-                tag = "[bold #FFFFFF]BACKUP+APPLY[/]" if exists else "[#999999]NEW APPLY   [/]"
-                log.write(f"{tag}  {short_path(dst)}")
-                if self.verbose:
-                    log.write(f"              [#666666]← {item.src_rel}[/]")
-                if exists:
-                    backed_up_count += 1
-                applied_count += 1
-            else:
-                if item.is_sudo:
-                    if not Path("/usr/share/sddm/themes/MacSDDM").exists():
-                        log.write(f"[#777777]SKIPPED     [/]  {short_path(dst)} (MacSDDM not installed)")
-                        pbar.update(progress=step_idx)
-                        continue
-                    subprocess.run(["sudo", "mkdir", "-p", str(dst.parent)], check=True)
-                    subprocess.run(["sudo", "cp", "-f", str(src), str(dst)], check=True)
-                    log.write(f"[bold #FFFFFF]SUDO COPIED [/]  {short_path(dst)}")
-                    applied_count += 1
-                else:
-                    if self._backup_path(dst):
+            for item in grp.targets:
+                step_idx += 1
+                src = self.repo_dir / item.src_rel
+                dst = item.dst
+                exists = target_exists(dst)
+
+                if self.dry_run:
+                    if exists:
                         backed_up_count += 1
-                    if item.special == "plasma_shell":
-                        self._install_plasma_shell(src, dst)
-                        log.write(f"[bold #FFFFFF]SHELL LINKED[/]  {short_path(dst)} (+ lockscreen & logout)")
-                    else:
-                        self._copy_regular(src, dst)
-                        log.write(f"[bold #FFFFFF]INSTALLED   [/]  {short_path(dst)}")
-                    if self.verbose:
-                        log.write(f"              [#666666]← {item.src_rel}[/]")
+                        grp_backed += 1
                     applied_count += 1
+                    grp_applied += 1
+                    if self.verbose:
+                        tag = "[bold #FFFFFF]BACKUP+APPLY[/]" if exists else "[#999999]NEW APPLY   [/]"
+                        log.write(f"{tag}  {short_path(dst)}")
+                else:
+                    if item.is_sudo:
+                        if not Path("/usr/share/sddm/themes/MacSDDM").exists():
+                            grp_skipped = True
+                            if self.verbose:
+                                log.write(f"[#777777]SKIPPED     [/]  {short_path(dst)} (MacSDDM not installed)")
+                            pbar.update(progress=step_idx)
+                            continue
+                        subprocess.run(["sudo", "mkdir", "-p", str(dst.parent)], check=True)
+                        subprocess.run(["sudo", "cp", "-f", str(src), str(dst)], check=True)
+                        applied_count += 1
+                        grp_applied += 1
+                        if self.verbose:
+                            log.write(f"[bold #FFFFFF]SUDO COPIED [/]  {short_path(dst)}")
+                    else:
+                        if self._backup_path(dst):
+                            backed_up_count += 1
+                            grp_backed += 1
+                        if item.special == "plasma_shell":
+                            self._install_plasma_shell(src, dst)
+                            if self.verbose:
+                                log.write(f"[bold #FFFFFF]SHELL LINKED[/]  {short_path(dst)} (+ lockscreen & logout)")
+                        else:
+                            self._copy_regular(src, dst)
+                            if self.verbose:
+                                log.write(f"[bold #FFFFFF]INSTALLED   [/]  {short_path(dst)}")
+                        applied_count += 1
+                        grp_applied += 1
 
-            pbar.update(progress=step_idx)
+                pbar.update(progress=step_idx)
+
+            if not self.verbose:
+                if grp_skipped and grp_applied == 0:
+                    log.write(f"[#777777]SKIPPED     [/]  {grp.title} (MacSDDM not installed)")
+                elif self.dry_run:
+                    log.write(
+                        f"[bold #FFFFFF]SIMULATED   [/]  {grp.title} "
+                        f"[#888888]({grp_applied} targets: {grp_backed} backup, {grp_applied - grp_backed} new)[/]"
+                    )
+                else:
+                    log.write(
+                        f"[bold #FFFFFF]INSTALLED   [/]  {grp.title} "
+                        f"[#888888]({grp_applied} targets applied)[/]"
+                    )
 
         log.write("")
         log.write("[#444444]" + "─" * 60 + "[/]")
