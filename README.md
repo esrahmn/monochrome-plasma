@@ -1,6 +1,6 @@
 # monochrome-plasma
 
-Minimalist monochrome KDE Plasma 6 dotfiles on CachyOS featuring custom Liquid Glass lockscreen, Klassy, Darkly, WhiteSur-dark monochrome icons, and Fish + Starship + Fastfetch setup.
+Minimalist monochrome KDE Plasma 6 dotfiles on CachyOS featuring custom Liquid Glass lockscreen, Klassy, Darkly, custom WhiteSur-Monochrome icons, and Fish + Starship + Fastfetch setup.
 
 ## Structure
 - `config/` — KDE Plasma, KWin, Klassy, Darkly, Konsole, Fish, Starship, and Fastfetch configs
