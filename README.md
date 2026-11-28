@@ -50,6 +50,12 @@ Run the installer in preview mode to check the selected components and destinati
 ./install.sh --dry-run
 ```
 
+Dry run shows a concise target count for each selected component by default. Add `--verbose` to see every source and destination path:
+
+```bash
+./install.sh --dry-run --verbose
+```
+
 Dry run does not install `gum`, create backups, call `sudo`, write configuration files, or restart Plasma. If `gum` is already installed, the preview uses its component picker; otherwise, it asks for component numbers in the terminal.
 
 ## Components

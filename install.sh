@@ -6,32 +6,41 @@ BACKUP_DIR="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
 HAS_BACKUP=false
 HAS_SKIPPED=false
 DRY_RUN=false
+VERBOSE=false
+DRY_RUN_TOTAL=0
+DRY_RUN_EXISTING=0
+DRY_RUN_NEW=0
+DRY_RUN_PATHS=()
 
 usage() {
-    printf 'Usage: %s [--dry-run] [--help]\n' "${0##*/}"
-    printf '  --dry-run  Preview selected components and affected file paths without changing the system.\n'
+    printf 'Usage: %s [--dry-run] [--verbose] [--help]\n' "${0##*/}"
+    printf '  --dry-run  Preview selected components without changing the system.\n'
+    printf '  --verbose  Show individual paths with --dry-run.\n'
     printf '  --help     Show this help message.\n'
 }
 
-case "${1:-}" in
-    --dry-run)
-        DRY_RUN=true
-        shift
-        ;;
-    --help|-h)
-        usage
-        exit 0
-        ;;
-    "")
-        ;;
-    *)
-        usage >&2
-        exit 2
-        ;;
-esac
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --dry-run)
+            DRY_RUN=true
+            ;;
+        --verbose)
+            VERBOSE=true
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
 
-if [ "$#" -gt 0 ]; then
-    usage >&2
+if [ "$VERBOSE" = true ] && [ "$DRY_RUN" = false ]; then
+    printf 'Error: --verbose can only be used with --dry-run.\n' >&2
     exit 2
 fi
 
@@ -197,14 +206,26 @@ is_selected() {
     printf '%s\n' "$CHOICES" | grep -Fqx -- "$1"
 }
 
+dry_run_begin_component() {
+    DRY_RUN_TOTAL=0
+    DRY_RUN_EXISTING=0
+    DRY_RUN_NEW=0
+    DRY_RUN_PATHS=()
+}
+
 dry_run_target() {
     local source="$1"
     local target="$2"
-    local state="will be created"
+    local state
     if [ -e "$target" ] || [ -L "$target" ]; then
         state="already exists; will be backed up before replacement"
+        DRY_RUN_EXISTING=$((DRY_RUN_EXISTING + 1))
+    else
+        state="will be created"
+        DRY_RUN_NEW=$((DRY_RUN_NEW + 1))
     fi
-    printf '  - %s -> %s (%s)\n' "$source" "$target" "$state"
+    DRY_RUN_TOTAL=$((DRY_RUN_TOTAL + 1))
+    DRY_RUN_PATHS+=("$source -> $target ($state)")
 }
 
 dry_run_config_files() {
@@ -216,50 +237,72 @@ dry_run_config_files() {
     done
 }
 
+dry_run_print_component() {
+    local label="$1"
+    local target_word="targets"
+    local path
+    if [ "$DRY_RUN_TOTAL" -eq 1 ]; then
+        target_word="target"
+    fi
+    printf '  - %s: %d %s (%d to back up, %d new)\n' \
+        "$label" "$DRY_RUN_TOTAL" "$target_word" "$DRY_RUN_EXISTING" "$DRY_RUN_NEW"
+    if [ "$VERBOSE" = true ]; then
+        for path in "${DRY_RUN_PATHS[@]}"; do
+            printf '      - %s\n' "$path"
+        done
+    fi
+}
+
 print_dry_run() {
-    printf '\nDRY RUN — preview only; no files will be written.\n'
-    printf 'gum: %s (not installed during dry run)\n' "$(command -v gum >/dev/null 2>&1 && echo available || echo unavailable)"
-    printf 'Planned backup location (used if destination files already exist): %s (not created)\n\n' "$BACKUP_DIR"
+    printf '\nDRY RUN — no changes will be made.\n'
+    printf 'Selected components:\n'
 
     if is_selected "Plasma + KWin + GTK + Klassy"; then
-        printf 'Plasma, KWin, Klassy & GTK:\n'
+        dry_run_begin_component
         dry_run_config_files kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc klassy gtk-3.0 gtk-4.0
+        dry_run_print_component "Plasma, KWin, Klassy & GTK"
     fi
     if is_selected "Desktop Layout (replaces panels and favorites)"; then
-        printf 'Optional desktop layout:\n'
+        dry_run_begin_component
         dry_run_config_files plasma-org.kde.plasma.desktop-appletsrc
+        dry_run_print_component "Desktop layout"
     fi
     if is_selected "Liquid Glass Lockscreen"; then
-        printf 'Liquid Glass Lockscreen:\n'
+        dry_run_begin_component
         dry_run_target "$REPO_DIR/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
-        printf '  - Existing shell will be backed up if present: %s (no changes made)\n' "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
-        printf '  - Other Plasma shell files will be symlinked from /usr/share/plasma/shells/org.kde.plasma.desktop/\n'
+        dry_run_print_component "Liquid Glass lockscreen"
+        printf '      Existing shell tree will be backed up if present; shared files are linked from Plasma.\n'
     fi
     if is_selected "Icons + Colors + Plasma Themes"; then
-        printf 'Icons + Color Schemes + Plasma Themes:\n'
+        dry_run_begin_component
         local sub
         for sub in "icons/WhiteSur-Monochrome" "color-schemes" "plasma/desktoptheme" "plasma/look-and-feel"; do
             dry_run_target "$REPO_DIR/local/share/$sub" "$HOME/.local/share/$sub"
         done
+        dry_run_print_component "Icons, color schemes & Plasma themes"
     fi
     if is_selected "Terminal & CLI (Fish / Starship / Fastfetch / Cava)"; then
-        printf 'Terminal & CLI:\n'
+        dry_run_begin_component
         dry_run_config_files fish starship.toml fastfetch cava konsolerc
         dry_run_target "$REPO_DIR/local/share/konsole" "$HOME/.local/share/konsole"
-        printf '  - Fastfetch home token will be replaced during a real installation.\n'
+        dry_run_print_component "Terminal & CLI"
     fi
     if is_selected "SDDM Login Theme (requires sudo)"; then
-        printf 'SDDM (requires sudo for a real installation):\n'
         if [ -d "/usr/share/sddm/themes/MacSDDM" ]; then
+            dry_run_begin_component
             dry_run_target "$REPO_DIR/system/sddm/MacSDDM-theme.conf" "/usr/share/sddm/themes/MacSDDM/theme.conf"
             dry_run_target "$REPO_DIR/system/sddm/sddm.conf.d/90-macsddm.conf" "/etc/sddm.conf.d/90-macsddm.conf"
+            dry_run_print_component "SDDM system configuration"
         else
-            printf '  - Skipped: the MacSDDM theme is not present at /usr/share/sddm/themes/MacSDDM.\n'
+            printf '  - SDDM: skipped (MacSDDM theme not found).\n'
         fi
     fi
 
-    printf '\nKWin/Plasma restart is skipped during dry run.\n'
-    printf 'No sudo commands, package installation, backups, or configuration changes are performed.\n'
+    printf '\nBackup folder (not created): %s\n' "$BACKUP_DIR"
+    if [ "$VERBOSE" = false ]; then
+    printf 'Use --dry-run --verbose to list individual source and destination paths.\n'
+    fi
+    printf 'No files or backups were changed, no packages were installed, and no sudo or restart commands were run.\n'
 }
 
 if command -v gum >/dev/null 2>&1; then
