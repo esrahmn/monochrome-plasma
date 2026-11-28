@@ -1,6 +1,6 @@
 # monochrome-plasma
 
-Minimalist monochrome **KDE Plasma 6** dotfiles on **CachyOS** featuring a custom **Liquid Glass** lockscreen, **Klassy**, **Darkly**, custom **WhiteSur-Monochrome** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
+Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Liquid Glass** lockscreen, **Klassy**, **Darkly**, **WhiteSur-Monochrome** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
 
 ## Screenshots
 
@@ -8,9 +8,9 @@ Minimalist monochrome **KDE Plasma 6** dotfiles on **CachyOS** featuring a custo
 | :---: | :---: |
 | ![Desktop](screenshots/desktop.png) | ![Lockscreen](screenshots/lockscreen.png) |
 
-## Prerequisites
+## Requirements
 
-Install the required packages on CachyOS / Arch Linux before running the installer:
+Install the desktop packages before applying their configurations:
 
 ```bash
 # Official repositories
@@ -28,47 +28,41 @@ cd WhiteSur-gtk-theme
 ./install.sh -c Dark -t grey -l
 ```
 
-> **Note:** `gum` is used as the default interactive installer UI and will be installed automatically if not present on your system.
+The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. `gum` is the installer's interactive UI and is installed automatically when missing on a pacman-based system.
 
 ## Installation
-
-1. Clone this repository:
 
 ```bash
 git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
-```
-
-2. Run the interactive installer:
-
-```bash
-chmod +x install.sh
 ./install.sh
 ```
 
-3. Use `Space` to toggle components and `Enter` to apply. Existing configs are automatically backed up to `~/.backup-monochrome-plasma-<timestamp>/`.
+Use `Space` to toggle components and `Enter` to apply. The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
-## Cursor & GTK Theme
+Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. GRUB settings are included as a reference only and are never installed by this script.
 
-- **Cursor:** **Bibata-Modern-Classic** (black with white outline, rounded edges), applied through `config/kcminputrc` (Plasma) and `config/gtk-3.0/settings.ini` + `config/gtk-4.0/settings.ini` (GTK apps).
-- **GTK Theme:** `WhiteSur-Dark-grey` configured in `config/gtk-3.0/settings.ini` and `config/gtk-4.0/settings.ini`.
+## Components
 
-## Structure
-
-- `config/` — KDE Plasma, KWin, Klassy, Darkly, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Custom Liquid Glass lockscreen QML (`org.kde.plasma.desktop`), `WhiteSur-Monochrome` icons, color schemes, and Plasma themes
-- `system/` — MacSDDM and GRUB configurations
+- `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
+- `local/share/` — Liquid Glass lockscreen QML, WhiteSur-Monochrome icons, color schemes, and Plasma themes
+- `system/` — MacSDDM and GRUB reference configurations
 - `screenshots/` — Desktop and lockscreen previews
-- `install.sh` — Interactive `gum`-based dotfiles installer
+- `install.sh` — Interactive `gum`-based installer
+
+The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen preferences with settings tied to one particular machine or an optional theme they may not have installed.
 
 ## Syncing Updates
 
-To sync local changes back into this repository:
+The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It also normalizes the Fastfetch home path and syncs the icon theme to the same directory the installer reads.
 
 ```fish
 sync-dots
 cd ~/monochrome-plasma
+git status
 git add .
 git commit -m "update configs"
 git push
 ```
+
+Review `git status` and the diff before committing so that personal settings or credentials are not published accidentally.

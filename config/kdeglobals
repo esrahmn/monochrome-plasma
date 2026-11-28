@@ -106,7 +106,6 @@ ForegroundVisited=129,140,140
 
 [General]
 AccentColor=77,77,77
-BrowserApplication=google-chrome.desktop
 ColorScheme=Monochrome
 ColorSchemeHash=2816d827a03011c691c2f1b5f1da44396f558307
 LastUsedCustomAccentColor=77,77,77

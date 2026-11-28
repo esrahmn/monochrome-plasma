@@ -3,7 +3,7 @@
 
     "logo": {
         "type": "file",
-        "source": "/home/esra/.config/fastfetch/logo/yeezus.txt",
+        "source": "__MONOCHROME_HOME__/.config/fastfetch/logo/yeezus.txt",
         "color": {
             "1": "38;2;242;242;242",
             "2": "38;2;115;115;115"
@@ -66,7 +66,7 @@
         { "type": "de",       "key": "desktop",  "format": "{pretty-name}" },
         { "type": "shell",    "key": "shell",    "format": "{pretty-name}" },
         { "type": "cpu",      "key": "cpu",      "format": "{name}" },
-        { "type": "gpu",      "key": "gpu",      "format": "AMD Barcelo" },
+        { "type": "gpu",      "key": "gpu",      "format": "{name}" },
         {
             "type": "memory",
             "key": "memory",

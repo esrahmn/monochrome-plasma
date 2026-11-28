@@ -17,8 +17,7 @@ plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
 [Containments][75][Wallpaper][org.kde.image][General]
-Image=file:///home/esra/Pictures/ddg_1785185933269451005.jpg
-SlidePaths=/home/esra/.local/share/wallpapers/,/usr/share/wallpapers/
+SlidePaths=/usr/share/wallpapers/
 
 [Containments][76]
 activityId=
@@ -48,7 +47,6 @@ DialogWidth=810
 [Containments][76][Applets][77][Configuration][General]
 favoritesPortedToKAstats=true
 highlightNewlyInstalledApps=false
-icon=/home/esra/Pictures/pentagram-white-left-100-256.png
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
 
 [Containments][76][Applets][77][Configuration][Shortcuts]
