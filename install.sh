@@ -328,10 +328,12 @@ if echo "$CHOICES" | grep -qx "Liquid Glass Lockscreen"; then
         ln -sfn /usr/share/plasma/shells/org.kde.plasma.desktop/metadata.json "$dest/metadata.json"
         for item in /usr/share/plasma/shells/org.kde.plasma.desktop/contents/*; do
             name=$(basename "$item")
-            [ "$name" != "lockscreen" ] && ln -sfn "$item" "$dest/contents/$name"
+            [ "$name" != "lockscreen" ] && [ "$name" != "logout" ] && ln -sfn "$item" "$dest/contents/$name"
         done
         rm -rf "$dest/contents/lockscreen"
         cp -a "$source_dir/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$dest/contents/"
+        rm -rf "$dest/contents/logout"
+        cp -r /usr/share/plasma/shells/org.kde.plasma.desktop/contents/logout "$dest/contents/"
     ' _ "$REPO_DIR" "$DEST_SHELL"
     gum style --foreground "#FFFFFF" "✓ Liquid Glass Lockscreen installed"
 fi
