@@ -418,81 +418,158 @@ import QtQuick.Window
 
 Window {
     id: root
-    width: 1040
-    height: 680
-    minimumWidth: 940
-    minimumHeight: 620
+    width: 1000
+    height: 620
+    minimumWidth: 920
+    minimumHeight: 560
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: "monochrome-plasma"
+    title: "Monochrome Plasma"
 
-    // Keyboard navigation & shortcuts
-    Shortcut {
-        sequence: "Up"
-        enabled: !backend.inExecView
-        onActivated: backend.moveSelection(-1)
+    // Palette. Inline components below cannot see this object, so they repeat the few literals they need.
+    QtObject {
+        id: theme
+        readonly property color bg: "#FA101012"
+        readonly property color hairline: "#18FFFFFF"
+        readonly property color hover: "#0CFFFFFF"
+        readonly property color selected: "#17FFFFFF"
+        readonly property color text: "#F4F4F5"
+        readonly property color textDim: "#A0A0A6"
+        readonly property color textFaint: "#76767C"
+        readonly property string mono: "JetBrains Mono"
     }
-    Shortcut {
-        sequence: "Down"
-        enabled: !backend.inExecView
-        onActivated: backend.moveSelection(1)
+
+    property bool confirmOpen: false
+    readonly property bool browsing: !backend.inExecView && !confirmOpen
+
+    function requestApply() {
+        if (backend.selectedCount < 1) return
+        if (backend.dryRun) backend.startInstall()
+        else confirmOpen = true
     }
-    Shortcut {
-        sequence: "Space"
-        enabled: !backend.inExecView
-        onActivated: backend.toggleCurrent()
-    }
-    Shortcut {
-        sequence: "D"
-        enabled: !backend.inExecView && !backend.isRunning
-        onActivated: backend.toggleDryRun()
-    }
-    Shortcut {
-        sequence: "V"
-        enabled: !backend.inExecView && !backend.isRunning
-        onActivated: backend.toggleVerbose()
-    }
+
+    Shortcut { sequence: "Up";    enabled: root.browsing; onActivated: backend.moveSelection(-1) }
+    Shortcut { sequence: "Down";  enabled: root.browsing; onActivated: backend.moveSelection(1) }
+    Shortcut { sequence: "Space"; enabled: root.browsing; onActivated: backend.toggleCurrent() }
+    Shortcut { sequence: "D";     enabled: root.browsing && !backend.isRunning; onActivated: backend.toggleDryRun() }
+    Shortcut { sequence: "V";     enabled: root.browsing && !backend.isRunning; onActivated: backend.toggleVerbose() }
     Shortcut {
         sequence: "Escape"
         enabled: !backend.isRunning
-        onActivated: Qt.quit()
+        onActivated: { if (root.confirmOpen) root.confirmOpen = false; else Qt.quit() }
+    }
+    Shortcut {
+        sequences: ["Return", "Enter"]
+        enabled: root.confirmOpen
+        onActivated: { root.confirmOpen = false; backend.startInstall() }
     }
 
-    // Sleek Monochrome Liquid Glass Switch
-    component GlassSwitch: Item {
-        id: sw
-        property bool checked: false
-        signal toggled()
+    // ---- building blocks -------------------------------------------------
 
-        implicitWidth: 38
+    component Txt: Text {
+        color: "#F4F4F5"
+        font.family: "Inter"
+        font.pixelSize: 13
+        renderType: Text.NativeRendering
+    }
+
+    component Light: Rectangle {
+        id: light
+        property string glyph: ""
+        signal clicked()
+        width: 12
+        height: 12
+        radius: 6
+        color: lightMa.containsMouse ? "#E8E8EC" : "#56565C"
+        Behavior on color { ColorAnimation { duration: 100 } }
+        Text {
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -1
+            text: light.glyph
+            visible: lightMa.containsMouse
+            color: "#101012"
+            font.pixelSize: 10
+            font.weight: Font.Bold
+        }
+        MouseArea {
+            id: lightMa
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: light.clicked()
+        }
+    }
+
+    component Check: Item {
+        id: ck
+        property bool on: false
+        implicitWidth: 20
         implicitHeight: 20
-        Layout.preferredWidth: 38
-        Layout.preferredHeight: 20
-
         Rectangle {
             anchors.fill: parent
             radius: 10
-            color: sw.checked ? "#FAFAFA" : "#1E1E24"
-            border.width: 1
-            border.color: sw.checked ? "#FFFFFF" : "#34343D"
-
-            Behavior on color { ColorAnimation { duration: 150 } }
-            Behavior on border.color { ColorAnimation { duration: 150 } }
-
-            Rectangle {
-                width: 14
-                height: 14
-                radius: 7
-                y: 3
-                x: sw.checked ? parent.width - width - 3 : 3
-                color: sw.checked ? "#09090B" : "#8E8E9A"
-
-                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 150 } }
+            color: ck.on ? "#F4F4F5" : "transparent"
+            border.width: ck.on ? 0 : 1
+            border.color: "#55555B"
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Canvas {
+                anchors.fill: parent
+                visible: ck.on
+                onPaint: {
+                    var c = getContext("2d")
+                    c.reset()
+                    c.strokeStyle = "#101012"
+                    c.lineWidth = 2
+                    c.lineCap = "round"
+                    c.lineJoin = "round"
+                    c.beginPath()
+                    c.moveTo(6, 10.5)
+                    c.lineTo(9, 13.5)
+                    c.lineTo(14.5, 7)
+                    c.stroke()
+                }
             }
         }
+    }
 
+    component Toggle: Item {
+        id: sw
+        property bool checked: false
+        property string label: ""
+        signal toggled()
+        implicitWidth: swRow.implicitWidth
+        implicitHeight: 24
+        opacity: enabled ? 1.0 : 0.4
+        RowLayout {
+            id: swRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 9
+            Rectangle {
+                Layout.preferredWidth: 30
+                Layout.preferredHeight: 18
+                radius: 9
+                color: sw.checked ? "#F4F4F5" : "#2C2C31"
+                Behavior on color { ColorAnimation { duration: 140 } }
+                Rectangle {
+                    width: 12
+                    height: 12
+                    radius: 6
+                    y: 3
+                    x: sw.checked ? parent.width - width - 3 : 3
+                    color: sw.checked ? "#101012" : "#A0A0A6"
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                }
+            }
+            Txt {
+                text: sw.label
+                color: sw.checked ? "#F4F4F5" : "#A0A0A6"
+                font.pixelSize: 12
+                font.weight: Font.Medium
+            }
+        }
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -500,954 +577,712 @@ Window {
         }
     }
 
-    // Solid-core Obsidian Glass Shell (clean contrast without terminal text bleed-through)
+    component Btn: Rectangle {
+        id: btn
+        property string label: ""
+        property bool primary: false
+        signal clicked()
+        implicitWidth: btnLbl.implicitWidth + 30
+        implicitHeight: 32
+        radius: 8
+        opacity: enabled ? 1.0 : 0.35
+        scale: btnMa.pressed ? 0.97 : 1.0
+        color: primary ? (btnMa.containsMouse ? "#FFFFFF" : "#EDEDEF")
+                       : (btnMa.containsMouse ? "#22FFFFFF" : "#13FFFFFF")
+        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on scale { NumberAnimation { duration: 90 } }
+        Txt {
+            id: btnLbl
+            anchors.centerIn: parent
+            text: btn.label
+            color: btn.primary ? "#101012" : "#E4E4E7"
+            font.pixelSize: 12
+            font.weight: btn.primary ? Font.DemiBold : Font.Medium
+        }
+        MouseArea {
+            id: btnMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: btn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (btn.enabled) btn.clicked()
+        }
+    }
+
+    component Thin: ScrollBar {
+        policy: ScrollBar.AsNeeded
+        visible: size < 1.0
+        contentItem: Rectangle { implicitWidth: 4; radius: 2; color: "#44FFFFFF" }
+        background: Item {}
+    }
+
+    component Edge: MouseArea {
+        property int edges: 0
+        z: 20
+    }
+
+    // ---- window ----------------------------------------------------------
+
     Rectangle {
-        id: glassShell
+        id: shell
         anchors.fill: parent
-        radius: 20
-        color: "#FE0A0A0D"
+        radius: 14
+        color: theme.bg
         border.width: 1
-        border.color: "#36FFFFFF"
+        border.color: "#2EFFFFFF"
         clip: true
 
-        // Top ambient specular glass reflection
+        Component.onCompleted: intro.start()
+        ParallelAnimation {
+            id: intro
+            NumberAnimation { target: shell; property: "opacity"; from: 0; to: 1; duration: 220 }
+            NumberAnimation { target: shell; property: "scale"; from: 0.985; to: 1; duration: 280; easing.type: Easing.OutCubic }
+        }
+
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: 190
-            radius: 20
+            height: 150
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#14FFFFFF" }
-                GradientStop { position: 0.45; color: "#06FFFFFF" }
+                GradientStop { position: 0.0; color: "#0BFFFFFF" }
                 GradientStop { position: 1.0; color: "#00FFFFFF" }
             }
         }
 
-        // Inner glass rim highlight
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: 19
-            color: "transparent"
-            border.width: 1
-            border.color: "#14FFFFFF"
-        }
-
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
-            spacing: 16
+            spacing: 0
 
-            // 1. TOP HEADER BAR (DRAGGABLE)
-            Rectangle {
+            // Title bar
+            Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 60
-                radius: 15
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#191920" }
-                    GradientStop { position: 1.0; color: "#131318" }
-                }
-                border.width: 1
-                border.color: "#22FFFFFF"
+                Layout.preferredHeight: 46
 
-                MouseArea {
-                    anchors.fill: parent
-                    onPressed: root.startSystemMove()
-                }
+                MouseArea { anchors.fill: parent; onPressed: root.startSystemMove() }
 
-                RowLayout {
-                    anchors.fill: parent
+                Row {
+                    anchors.left: parent.left
                     anchors.leftMargin: 18
-                    anchors.rightMargin: 16
-                    spacing: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    Light { glyph: "×"; onClicked: Qt.quit() }
+                    Light { glyph: "–"; onClicked: root.showMinimized() }
+                }
 
-                    // Monochrome layered glass emblem
-                    Rectangle {
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
-                        radius: 10
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#FFFFFF" }
-                            GradientStop { position: 1.0; color: "#52525B" }
-                        }
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            radius: 5
-                            color: "#0B0B0E"
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 6
-                                height: 6
-                                radius: 3
-                                color: "#FAFAFA"
-                            }
-                        }
-                    }
+                Txt {
+                    anchors.centerIn: parent
+                    text: "Monochrome Plasma"
+                    color: theme.textDim
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
 
-                    ColumnLayout {
-                        spacing: 2
-                        RowLayout {
-                            spacing: 8
-                            Text {
-                                text: "MONOCHROME-PLASMA"
-                                color: "#FAFAFA"
-                                font.pixelSize: 14
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.2
-                            }
-                            Rectangle {
-                                Layout.preferredHeight: 18
-                                Layout.preferredWidth: envBadge.implicitWidth + 14
-                                radius: 9
-                                color: "#18FFFFFF"
-                                border.width: 1
-                                border.color: "#20FFFFFF"
-                                Text {
-                                    id: envBadge
-                                    anchors.centerIn: parent
-                                    text: "PLASMA 6"
-                                    color: "#A1A1AA"
-                                    font.pixelSize: 9
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 0.8
-                                }
-                            }
-                        }
-                        Text {
-                            text: "Liquid Glass Dotfiles Installer & Configuration Manager"
-                            color: "#7E7E8A"
-                            font.pixelSize: 11
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    // Dry-Run Control Pill
-                    Rectangle {
-                        Layout.preferredHeight: 34
-                        Layout.preferredWidth: dryRow.implicitWidth + 22
-                        radius: 17
-                        color: backend.dryRun ? "#22222A" : "#16161B"
-                        border.width: 1
-                        border.color: backend.dryRun ? "#48FFFFFF" : "#1CFFFFFF"
-                        opacity: backend.isRunning ? 0.45 : 1.0
-
-                        RowLayout {
-                            id: dryRow
-                            anchors.centerIn: parent
-                            spacing: 9
-
-                            Rectangle {
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                radius: 3
-                                color: backend.dryRun ? "#FAFAFA" : "#52525B"
-                            }
-
-                            Text {
-                                text: "Dry-Run"
-                                color: backend.dryRun ? "#FAFAFA" : "#9E9EA8"
-                                font.pixelSize: 12
-                                font.weight: backend.dryRun ? Font.DemiBold : Font.Normal
-                            }
-
-                            GlassSwitch {
-                                checked: backend.dryRun
-                                onToggled: {
-                                    if (!backend.isRunning) backend.toggleDryRun()
-                                }
-                            }
-                        }
-                    }
-
-                    // Verbose Control Pill
-                    Rectangle {
-                        Layout.preferredHeight: 34
-                        Layout.preferredWidth: verbRow.implicitWidth + 22
-                        radius: 17
-                        color: backend.verbose ? "#22222A" : "#16161B"
-                        border.width: 1
-                        border.color: backend.verbose ? "#48FFFFFF" : "#1CFFFFFF"
-                        opacity: backend.isRunning ? 0.45 : 1.0
-
-                        RowLayout {
-                            id: verbRow
-                            anchors.centerIn: parent
-                            spacing: 9
-
-                            Rectangle {
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                radius: 3
-                                color: backend.verbose ? "#FAFAFA" : "#52525B"
-                            }
-
-                            Text {
-                                text: "Verbose"
-                                color: backend.verbose ? "#FAFAFA" : "#9E9EA8"
-                                font.pixelSize: 12
-                                font.weight: backend.verbose ? Font.DemiBold : Font.Normal
-                            }
-
-                            GlassSwitch {
-                                checked: backend.verbose
-                                onToggled: {
-                                    if (!backend.isRunning) backend.toggleVerbose()
-                                }
-                            }
-                        }
-                    }
-
-                    // Window Minimize & Close Controls
-                    RowLayout {
-                        spacing: 8
-
-                        Rectangle {
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
-                            radius: 15
-                            color: minMa.containsMouse ? "#28FFFFFF" : "#12FFFFFF"
-                            border.width: 1
-                            border.color: "#18FFFFFF"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "−"
-                                color: "#D4D4D8"
-                                font.pixelSize: 14
-                            }
-                            MouseArea {
-                                id: minMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.showMinimized()
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
-                            radius: 15
-                            color: closeMa.containsMouse ? "#38FFFFFF" : "#12FFFFFF"
-                            border.width: 1
-                            border.color: "#18FFFFFF"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "✕"
-                                color: "#FAFAFA"
-                                font.pixelSize: 11
-                            }
-                            MouseArea {
-                                id: closeMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Qt.quit()
-                            }
-                        }
-                    }
+                Txt {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: backend.hostInfo
+                    color: theme.textFaint
+                    font.pixelSize: 11
                 }
             }
 
-            // 2. MAIN WORKSPACE (SELECTION VIEW)
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.hairline }
+
+            // Selection view
             RowLayout {
+                id: selView
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 16
+                spacing: 0
                 visible: !backend.inExecView
+                onVisibleChanged: if (visible) selFade.restart()
+                NumberAnimation { id: selFade; target: selView; property: "opacity"; from: 0; to: 1; duration: 180 }
 
-                // Left Card: Component Selector
-                Rectangle {
-                    Layout.preferredWidth: 465
+                ColumnLayout {
+                    Layout.preferredWidth: 386
                     Layout.fillHeight: true
-                    radius: 16
-                    color: "#121217"
-                    border.width: 1
-                    border.color: "#1EFFFFFF"
+                    spacing: 0
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 12
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 22
+                        Layout.rightMargin: 20
+                        Layout.topMargin: 16
+                        Layout.bottomMargin: 10
 
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            Text {
-                                text: "COMPONENTS"
-                                color: "#71717A"
-                                font.pixelSize: 11
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.3
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                Layout.preferredHeight: 26
-                                Layout.preferredWidth: allLbl.implicitWidth + 20
-                                radius: 13
-                                color: allMa.containsMouse ? "#26FFFFFF" : "#14FFFFFF"
-                                border.width: 1
-                                border.color: "#1EFFFFFF"
-                                Text {
-                                    id: allLbl
-                                    anchors.centerIn: parent
-                                    text: backend.allSelected ? "Deselect All" : "Select All"
-                                    color: "#E4E4E7"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                }
-                                MouseArea {
-                                    id: allMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: backend.toggleAll()
-                                }
+                        Txt { text: "Components"; color: theme.textDim; font.pixelSize: 12; font.weight: Font.Medium }
+                        Item { Layout.fillWidth: true }
+                        Txt {
+                            text: backend.allSelected ? "Deselect all" : "Select all"
+                            color: allMa.containsMouse ? theme.text : theme.textDim
+                            font.pixelSize: 12
+                            MouseArea {
+                                id: allMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.toggleAll()
                             }
                         }
+                    }
 
-                        ListView {
-                            id: compListView
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: 8
-                            clip: true
-                            model: backend.groupsModel
+                    ListView {
+                        id: compList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        spacing: 2
+                        clip: true
+                        model: backend.groupsModel
 
-                            delegate: Rectangle {
-                                width: compListView.width
-                                height: 64
-                                radius: 12
-                                property bool isActive: index === backend.currentIndex
-                                color: isActive ? "#1F1F27" : (cardMa.containsMouse ? "#18181F" : "#14141A")
-                                border.width: 1
-                                border.color: isActive ? "#48FFFFFF" : "#14FFFFFF"
+                        delegate: Rectangle {
+                            width: compList.width
+                            height: 58
+                            radius: 10
+                            property bool isActive: index === backend.currentIndex
+                            color: isActive ? theme.selected : (rowMa.containsMouse ? theme.hover : "transparent")
+                            Behavior on color { ColorAnimation { duration: 110 } }
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                            MouseArea {
+                                id: rowMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.setCurrentIndex(index)
+                            }
 
-                                // Top subtle sheen on active card
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.top: parent.top
-                                    height: 24
-                                    radius: 12
-                                    visible: isActive
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#12FFFFFF" }
-                                        GradientStop { position: 1.0; color: "#00FFFFFF" }
-                                    }
-                                }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 14
+                                spacing: 12
 
-                                // Left active indicator bar
-                                Rectangle {
-                                    width: 3
-                                    height: 30
-                                    radius: 2
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 7
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: "#FFFFFF"
-                                    visible: isActive
-                                }
-
-                                MouseArea {
-                                    id: cardMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: backend.setCurrentIndex(index)
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 18
-                                    anchors.rightMargin: 16
-                                    spacing: 12
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-
-                                        RowLayout {
-                                            spacing: 8
-                                            Text {
-                                                text: modelData.title
-                                                color: modelData.selected ? "#FAFAFA" : "#9E9EA8"
-                                                font.pixelSize: 13
-                                                font.weight: modelData.selected ? Font.DemiBold : Font.Normal
-                                            }
-                                            Rectangle {
-                                                Layout.preferredHeight: 18
-                                                Layout.preferredWidth: Math.max(22, cntTxt.implicitWidth + 12)
-                                                radius: 9
-                                                color: "#18FFFFFF"
-                                                Text {
-                                                    id: cntTxt
-                                                    anchors.centerIn: parent
-                                                    text: modelData.count
-                                                    color: "#A1A1AA"
-                                                    font.pixelSize: 10
-                                                    font.weight: Font.DemiBold
-                                                    font.family: "JetBrains Mono"
-                                                }
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.subtitle
-                                            color: "#7E7E8A"
-                                            font.pixelSize: 11
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-
-                                    GlassSwitch {
-                                        checked: modelData.selected
-                                        onToggled: {
+                                Check {
+                                    on: modelData.selected
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -7
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
                                             backend.setCurrentIndex(index)
                                             backend.toggleGroup(index)
                                         }
                                     }
                                 }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Txt {
+                                        Layout.fillWidth: true
+                                        text: modelData.title
+                                        color: modelData.selected ? theme.text : theme.textDim
+                                        font.pixelSize: 13
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
+                                    }
+                                    Txt {
+                                        Layout.fillWidth: true
+                                        text: modelData.subtitle
+                                        color: theme.textFaint
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Txt {
+                                    text: modelData.count
+                                    color: theme.textFaint
+                                    font.family: theme.mono
+                                    font.pixelSize: 11
+                                }
                             }
                         }
                     }
+
+                    Txt {
+                        Layout.leftMargin: 22
+                        Layout.topMargin: 8
+                        Layout.bottomMargin: 14
+                        text: "↑ ↓ move    space select    D dry run    V verbose"
+                        color: theme.textFaint
+                        font.pixelSize: 11
+                    }
                 }
 
-                // Right Column: Target Inspector + Session Summary
+                Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: theme.hairline }
+
+                // Detail
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 16
-
-                    // Target Inspector Card
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: 16
-                        color: "#121217"
-                        border.width: 1
-                        border.color: "#1EFFFFFF"
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 18
-                            spacing: 12
-
-                            RowLayout {
-                                Layout.fillWidth: true
-
-                                Text {
-                                    text: "TARGET INSPECTOR"
-                                    color: "#71717A"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.3
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                Rectangle {
-                                    Layout.preferredHeight: 24
-                                    Layout.preferredWidth: stLbl.implicitWidth + 20
-                                    radius: 12
-                                    color: backend.currentSelected ? "#FAFAFA" : "#202027"
-                                    border.width: 1
-                                    border.color: backend.currentSelected ? "#FFFFFF" : "#2EFFFFFF"
-                                    Text {
-                                        id: stLbl
-                                        anchors.centerIn: parent
-                                        text: backend.currentSelected ? "INCLUDED" : "SKIPPED"
-                                        color: backend.currentSelected ? "#09090B" : "#9E9EA8"
-                                        font.pixelSize: 10
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: 0.7
-                                    }
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: backend.currentTitle
-                                color: "#FAFAFA"
-                                font.pixelSize: 17
-                                font.weight: Font.Bold
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: backend.currentNote
-                                color: "#9E9EA8"
-                                font.pixelSize: 12
-                                wrapMode: Text.WordWrap
-                                lineHeight: 1.25
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: "#18FFFFFF"
-                            }
-
-                            // COMPACT VIEW
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: 10
-                                visible: !backend.verbose
-
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: scopeCol.implicitHeight + 20
-                                    radius: 11
-                                    color: "#17171E"
-                                    border.width: 1
-                                    border.color: "#18FFFFFF"
-
-                                    ColumnLayout {
-                                        id: scopeCol
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.margins: 12
-                                        spacing: 3
-                                        Text {
-                                            text: "DESTINATION SCOPE"
-                                            color: "#71717A"
-                                            font.pixelSize: 10
-                                            font.weight: Font.Bold
-                                            font.letterSpacing: 0.9
-                                        }
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: backend.currentScope
-                                            color: "#E4E4E7"
-                                            font.pixelSize: 12
-                                            font.family: "JetBrains Mono"
-                                            wrapMode: Text.WordWrap
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: brkCol.implicitHeight + 20
-                                    radius: 11
-                                    color: "#17171E"
-                                    border.width: 1
-                                    border.color: "#18FFFFFF"
-
-                                    ColumnLayout {
-                                        id: brkCol
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.margins: 12
-                                        spacing: 3
-                                        Text {
-                                            text: "TARGET BREAKDOWN"
-                                            color: "#71717A"
-                                            font.pixelSize: 10
-                                            font.weight: Font.Bold
-                                            font.letterSpacing: 0.9
-                                        }
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: backend.currentBreakdown
-                                            color: "#FAFAFA"
-                                            font.pixelSize: 12
-                                            font.weight: Font.Medium
-                                            wrapMode: Text.WordWrap
-                                        }
-                                    }
-                                }
-
-                                Item { Layout.fillHeight: true }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Compact view active — toggle Verbose (or press V) to inspect individual target paths."
-                                    color: "#63636E"
-                                    font.pixelSize: 11
-                                    wrapMode: Text.WordWrap
-                                }
-                            }
-
-                            // VERBOSE VIEW
-                            ListView {
-                                id: targetListView
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: 6
-                                clip: true
-                                visible: backend.verbose
-                                model: backend.currentTargets
-
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: ScrollBar.AsNeeded
-                                }
-
-                                delegate: Rectangle {
-                                    width: targetListView.width
-                                    height: 32
-                                    radius: 8
-                                    color: "#17171E"
-                                    border.width: 1
-                                    border.color: "#12FFFFFF"
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 10
-                                        spacing: 9
-
-                                        Rectangle {
-                                            Layout.preferredHeight: 19
-                                            Layout.preferredWidth: 58
-                                            radius: 5
-                                            color: modelData.badge === "BACKUP" ? "#FAFAFA" : (modelData.badge === "SUDO" ? "#3F3F46" : "#24242C")
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: modelData.badge
-                                                color: modelData.badge === "BACKUP" ? "#09090B" : "#E4E4E7"
-                                                font.pixelSize: 9
-                                                font.weight: Font.Bold
-                                                font.family: "JetBrains Mono"
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.path
-                                            color: "#E4E4E7"
-                                            font.pixelSize: 11
-                                            font.family: "JetBrains Mono"
-                                            elide: Text.ElideMiddle
-                                        }
-
-                                        Text {
-                                            text: modelData.meta
-                                            color: "#71717A"
-                                            font.pixelSize: 10
-                                            font.family: "JetBrains Mono"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Session Summary Card (Proper Layout.preferredWidth on pill so it NEVER overflows!)
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: summaryCol.implicitHeight + 34
-                        radius: 16
-                        color: "#14141A"
-                        border.width: 1
-                        border.color: "#1EFFFFFF"
-
-                        ColumnLayout {
-                            id: summaryCol
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.margins: 17
-                            spacing: 10
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                Text {
-                                    text: "SESSION SUMMARY"
-                                    color: "#71717A"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.letterSpacing: 1.3
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                Rectangle {
-                                    Layout.preferredHeight: 22
-                                    Layout.preferredWidth: modeBadge.implicitWidth + 20
-                                    radius: 11
-                                    color: backend.dryRun ? "#24242C" : "#FAFAFA"
-                                    border.width: 1
-                                    border.color: backend.dryRun ? "#38FFFFFF" : "#FFFFFF"
-                                    Text {
-                                        id: modeBadge
-                                        anchors.centerIn: parent
-                                        text: backend.dryRun ? "SIMULATION MODE" : "LIVE APPLY"
-                                        color: backend.dryRun ? "#E4E4E7" : "#09090B"
-                                        font.pixelSize: 10
-                                        font.weight: Font.Bold
-                                        font.letterSpacing: 0.7
-                                    }
-                                }
-                            }
-
-                            GridLayout {
-                                columns: 2
-                                columnSpacing: 16
-                                rowSpacing: 6
-                                Layout.fillWidth: true
-
-                                Text { text: "Host"; color: "#71717A"; font.pixelSize: 11; font.weight: Font.Medium }
-                                Text { text: backend.hostInfo; color: "#E4E4E7"; font.pixelSize: 11; font.family: "JetBrains Mono"; Layout.fillWidth: true; elide: Text.ElideRight }
-
-                                Text { text: "Selection"; color: "#71717A"; font.pixelSize: 11; font.weight: Font.Medium }
-                                Text { text: backend.selectionSummary; color: "#FAFAFA"; font.pixelSize: 11; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
-
-                                Text { text: "Backup"; color: "#71717A"; font.pixelSize: 11; font.weight: Font.Medium }
-                                Text {
-                                    text: backend.backupSummary
-                                    color: "#A1A1AA"
-                                    font.pixelSize: 11
-                                    font.family: "JetBrains Mono"
-                                    elide: Text.ElideMiddle
-                                    Layout.fillWidth: true
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. EXECUTION VIEW
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 16
-                color: "#121217"
-                border.width: 1
-                border.color: "#26FFFFFF"
-                visible: backend.inExecView
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 20
-                    spacing: 14
+                    Layout.leftMargin: 32
+                    Layout.rightMargin: 32
+                    Layout.topMargin: 22
+                    Layout.bottomMargin: 16
+                    spacing: 0
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text {
-                            text: backend.execStatusTitle
-                            color: "#FAFAFA"
-                            font.pixelSize: 15
-                            font.weight: Font.Bold
+                        spacing: 12
+                        Txt {
+                            Layout.fillWidth: true
+                            text: backend.currentTitle
+                            font.pixelSize: 22
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
                         }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: Math.round(backend.progress * 100) + "%"
-                            color: "#A1A1AA"
-                            font.pixelSize: 12
-                            font.family: "JetBrains Mono"
+                        Row {
+                            spacing: 7
+                            Rectangle {
+                                width: 7
+                                height: 7
+                                radius: 3.5
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: backend.currentSelected ? theme.text : "transparent"
+                                border.width: backend.currentSelected ? 0 : 1
+                                border.color: theme.textFaint
+                            }
+                            Txt {
+                                text: backend.currentSelected ? "Included" : "Skipped"
+                                color: backend.currentSelected ? theme.text : theme.textFaint
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
                         }
                     }
 
-                    // Monochrome Liquid Progress Bar
+                    Txt {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        text: backend.currentNote
+                        color: theme.textDim
+                        wrapMode: Text.WordWrap
+                        lineHeight: 1.35
+                    }
+
+                    Txt {
+                        Layout.topMargin: 16
+                        text: "Installs to"
+                        color: theme.textFaint
+                        font.pixelSize: 11
+                    }
+                    Txt {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 3
+                        text: backend.currentScope
+                        color: theme.textDim
+                        font.family: theme.mono
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 8
-                        radius: 4
-                        color: "#1E1E25"
-
-                        Rectangle {
-                            height: parent.height
-                            width: parent.width * backend.progress
-                            radius: 4
-                            color: "#FAFAFA"
-                            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                        }
+                        Layout.topMargin: 18
+                        Layout.preferredHeight: 1
+                        color: theme.hairline
                     }
 
-                    Rectangle {
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 14
+                        Layout.bottomMargin: 6
+                        Txt { text: "Files"; color: theme.textDim; font.pixelSize: 12; font.weight: Font.Medium }
+                        Item { Layout.fillWidth: true }
+                        Txt { text: backend.currentBreakdown; color: theme.textFaint; font.pixelSize: 11 }
+                    }
+
+                    ListView {
+                        id: fileList
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: 12
-                        color: "#0C0C0F"
-                        border.width: 1
-                        border.color: "#18FFFFFF"
+                        rightMargin: 12
+                        clip: true
+                        model: backend.currentTargets
+                        ScrollBar.vertical: Thin {}
 
-                        ListView {
-                            id: logListView
-                            anchors.fill: parent
-                            anchors.margins: 12
-                            spacing: 5
-                            clip: true
-                            model: backend.logLines
+                        delegate: Item {
+                            width: fileList.width
+                            height: 32
 
-                            onCountChanged: logListView.positionViewAtEnd()
+                            HoverHandler { id: fileHover }
 
-                            ScrollBar.vertical: ScrollBar {
-                                policy: ScrollBar.AsNeeded
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: "#0DFFFFFF"
                             }
 
-                            delegate: Text {
-                                width: logListView.width
-                                text: modelData
-                                color: modelData.indexOf("COMPLETE") !== -1 || modelData.indexOf("✓") !== -1 ? "#FFFFFF" : "#B4B4BE"
-                                font.pixelSize: 11
-                                font.family: "JetBrains Mono"
-                                wrapMode: Text.WordWrap
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.rightMargin: 8
+                                spacing: 10
+
+                                Rectangle {
+                                    Layout.preferredWidth: 7
+                                    Layout.preferredHeight: 7
+                                    radius: 3.5
+                                    color: modelData.badge === "NEW" ? "transparent"
+                                           : (modelData.badge === "SUDO" ? "#7A7A80" : "#F4F4F5")
+                                    border.width: modelData.badge === "NEW" ? 1 : 0
+                                    border.color: "#A0A0A6"
+                                }
+
+                                Txt {
+                                    Layout.fillWidth: true
+                                    text: modelData.path
+                                    font.family: theme.mono
+                                    font.pixelSize: 11
+                                    elide: Text.ElideMiddle
+                                }
+
+                                Txt {
+                                    Layout.preferredWidth: 84
+                                    horizontalAlignment: Text.AlignRight
+                                    opacity: (backend.verbose || fileHover.hovered) ? 1.0 : 0.0
+                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    text: modelData.meta
+                                    color: theme.textFaint
+                                    font.family: theme.mono
+                                    font.pixelSize: 11
+                                }
+
+                                Txt {
+                                    Layout.preferredWidth: 46
+                                    horizontalAlignment: Text.AlignRight
+                                    text: modelData.badge.toLowerCase()
+                                    color: theme.textFaint
+                                    font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
+
+                    Txt {
+                        Layout.topMargin: 10
+                        text: backend.selectionSummary
+                        color: theme.textDim
+                        font.pixelSize: 11
+                    }
+                    Txt {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 3
+                        text: "Backup  " + backend.backupSummary
+                        color: theme.textFaint
+                        font.family: theme.mono
+                        font.pixelSize: 11
+                        elide: Text.ElideMiddle
+                    }
+                }
+            }
+
+            // Execution view
+            ColumnLayout {
+                id: execView
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 26
+                Layout.topMargin: 22
+                spacing: 16
+                visible: backend.inExecView
+                onVisibleChanged: if (visible) execFade.restart()
+                NumberAnimation { id: execFade; target: execView; property: "opacity"; from: 0; to: 1; duration: 180 }
+
+                readonly property bool finished: !backend.isRunning
+                readonly property string doneLine: {
+                    var l = backend.logLines
+                    for (var i = l.length - 1; i >= 0; i--)
+                        if (l[i].indexOf("COMPLETE") !== -1) return l[i]
+                    return ""
+                }
+                readonly property var doneCount: /(\d+) targets/.exec(doneLine)
+                readonly property string heroText: doneCount
+                    ? doneCount[1] + " targets " + (backend.lastWasLive ? "applied" : "simulated")
+                    : backend.execStatusTitle
+
+                RowLayout {
+                    visible: !execView.finished
+                    Layout.fillWidth: true
+                    Txt {
+                        Layout.fillWidth: true
+                        text: backend.execStatusTitle
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Txt {
+                        text: Math.round(backend.progress * 100) + "%"
+                        color: theme.textDim
+                        font.family: theme.mono
+                        font.pixelSize: 12
+                    }
+                }
+
+                Rectangle {
+                    visible: !execView.finished
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 3
+                    radius: 1.5
+                    color: "#20FFFFFF"
+                    Rectangle {
+                        height: parent.height
+                        width: parent.width * backend.progress
+                        radius: 1.5
+                        color: theme.text
+                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                RowLayout {
+                    visible: execView.finished
+                    Layout.fillWidth: true
+                    spacing: 16
+
+                    Rectangle {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 44
+                        radius: 22
+                        color: "#F4F4F5"
+                        Canvas {
+                            anchors.fill: parent
+                            onPaint: {
+                                var c = getContext("2d")
+                                c.reset()
+                                c.strokeStyle = "#101012"
+                                c.lineWidth = 3
+                                c.lineCap = "round"
+                                c.lineJoin = "round"
+                                c.beginPath()
+                                c.moveTo(13, 22.5)
+                                c.lineTo(19.5, 29)
+                                c.lineTo(31, 15.5)
+                                c.stroke()
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        spacing: 3
+                        Txt { text: execView.heroText; font.pixelSize: 22; font.weight: Font.DemiBold }
+                        Txt {
+                            text: backend.lastWasLive
+                                  ? "Reload KWin & Plasma to see the changes."
+                                  : "Dry run only. Nothing on your system was changed."
+                            color: theme.textDim
+                            font.pixelSize: 12
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 10
+                    color: "#40000000"
+                    border.width: 1
+                    border.color: "#12FFFFFF"
+
+                    ListView {
+                        id: logList
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 0
+                        rightMargin: 12
+                        clip: true
+                        model: backend.logLines
+                        onCountChanged: logList.positionViewAtEnd()
+                        ScrollBar.vertical: Thin {}
+
+                        delegate: Item {
+                            id: logRow
+                            width: logList.width
+                            readonly property var m: /^\[([^\]]+)\]\s+(.*)$/.exec(modelData)
+                            readonly property bool isTag: m !== null
+                            readonly property bool hidden: modelData.indexOf("──") === 0 || modelData.indexOf("COMPLETE") !== -1
+                            readonly property string tag: isTag ? m[1].trim().toLowerCase() : ""
+                            readonly property string body: isTag ? m[2] : modelData.trim()
+                            readonly property bool skipped: tag.indexOf("skipped") === 0
+                            visible: !hidden
+                            height: hidden ? 0 : 28
+
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: 10
+
+                                Rectangle {
+                                    visible: logRow.isTag
+                                    Layout.preferredWidth: 7
+                                    Layout.preferredHeight: 7
+                                    radius: 3.5
+                                    color: logRow.skipped ? "transparent" : "#F4F4F5"
+                                    border.width: logRow.skipped ? 1 : 0
+                                    border.color: "#A0A0A6"
+                                }
+
+                                Txt {
+                                    Layout.fillWidth: true
+                                    text: logRow.body
+                                    color: logRow.isTag ? theme.text : theme.textDim
+                                    font.family: logRow.isTag ? theme.mono : "Inter"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideMiddle
+                                }
+
+                                Txt {
+                                    visible: logRow.isTag
+                                    text: logRow.tag
+                                    color: theme.textFaint
+                                    font.pixelSize: 11
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // 4. BOTTOM ACTION BAR
-            Rectangle {
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.hairline }
+
+            // Footer
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 54
-                radius: 15
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#17171E" }
-                    GradientStop { position: 1.0; color: "#121217" }
+                Layout.preferredHeight: 62
+                Layout.leftMargin: 22
+                Layout.rightMargin: 20
+                spacing: 22
+
+                Toggle {
+                    visible: !backend.inExecView
+                    label: "Dry run"
+                    checked: backend.dryRun
+                    enabled: !backend.isRunning
+                    onToggled: backend.toggleDryRun()
                 }
+                Toggle {
+                    visible: !backend.inExecView
+                    label: "Verbose"
+                    checked: backend.verbose
+                    enabled: !backend.isRunning
+                    onToggled: backend.toggleVerbose()
+                }
+
+                Txt {
+                    visible: backend.inExecView
+                    text: backend.isRunning ? "Working…" : "Finished"
+                    color: theme.textFaint
+                    font.pixelSize: 12
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Btn {
+                    visible: backend.inExecView && !backend.isRunning
+                    primary: !backend.lastWasLive
+                    label: "Back"
+                    onClicked: backend.backToSelector()
+                }
+                Btn {
+                    visible: backend.inExecView && !backend.isRunning && backend.lastWasLive
+                    primary: true
+                    label: "Reload KWin & Plasma"
+                    onClicked: backend.reloadPlasma()
+                }
+                Btn {
+                    visible: !backend.inExecView
+                    primary: true
+                    label: backend.dryRun ? "Run dry run" : "Apply setup"
+                    enabled: backend.selectedCount > 0
+                    onClicked: root.requestApply()
+                }
+                Btn {
+                    visible: !backend.isRunning
+                    label: "Close"
+                    onClicked: Qt.quit()
+                }
+            }
+        }
+
+        // Confirm before touching the real system
+        Rectangle {
+            id: scrim
+            anchors.fill: parent
+            z: 10
+            radius: 14
+            color: "#B3000000"
+            visible: root.confirmOpen
+            onVisibleChanged: if (visible) scrimFade.restart()
+            NumberAnimation { id: scrimFade; target: scrim; property: "opacity"; from: 0; to: 1; duration: 140 }
+
+            MouseArea { anchors.fill: parent; onClicked: root.confirmOpen = false }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 400
+                height: dlg.implicitHeight + 48
+                radius: 14
+                color: "#1A1A1E"
                 border.width: 1
-                border.color: "#20FFFFFF"
+                border.color: "#2AFFFFFF"
 
-                RowLayout {
+                MouseArea { anchors.fill: parent }
+
+                ColumnLayout {
+                    id: dlg
                     anchors.fill: parent
-                    anchors.leftMargin: 18
-                    anchors.rightMargin: 16
-                    spacing: 12
+                    anchors.margins: 24
+                    spacing: 6
 
-                    Text {
-                        text: backend.inExecView
-                              ? (backend.isRunning ? "Processing selected components..." : "Operation finished.")
-                              : "Shortcuts: ↑/↓ Navigate  •  Space Toggle  •  D Dry-Run  •  V Verbose"
-                        color: "#71717A"
+                    Txt { text: "Apply to your system?"; font.pixelSize: 16; font.weight: Font.DemiBold }
+                    Txt {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        text: backend.selectionSummary
+                        color: theme.textDim
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    Txt {
+                        Layout.topMargin: 10
+                        text: "Existing files are backed up first to"
+                        color: theme.textFaint
                         font.pixelSize: 11
                     }
-
-                    Item { Layout.fillWidth: true }
-
-                    // Back button
-                    Rectangle {
-                        visible: backend.inExecView && !backend.isRunning
-                        Layout.preferredHeight: 36
-                        Layout.preferredWidth: backLbl.implicitWidth + 26
-                        radius: 18
-                        color: backMa.containsMouse ? "#28FFFFFF" : "#18FFFFFF"
-                        border.width: 1
-                        border.color: "#28FFFFFF"
-
-                        Text {
-                            id: backLbl
-                            anchors.centerIn: parent
-                            text: "← Back to Selector"
-                            color: "#E4E4E7"
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: backMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: backend.backToSelector()
-                        }
+                    Txt {
+                        Layout.fillWidth: true
+                        text: backend.backupSummary
+                        color: theme.textDim
+                        font.family: theme.mono
+                        font.pixelSize: 11
+                        elide: Text.ElideMiddle
                     }
-
-                    // Reload KWin & Plasma button
-                    Rectangle {
-                        visible: backend.inExecView && !backend.isRunning && backend.lastWasLive
-                        Layout.preferredHeight: 36
-                        Layout.preferredWidth: relLbl.implicitWidth + 26
-                        radius: 18
-                        color: relMa.containsMouse ? "#30FFFFFF" : "#1EFFFFFF"
-                        border.width: 1
-                        border.color: "#44FFFFFF"
-
-                        Text {
-                            id: relLbl
-                            anchors.centerIn: parent
-                            text: "Reload KWin & Plasma"
-                            color: "#FAFAFA"
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-
-                        MouseArea {
-                            id: relMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: backend.reloadPlasma()
-                        }
-                    }
-
-                    // Primary Action Pill Button
-                    Rectangle {
-                        visible: !backend.inExecView
-                        Layout.preferredHeight: 36
-                        Layout.preferredWidth: applyLbl.implicitWidth + 32
-                        radius: 18
-                        opacity: backend.selectedCount > 0 ? 1.0 : 0.35
-                        color: applyMa.containsMouse ? "#FFFFFF" : "#E4E4E7"
-
-                        Text {
-                            id: applyLbl
-                            anchors.centerIn: parent
-                            text: backend.dryRun ? "Run Dry-Run Simulation" : "Apply Monochrome Setup"
-                            color: "#09090B"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                        }
-
-                        MouseArea {
-                            id: applyMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: backend.selectedCount > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: {
-                                if (backend.selectedCount > 0) backend.startInstall()
-                            }
-                        }
-                    }
-
-                    // Quit Pill Button
-                    Rectangle {
-                        visible: !backend.isRunning
-                        Layout.preferredHeight: 36
-                        Layout.preferredWidth: quitLbl.implicitWidth + 26
-                        radius: 18
-                        color: quitMa.containsMouse ? "#26FFFFFF" : "#14FFFFFF"
-                        border.width: 1
-                        border.color: "#22FFFFFF"
-
-                        Text {
-                            id: quitLbl
-                            anchors.centerIn: parent
-                            text: "Close"
-                            color: "#D4D4D8"
-                            font.pixelSize: 12
-                        }
-
-                        MouseArea {
-                            id: quitMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Qt.quit()
-                        }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 18
+                        spacing: 10
+                        Item { Layout.fillWidth: true }
+                        Btn { label: "Cancel"; onClicked: root.confirmOpen = false }
+                        Btn { primary: true; label: "Apply"; onClicked: { root.confirmOpen = false; backend.startInstall() } }
                     }
                 }
             }
         }
     }
+
+    // Resize handles (the window is frameless)
+    Edge { edges: Qt.LeftEdge;   cursorShape: Qt.SizeHorCursor; width: 5; anchors { left: parent.left; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.RightEdge;  cursorShape: Qt.SizeHorCursor; width: 5; anchors { right: parent.right; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.TopEdge;    cursorShape: Qt.SizeVerCursor; height: 5; anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.BottomEdge; cursorShape: Qt.SizeVerCursor; height: 5; anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.LeftEdge | Qt.TopEdge;     cursorShape: Qt.SizeFDiagCursor; width: 10; height: 10; anchors { left: parent.left; top: parent.top } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.RightEdge | Qt.BottomEdge; cursorShape: Qt.SizeFDiagCursor; width: 10; height: 10; anchors { right: parent.right; bottom: parent.bottom } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.RightEdge | Qt.TopEdge;    cursorShape: Qt.SizeBDiagCursor; width: 10; height: 10; anchors { right: parent.right; top: parent.top } onPressed: root.startSystemResize(edges) }
+    Edge { edges: Qt.LeftEdge | Qt.BottomEdge;  cursorShape: Qt.SizeBDiagCursor; width: 10; height: 10; anchors { left: parent.left; bottom: parent.bottom } onPressed: root.startSystemResize(edges) }
 }
 """
 
