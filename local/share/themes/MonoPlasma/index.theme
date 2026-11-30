@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=MonoPlasma
+Comment=Monochrome GTK theme based on WhiteSur
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=MonoPlasma
+MetacityTheme=MonoPlasma
+IconTheme=MonoPlasma
+CursorTheme=Bibata-Modern-Classic
+ButtonLayout=close,minimize,maximize:menu
+

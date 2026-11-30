@@ -24,13 +24,7 @@ sudo pacman -S --needed plasma-desktop konsole fish starship fastfetch cava qt6-
 paru -S --needed klassy darkly-bin bibata-cursor-theme-bin
 ```
 
-Install the **WhiteSur-Dark-grey** GTK theme from [WhiteSur-gtk-theme](https://github.com/vinceliuice/WhiteSur-gtk-theme):
-
-```bash
-git clone https://github.com/vinceliuice/WhiteSur-gtk-theme.git --depth=1
-cd WhiteSur-gtk-theme
-./install.sh -c Dark -t grey -l
-```
+The **MonoPlasma** GTK theme is bundled in `local/share/themes/MonoPlasma` and installed by `./install.sh`; no separate GTK theme build is required.
 
 The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. `pyside6` powers the native Qt6/QML GUI installer and is installed automatically when missing on a pacman-based system (unless running in `--cli` or `--dry-run` mode).
 
@@ -67,7 +61,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Liquid Glass lockscreen QML, MonoPlasma icons, color schemes, and Plasma themes
+- `local/share/` — Liquid Glass lockscreen QML, MonoPlasma icons, GTK theme, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
 - `screenshots/` — Desktop, fullscreen, and lockscreen previews
 - `install.sh` — Hybrid Qt6/QML GUI & CLI installer

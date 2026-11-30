@@ -134,6 +134,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
 
     theme_subpaths = [
         "icons/MonoPlasma",
+        "themes/MonoPlasma",
         "color-schemes",
         "plasma/desktoptheme",
         "plasma/look-and-feel",
@@ -199,10 +200,10 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ),
         ComponentGroup(
             key="themes",
-            title="Icons + Colors + Plasma Themes",
-            subtitle="MonoPlasma icons, Macmono colors & desktop themes",
-            note="Installs monochrome icon pack, Konsole/Plasma color schemes, and Look-and-Feel.",
-            scope_label="~/.local/share/ (icons, color-schemes, plasma themes)",
+            title="Icons + GTK + Colors + Plasma Themes",
+            subtitle="MonoPlasma icons/GTK theme, Macmono colors & desktop themes",
+            note="Installs monochrome icon pack, MonoPlasma GTK theme, Konsole/Plasma color schemes, and Look-and-Feel.",
+            scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes)",
             default_selected=True,
             targets=theme_targets,
         ),
