@@ -132,7 +132,7 @@ ForegroundVisited=120,120,120
 
 [General]
 ColorScheme=MonoPlasma
-Name=Monochrome Plasma
+Name=MonoPlasma
 shadeSortColumn=true
 
 [KDE]

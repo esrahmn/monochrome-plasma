@@ -7,12 +7,12 @@
             }
         ],
         "Category": "Plasma 6.0 theme",
-        "Description": "Monochrome Plasma - dark macOS-inspired Plasma style.",
+        "Description": "MonoPlasma - a monochrome Plasma style for KDE Plasma 6.",
         "EnabledByDefault": true,
         "Id": "MonoPlasma",
         "License": "GPL-3.0",
-        "Name": "Monochrome Plasma",
-        "Version": "6.2.0",
+        "Name": "MonoPlasma",
+        "Version": "1.0.0",
         "Website": "https://github.com/esrahmn/monochrome-plasma"
     },
     "X-Plasma-API": "5.0"

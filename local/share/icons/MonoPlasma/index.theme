@@ -1,6 +1,6 @@
 [Icon Theme]
-Name=Monochrome Plasma
-Comment=MacOSX style icon theme for linux.
+Name=MonoPlasma
+Comment=Monochrome icon theme for MonoPlasma.
 Inherits=breeze-dark,hicolor
 Example=folder
 

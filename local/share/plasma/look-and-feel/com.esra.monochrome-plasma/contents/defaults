@@ -17,3 +17,6 @@ name=MonoPlasma
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.klassy
 theme=Klassy
+
+[kscreenlockerrc][Greeter]
+Theme=org.kde.plasma.desktop

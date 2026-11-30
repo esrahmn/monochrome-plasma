@@ -56,7 +56,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     end
     __copy_dir "$HOME/.config/cava" "$REPO/config/cava"
 
-    # 3. Custom Liquid Glass Lockscreen and local theme assets.
+    # 3. Custom MonoPlasma lockscreen and local theme assets.
     __copy_dir "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$REPO/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
     __copy_dir "$HOME/.local/share/icons/MonoPlasma" "$REPO/local/share/icons/MonoPlasma"
     __copy_dir "$HOME/.local/share/themes/MonoPlasma" "$REPO/local/share/themes/MonoPlasma"
@@ -77,13 +77,13 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     end
     if not test -f "$REPO/README.md"
         printf '%s\n' \
-            '# monochrome-plasma' \
+            '# MonoPlasma' \
             '' \
             'Minimalist monochrome KDE Plasma 6 dotfiles for CachyOS and Arch Linux.' \
             '' \
             '## Structure' \
             '- `config/` — Portable KDE Plasma, GTK, terminal, and CLI configs' \
-            '- `local/share/` — Liquid Glass lockscreen, monochrome icons, GTK theme, color schemes, and Plasma themes' \
+            '- `local/share/` — MonoPlasma lockscreen, monochrome icons, GTK theme, color schemes, and Plasma themes' \
             '- `system/` — Optional SDDM and GRUB reference configs' \
             '- `screenshots/` — Desktop and lockscreen previews' > "$REPO/README.md"
     end

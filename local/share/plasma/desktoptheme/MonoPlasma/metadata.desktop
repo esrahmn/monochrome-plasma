@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Monochrome Plasma
-Comment=Monochrome Plasma desktop style.
+Name=MonoPlasma
+Comment=MonoPlasma monochrome desktop style for KDE Plasma 6.
 
 X-KDE-PluginInfo-Author=Esra
 X-KDE-PluginInfo-Category=
@@ -9,7 +9,7 @@ X-KDE-PluginInfo-Email=redrexid@gmail.com
 X-KDE-PluginInfo-EnabledByDefault=true
 X-KDE-PluginInfo-License=GPL3.0
 X-KDE-PluginInfo-Name=MonoPlasma
-X-KDE-PluginInfo-Version=0.1
+X-KDE-PluginInfo-Version=1.0.0
 X-KDE-PluginInfo-Website=https://github.com/esrahmn/monochrome-plasma
 X-Plasma-API=5.0
 
