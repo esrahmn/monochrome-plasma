@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "vinceliuice@hotmail.com",
+                "Name": "Vince Liuice"
+            }
+        ],
+        "Category": "Plasma 6.0 theme",
+        "Description": "WhiteSur dark with monochrome accent",
+        "Description[zh_CN]": "WhiteSur \u6697\u9ed1\u82f9\u679c\u4e3b\u9898\uff0c\u7531 Vince Liuice (\u89c6\u89c9\u8bbe\u8ba1\u5e08) \u8bbe\u8ba1\u5236\u4f5c",
+        "EnabledByDefault": true,
+        "Id": "MonoPlasma",
+        "License": "GPL-3.0",
+        "Name": "Monochrome Plasma",
+        "Name[zh_CN]": "WhiteSur \u6697\u9ed1\u82f9\u679c",
+        "Version": "6.2.0",
+        "Website": "https://github.com/vinceliuice"
+    },
+    "X-Plasma-API": "5.0"
+}

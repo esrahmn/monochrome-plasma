@@ -57,8 +57,8 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
 
     # 3. Custom Liquid Glass Lockscreen and local theme assets.
     __copy_dir "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$REPO/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
-    __copy_dir "$HOME/.local/share/icons/WhiteSur-Monochrome" "$REPO/local/share/icons/WhiteSur-Monochrome"
-    __copy_dir "$HOME/.local/share/plasma/look-and-feel/Monochrome" "$REPO/local/share/plasma/look-and-feel/Monochrome"
+    __copy_dir "$HOME/.local/share/icons/MonoPlasma" "$REPO/local/share/icons/MonoPlasma"
+    __copy_dir "$HOME/.local/share/plasma/look-and-feel/com.esra.monochrome-plasma" "$REPO/local/share/plasma/look-and-feel/com.esra.monochrome-plasma"
     __copy_dir "$HOME/.local/share/plasma/desktoptheme" "$REPO/local/share/plasma/desktoptheme"
     __copy_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"

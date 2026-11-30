@@ -1,6 +1,6 @@
 # monochrome-plasma
 
-Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Liquid Glass** lockscreen, **Klassy**, **Darkly**, **WhiteSur-Monochrome** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
+Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Liquid Glass** lockscreen, **Klassy**, **Darkly**, **MonoPlasma** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
 
 ## Screenshots
 
@@ -61,7 +61,7 @@ Dry run does not install `gum`, create backups, call `sudo`, write configuration
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Liquid Glass lockscreen QML, WhiteSur-Monochrome icons, color schemes, and Plasma themes
+- `local/share/` — Liquid Glass lockscreen QML, MonoPlasma icons, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
 - `screenshots/` — Desktop and lockscreen previews
 - `install.sh` — Interactive `gum`-based installer

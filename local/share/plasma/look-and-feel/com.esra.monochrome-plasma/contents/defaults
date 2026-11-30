@@ -1,0 +1,22 @@
+[kdeglobals][General]
+ColorScheme=MonoPlasma
+
+[kdeglobals][Icons]
+Theme=MonoPlasma
+
+[kdeglobals][KDE]
+widgetStyle=Darkly
+
+[kdeglobals][Toolbar style]
+ToolButtonStyle=NoText
+ToolButtonStyleOtherToolbars=NoText
+
+[plasmarc][Theme]
+name=MonoPlasma
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.klassy
+theme=Klassy
+
+[ksplashrc][KSplash]
+Theme=DedSec

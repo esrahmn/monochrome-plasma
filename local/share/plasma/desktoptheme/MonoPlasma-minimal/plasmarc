@@ -1,0 +1,7 @@
+[AdaptiveTransparency]
+enabled=true
+
+[ContrastEffect]
+enabled=true
+contrast=0.2
+saturation=1

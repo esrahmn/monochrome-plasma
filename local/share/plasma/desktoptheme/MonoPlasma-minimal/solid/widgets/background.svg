@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MonoPlasma Plasma Style. Dibuat oleh gen_plasma_style.py -->
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="40" viewBox="0 0 168 40">
+<defs>
+<style type="text/css" id="current-color-scheme">
+.ColorScheme-Text { color:#e4e4e7; }
+.ColorScheme-Background { color:#1e1e20; }
+</style>
+
+</defs>
+<g id="topleft"><path class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" d="M10,0 A10,10 0 0 0 0,10 L10,10 Z"/><path class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12;fill-rule:evenodd" d="M10,0 A10,10 0 0 0 0,10 L10,10 Z M10,1 A9,9 0 0 0 1,10 L10,10 Z"/></g>
+<g id="topright"><path class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" d="M14,0 A10,10 0 0 1 24,10 L14,10 Z"/><path class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12;fill-rule:evenodd" d="M14,0 A10,10 0 0 1 24,10 L14,10 Z M14,1 A9,9 0 0 1 23,10 L14,10 Z"/></g>
+<g id="bottomleft"><path class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" d="M0,14 A10,10 0 0 0 10,24 L10,14 Z"/><path class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12;fill-rule:evenodd" d="M0,14 A10,10 0 0 0 10,24 L10,14 Z M1,14 A9,9 0 0 0 10,23 L10,14 Z"/></g>
+<g id="bottomright"><path class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" d="M24,14 A10,10 0 0 1 14,24 L14,14 Z"/><path class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12;fill-rule:evenodd" d="M24,14 A10,10 0 0 1 14,24 L14,14 Z M23,14 A9,9 0 0 1 14,23 L14,14 Z"/></g>
+<g id="top"><rect class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" x="10" y="0" width="4" height="10"/><rect class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12" x="10" y="0" width="4" height="1"/></g>
+<g id="bottom"><rect class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" x="10" y="14" width="4" height="10"/><rect class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12" x="10" y="23" width="4" height="1"/></g>
+<g id="left"><rect class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" x="0" y="10" width="10" height="4"/><rect class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12" x="0" y="10" width="1" height="4"/></g>
+<g id="right"><rect class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" x="14" y="10" width="10" height="4"/><rect class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.12" x="23" y="10" width="1" height="4"/></g>
+<g id="center"><rect class="ColorScheme-Background" style="fill:currentColor;fill-opacity:1.0" x="10" y="10" width="4" height="4"/></g>
+<path id="mask-topleft" style="fill:#000" d="M42,0 A10,10 0 0 0 32,10 L42,10 Z"/>
+<path id="mask-topright" style="fill:#000" d="M46,0 A10,10 0 0 1 56,10 L46,10 Z"/>
+<path id="mask-bottomleft" style="fill:#000" d="M32,14 A10,10 0 0 0 42,24 L42,14 Z"/>
+<path id="mask-bottomright" style="fill:#000" d="M56,14 A10,10 0 0 1 46,24 L46,14 Z"/>
+<rect id="mask-top" style="fill:#000" x="42" y="0" width="4" height="10"/>
+<rect id="mask-bottom" style="fill:#000" x="42" y="14" width="4" height="10"/>
+<rect id="mask-left" style="fill:#000" x="32" y="10" width="10" height="4"/>
+<rect id="mask-right" style="fill:#000" x="46" y="10" width="10" height="4"/>
+<rect id="mask-center" style="fill:#000" x="42" y="10" width="4" height="4"/>
+
+<rect id="hint-top-margin" x="76" y="0" width="4" height="4" style="fill:#f0f"/>
+<rect id="hint-bottom-margin" x="82" y="0" width="4" height="4" style="fill:#f0f"/>
+<rect id="hint-left-margin" x="88" y="0" width="4" height="4" style="fill:#f0f"/>
+<rect id="hint-right-margin" x="96" y="0" width="4" height="4" style="fill:#f0f"/>
+<rect id="hint-top-inset" x="76" y="8" width="4" height="0.00000001" style="fill:#0f0"/>
+<rect id="hint-bottom-inset" x="82" y="8" width="4" height="0.00000001" style="fill:#0f0"/>
+<rect id="hint-left-inset" x="88" y="8" width="0.00000001" height="4" style="fill:#0f0"/>
+<rect id="hint-right-inset" x="96" y="8" width="0.00000001" height="4" style="fill:#0f0"/>
+</svg>
