@@ -42,7 +42,10 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_dir "$HOME/.config/klassy" "$REPO/config/klassy"
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"
     __copy_file "$HOME/.config/gtk-3.0/gtk.css" "$REPO/config/gtk-3.0/gtk.css"
+    __copy_dir "$HOME/.config/gtk-3.0/assets" "$REPO/config/gtk-3.0/assets"
     __copy_file "$HOME/.config/gtk-4.0/settings.ini" "$REPO/config/gtk-4.0/settings.ini"
+    __copy_file "$HOME/.config/gtk-4.0/gtk.css" "$REPO/config/gtk-4.0/gtk.css"
+    __copy_dir "$HOME/.config/gtk-4.0/assets" "$REPO/config/gtk-4.0/assets"
 
     # 2. Terminal & CLI. Store the Fastfetch path as a portable template.
     __copy_file "$HOME/.config/fish/config.fish" "$REPO/config/fish/config.fish"
