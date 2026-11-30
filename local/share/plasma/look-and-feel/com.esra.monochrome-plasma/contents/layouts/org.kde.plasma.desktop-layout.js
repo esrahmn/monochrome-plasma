@@ -1,4 +1,4 @@
-// Layout panel MonoPlasma: top bar (30px) + floating dock (60px).
+// Layout panel Monochrome Plasma: top bar (30px) + floating dock (60px).
 // Dijalankan kalau "Use desktop layout from theme" dicentang di Global Themes.
 var plasma = getApiVersion(1);
 

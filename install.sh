@@ -10,8 +10,8 @@ for arg in "$@"; do
             cat << 'USAGE'
 Usage: ./install.sh [OPTIONS]
 
-Hybrid installer for MonoPlasma dotfiles:
-  - Default (in desktop session): Opens native MonoPlasma Qt6/QML GUI
+Hybrid installer for Monochrome Plasma dotfiles:
+  - Default (in desktop session): Opens native Monochrome Plasma Qt6/QML GUI
     with interactive Dry-Run & Verbose toggles.
   - With --dry-run or --cli: Runs directly in the terminal.
 
@@ -43,7 +43,7 @@ if [ "$USE_CLI" = false ]; then
         fi
 
         if command -v pacman >/dev/null 2>&1; then
-            echo "Installing pyside6 for MonoPlasma GUI installer..."
+            echo "Installing pyside6 for Monochrome Plasma GUI installer..."
             if [ -r /dev/tty ]; then
                 sudo -v </dev/tty
                 sudo pacman -Sy --noconfirm --needed pyside6 </dev/tty >/dev/null 2>&1
@@ -191,7 +191,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ),
         ComponentGroup(
             key="lockscreen",
-            title="MonoPlasma Lockscreen",
+            title="Monochrome Plasma Lockscreen",
             subtitle="Custom QML lockscreen override + logout prompt",
             note="Links shared Plasma shell files from /usr/share and copies the custom lockscreen plus Plasma logout.",
             scope_label="~/.local/share/plasma/shells/org.kde.plasma.desktop",
@@ -201,8 +201,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="themes",
             title="Icons + GTK + Colors + Plasma Themes",
-            subtitle="MonoPlasma icons/GTK theme, Macmono colors & desktop themes",
-            note="Installs monochrome icon pack, MonoPlasma GTK theme, Konsole/Plasma color schemes, and Look-and-Feel.",
+            subtitle="Monochrome Plasma icons/GTK theme, Macmono colors & desktop themes",
+            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, and Look-and-Feel.",
             scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes)",
             default_selected=True,
             targets=theme_targets,
@@ -352,7 +352,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     backup_dir = Path.home() / f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     mode_tag = "DRY-RUN" if dry_run else "LIVE"
 
-    print(f"\033[1;37mMONOPLASMA\033[0m  \033[90m//\033[0m  CLI Installer [\033[1m{mode_tag}\033[0m]")
+    print(f"\033[1;37mMONOCHROME-PLASMA\033[0m  \033[90m//\033[0m  CLI Installer [\033[1m{mode_tag}\033[0m]")
     print("\033[90m" + "─" * 64 + "\033[0m")
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
@@ -422,7 +422,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     print("\033[90m" + "─" * 64 + "\033[0m")
     if dry_run:
         print(f"Simulated \033[1;37m{total_applied}\033[0m targets ({total_backed} would be backed up to {short_path(backup_dir)}).")
-        print("\033[90mTip: Run ./install.sh without --dry-run to launch the MonoPlasma GUI.\033[0m\n")
+        print("\033[90mTip: Run ./install.sh without --dry-run to launch the Monochrome Plasma GUI.\033[0m\n")
     else:
         print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         if total_backed > 0:
@@ -445,7 +445,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: "MonoPlasma"
+    title: "Monochrome Plasma"
 
     // Palette. Inline components below cannot see this object, so they repeat the few literals they need.
     QtObject {
@@ -691,7 +691,7 @@ Window {
 
                 Txt {
                     anchors.centerIn: parent
-                    text: "MonoPlasma"
+                    text: "Monochrome Plasma"
                     color: theme.textDim
                     font.pixelSize: 12
                     font.weight: Font.Medium

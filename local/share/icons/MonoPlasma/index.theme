@@ -1,6 +1,6 @@
 [Icon Theme]
-Name=MonoPlasma
-Comment=Monochrome icon theme for MonoPlasma.
+Name=Monochrome Plasma
+Comment=Monochrome icon theme for Monochrome Plasma.
 Inherits=breeze-dark,hicolor
 Example=folder
 

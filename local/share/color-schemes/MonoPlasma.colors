@@ -132,7 +132,7 @@ ForegroundVisited=132,132,137
 
 [General]
 ColorScheme=MonoPlasma
-Name=MonoPlasma
+Name=Monochrome Plasma
 TintFactor=0.15
 TitlebarIsAccentColored=false
 shadeSortColumn=true

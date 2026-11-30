@@ -7,11 +7,11 @@
             }
         ],
         "Category": "Plasma 6.0 theme",
-        "Description": "MonoPlasma - a monochrome Plasma style for KDE Plasma 6.",
+        "Description": "Monochrome Plasma - a monochrome Plasma style for KDE Plasma 6.",
         "EnabledByDefault": true,
         "Id": "MonoPlasma",
         "License": "GPL-3.0",
-        "Name": "MonoPlasma",
+        "Name": "Monochrome Plasma",
         "Version": "1.0.0",
         "Website": "https://github.com/esrahmn/monochrome-plasma"
     },

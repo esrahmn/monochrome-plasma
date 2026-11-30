@@ -8,11 +8,11 @@
             }
         ],
         "Category": "Plasma Look And Feel",
-        "Description": "MonoPlasma - a monochrome global theme for KDE Plasma 6.",
+        "Description": "Monochrome Plasma - a monochrome global theme for KDE Plasma 6.",
         "EnabledByDefault": true,
         "Id": "com.esra.monochrome-plasma",
         "License": "GPL-3.0-or-later",
-        "Name": "MonoPlasma",
+        "Name": "Monochrome Plasma",
         "Version": "1.0.0",
         "Website": "https://github.com/esrahmn/monochrome-plasma"
     },
