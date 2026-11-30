@@ -1,6 +1,6 @@
 # Monochrome Plasma
 
-Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Monochrome Plasma** lockscreen (Liquid Glass style), **Klassy**, **Darkly**, **Monochrome Plasma** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
+Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Monochrome Plasma** lockscreen and logout screen (Liquid Glass style), **Klassy**, **Darkly**, **Monochrome Plasma** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
 
 ## Online Installation Guide
 
@@ -12,9 +12,9 @@ For the complete walkthrough—including prerequisites, installer modes, optiona
 | :---: | :---: |
 | ![Desktop](screenshots/desktop.png) | ![Lockscreen](screenshots/lockscreen.png) |
 
-| Fullscreen Preview |
-| :---: |
-| ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
+| Monochrome Plasma Logout | Fullscreen Preview |
+| :---: | :---: |
+| ![Logout](screenshots/logout.png) | ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
 
 ## Requirements
 
@@ -67,14 +67,14 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
 - `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
-- `screenshots/` — Desktop, fullscreen, and lockscreen previews
+- `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Hybrid Qt6/QML GUI & CLI installer
 
 ### Lockscreen and logout
 
 The Monochrome Plasma lock screen is a **Plasma shell override**, not a `Plasma/LookAndFeel` package. `install.sh` writes it to `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen`. KScreenLocker loads that shell package, selected by `[Greeter] Theme` in `kscreenlockerrc`; Monochrome Plasma sets it to `org.kde.plasma.desktop`.
 
-The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the logout QML tracked in the repo into the same shell override; the current design is still Plasma's stock logout, so it can be restyled independently later.
+The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the custom logout QML (`Logout.qml` and `LogoutControls.qml`) tracked in the repo into `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/logout`, matching the lockscreen clock, OpenRunde typography, user avatar, and floating translucent glass action orbs.
 
 The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen wallpaper and timing preferences with settings tied to one particular machine.
 
