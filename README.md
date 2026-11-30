@@ -10,7 +10,7 @@ For the complete walkthrough—including prerequisites, installer modes, optiona
 
 | Lockscreen | Logout |
 | :---: | :---: |
-| ![Lockscreen](screenshots/lockscreen.png?v=2) | ![Logout](screenshots/logout.png) |
+| ![Lockscreen](screenshots/lockscreen.png) | ![Logout](screenshots/logout.png) |
 
 | Desktop | Fullscreen Preview |
 | :---: | :---: |
