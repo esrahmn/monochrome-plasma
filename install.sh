@@ -20,7 +20,7 @@ Options:
   --cli              Force terminal mode instead of QML GUI
   --verbose          Show per-file paths and metadata
   --include-layout   Include Desktop Layout in CLI mode
-  --include-sddm     Include SDDM Login Theme config in CLI mode
+  --include-sddm     Include SDDM login theme + config in CLI mode
   -h, --help         Show this help message
 USAGE
             exit 0
@@ -61,6 +61,7 @@ fi
 exec 3<< 'PYEOF'
 import json
 import os
+import shlex
 import shutil
 import socket
 import subprocess
@@ -153,15 +154,19 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         cli_targets.append(TargetItem("local/share/konsole", home / ".local/share/konsole"))
 
     sddm_targets = []
-    if (repo_dir / "system/sddm/MacSDDM-theme.conf").exists():
+    sddm_theme_src = repo_dir / "system/sddm/themes/MacSDDM"
+    sddm_theme_dst = Path("/usr/share/sddm/themes/MacSDDM")
+    if sddm_theme_src.exists():
         sddm_targets.append(
             TargetItem(
-                "system/sddm/MacSDDM-theme.conf",
-                Path("/usr/share/sddm/themes/MacSDDM/theme.conf"),
+                "system/sddm/themes/MacSDDM",
+                sddm_theme_dst,
                 is_sudo=True,
             )
         )
-    if (repo_dir / "system/sddm/sddm.conf.d/90-macsddm.conf").exists():
+    if (repo_dir / "system/sddm/sddm.conf.d/90-macsddm.conf").exists() and (
+        sddm_theme_src.exists() or sddm_theme_dst.exists()
+    ):
         sddm_targets.append(
             TargetItem(
                 "system/sddm/sddm.conf.d/90-macsddm.conf",
@@ -219,9 +224,9 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="sddm",
             title="SDDM Login Theme",
-            subtitle="MacSDDM theme.conf & sddm.conf.d (requires sudo)",
-            note="Requires sudo; automatically skipped if /usr/share/sddm/themes/MacSDDM is not installed.",
-            scope_label="/usr/share/sddm/ & /etc/sddm.conf.d/",
+            subtitle="MacSDDM theme files & sddm.conf.d (requires sudo)",
+            note="Installs the complete MacSDDM theme, then enables it via /etc/sddm.conf.d. Requires sudo.",
+            scope_label="/usr/share/sddm/themes/MacSDDM & /etc/sddm.conf.d/",
             default_selected=False,
             requires_sudo=True,
             targets=sddm_targets,
@@ -274,6 +279,26 @@ def backup_path(dst: Path, backup_dir: Path, elevate_cmd: str = "") -> bool:
             raise
         subprocess.run([elevate_cmd, "cp", "-a", str(dst), str(backup_dst)], check=True)
     return True
+
+
+def copy_sudo(src: Path, dst: Path, elevate_cmd: str) -> None:
+    if src.is_dir():
+        tmp = dst.with_name(f".{dst.name}.monochrome-new")
+        cmd = " && ".join(
+            [
+                f"mkdir -p {shlex.quote(str(dst.parent))}",
+                f"rm -rf {shlex.quote(str(tmp))}",
+                f"cp -a {shlex.quote(str(src))} {shlex.quote(str(tmp))}",
+                f"rm -rf {shlex.quote(str(dst))}",
+                f"mv {shlex.quote(str(tmp))} {shlex.quote(str(dst))}",
+            ]
+        )
+        subprocess.run([elevate_cmd, "sh", "-c", cmd], check=True)
+    else:
+        subprocess.run(
+            [elevate_cmd, "install", "-Dm644", str(src), str(dst)],
+            check=True,
+        )
 
 
 def apply_gtk_gsettings() -> None:
@@ -386,7 +411,6 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     for grp in selected_groups:
         grp_applied = 0
         grp_backed = 0
-        grp_skipped = False
 
         for item in grp.targets:
             src = repo_dir / item.src_rel
@@ -404,16 +428,10 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                     print(f"  \033[90m[{badge}]\033[0m {short_path(dst)} ({describe_source(src)})")
             else:
                 if item.is_sudo:
-                    if not Path("/usr/share/sddm/themes/MacSDDM").exists():
-                        grp_skipped = True
-                        if verbose:
-                            print(f"  \033[90m[SKIPPED     ]\033[0m {short_path(dst)} (MacSDDM not installed)")
-                        continue
                     if backup_path(dst, backup_dir, elevate_cmd="sudo"):
                         total_backed += 1
                         grp_backed += 1
-                    subprocess.run(["sudo", "mkdir", "-p", str(dst.parent)], check=True)
-                    subprocess.run(["sudo", "cp", "-f", str(src), str(dst)], check=True)
+                    copy_sudo(src, dst, "sudo")
                     total_applied += 1
                     grp_applied += 1
                     if verbose:
@@ -434,9 +452,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                     grp_applied += 1
 
         if not verbose:
-            if grp_skipped and grp_applied == 0:
-                print(f"  \033[90m• {grp.title:<34} skipped (MacSDDM missing)\033[0m")
-            elif dry_run:
+            if dry_run:
                 print(f"  \033[1;37m•\033[0m {grp.title:<34} \033[90m{grp_applied} targets ({grp_backed} backup, {grp_applied - grp_backed} new)\033[0m")
             else:
                 print(f"  \033[1;37m✓\033[0m {grp.title:<34} \033[90m{grp_applied} targets applied\033[0m")
@@ -1618,7 +1634,6 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                 for grp in sel_groups:
                     g_app = 0
                     g_bak = 0
-                    g_skip = False
 
                     for item in grp.targets:
                         step += 1
@@ -1637,16 +1652,10 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                                 self.logAppended.emit(f"[{tag}]  {short_path(dst)}")
                         else:
                             if item.is_sudo:
-                                if not Path("/usr/share/sddm/themes/MacSDDM").exists():
-                                    g_skip = True
-                                    if verb:
-                                        self.logAppended.emit(f"[SKIPPED     ]  {short_path(dst)} (MacSDDM not installed)")
-                                    self.progressUpdated.emit(step / total, f"{mode_txt} — {grp.title}")
-                                    continue
                                 if backup_path(dst, bdir, elevate_cmd="pkexec"):
                                     backed += 1
                                     g_bak += 1
-                                subprocess.run(["pkexec", "install", "-Dm644", str(src), str(dst)], check=True)
+                                copy_sudo(src, dst, "pkexec")
                                 applied += 1
                                 g_app += 1
                                 if verb:
@@ -1669,9 +1678,7 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                         self.progressUpdated.emit(step / total, f"{mode_txt} — {grp.title}")
 
                     if not verb:
-                        if g_skip and g_app == 0:
-                            self.logAppended.emit(f"[SKIPPED     ]  {grp.title} (MacSDDM not installed)")
-                        elif dry:
+                        if dry:
                             self.logAppended.emit(f"[SIMULATED   ]  {grp.title} ({g_app} targets: {g_bak} backup, {g_app - g_bak} new)")
                         else:
                             self.logAppended.emit(f"[INSTALLED   ]  {grp.title} ({g_app} targets applied)")

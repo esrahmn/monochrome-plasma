@@ -42,7 +42,7 @@ In a Wayland/X11 session, `./install.sh` opens the native Qt6/QML GUI installer 
 
 The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
-Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. GRUB settings are included as a reference only and are never installed by this script.
+Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. The SDDM component installs the complete MacSDDM theme before enabling it, so the login screen never points at a missing theme. GRUB settings and the `outer-wilds-grub-theme` files are included for manual use only; the installer never edits `/etc/default/grub`, regenerates `grub.cfg`, or touches the bootloader.
 
 ## Testing (Dry Run)
 
@@ -64,7 +64,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
 - `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, and Plasma themes
-- `system/` — MacSDDM and GRUB reference configurations
+- `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Hybrid Qt6/QML GUI & CLI installer
 
@@ -75,6 +75,14 @@ The Monochrome Plasma lock screen is a **Plasma shell override**, not a `Plasma/
 The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the custom logout QML (`Logout.qml` and `LogoutControls.qml`) tracked in the repo into `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/logout`, matching the lockscreen clock, OpenRunde typography, user avatar, and floating translucent glass action orbs.
 
 The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen wallpaper and timing preferences with settings tied to one particular machine.
+
+### SDDM login theme
+
+The optional SDDM component installs the full `system/sddm/themes/MacSDDM` tree to `/usr/share/sddm/themes/MacSDDM` and then writes `/etc/sddm.conf.d/90-macsddm.conf`. This makes the theme self-contained: the configuration is never installed unless the matching theme files are available. The existing theme directory is backed up before replacement.
+
+### GRUB boot theme
+
+`system/grub/themes/outer-wilds-grub-theme` contains the theme files used by the reference `system/grub/grub` configuration. The installer deliberately does **not** copy these files, edit `/etc/default/grub`, or run `grub-mkconfig`, because a bad bootloader change can make a system unbootable. If you want to use the theme, install it manually after backing up `/etc/default/grub` and `/boot/grub/grub.cfg`.
 
 ## Syncing Updates
 
@@ -95,3 +103,5 @@ Review `git status` and the diff before committing so that personal settings or 
 
 - **DedSec** splash screen (`local/share/plasma/look-and-feel/DedSec`) by [Aida Jelly](https://github.com/Mortal-Jelly/DedSec_Splash), licensed GPLv3. Included unmodified except for its duplicate preview GIF.
 - **MonoPlasma** Plasma style is a monochrome fork of [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) by Vince Liuice, licensed GPLv3.
+- **MacSDDM** login theme by Magenta, MIT licensed, from [MagentaFNS/MacSDDM](https://github.com/MagentaFNS/MacSDDM).
+- **Outer Wilds GRUB theme** by [Terofale](https://github.com/Terofale/outer-wilds-grub-theme); the upstream repository does not declare a license.
