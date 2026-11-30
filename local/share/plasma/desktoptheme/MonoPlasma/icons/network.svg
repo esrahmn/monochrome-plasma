@@ -59,7 +59,7 @@
         color:#efefef;
       }
       .ColorScheme-Highlight {
-        color:#3498db;
+        color:#888888;
       }
       .ColorScheme-ViewText {
         color:#363636;
