@@ -65,7 +65,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Monochrome Plasma lockscreen QML, icons, GTK theme, color schemes, and Plasma themes
+- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
 - `screenshots/` — Desktop, fullscreen, and lockscreen previews
 - `install.sh` — Hybrid Qt6/QML GUI & CLI installer
@@ -74,7 +74,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 
 The Monochrome Plasma lock screen is a **Plasma shell override**, not a `Plasma/LookAndFeel` package. `install.sh` writes it to `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen`. KScreenLocker loads that shell package, selected by `[Greeter] Theme` in `kscreenlockerrc`; Monochrome Plasma sets it to `org.kde.plasma.desktop`.
 
-The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the system logout QML into the same shell override, so Monochrome Plasma does not currently ship a separate custom logout design.
+The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the logout QML tracked in the repo into the same shell override; the current design is still Plasma's stock logout, so it can be restyled independently later.
 
 The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen wallpaper and timing preferences with settings tied to one particular machine.
 

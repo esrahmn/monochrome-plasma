@@ -58,6 +58,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
 
     # 3. Custom Monochrome Plasma lockscreen and local theme assets.
     __copy_dir "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen" "$REPO/local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
+    __copy_dir "$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/logout" "$REPO/local/share/plasma/shells/org.kde.plasma.desktop/contents/logout"
     __copy_dir "$HOME/.local/share/icons/MonoPlasma" "$REPO/local/share/icons/MonoPlasma"
     __copy_dir "$HOME/.local/share/themes/MonoPlasma" "$REPO/local/share/themes/MonoPlasma"
     __copy_dir "$HOME/.local/share/plasma/look-and-feel/com.esra.monochrome-plasma" "$REPO/local/share/plasma/look-and-feel/com.esra.monochrome-plasma"
@@ -83,7 +84,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
             '' \
             '## Structure' \
             '- `config/` — Portable KDE Plasma, GTK, terminal, and CLI configs' \
-            '- `local/share/` — Monochrome Plasma lockscreen, monochrome icons, GTK theme, color schemes, and Plasma themes' \
+            '- `local/share/` — Monochrome Plasma lockscreen and logout QML, monochrome icons, GTK theme, color schemes, and Plasma themes' \
             '- `system/` — Optional SDDM and GRUB reference configs' \
             '- `screenshots/` — Desktop and lockscreen previews' > "$REPO/README.md"
     end

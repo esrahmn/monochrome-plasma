@@ -193,7 +193,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="lockscreen",
             title="Monochrome Plasma Lockscreen",
             subtitle="Custom QML lockscreen override + logout prompt",
-            note="Links shared Plasma shell files from /usr/share and copies the custom lockscreen plus Plasma logout.",
+            note="Links shared Plasma shell files from /usr/share and copies the tracked lockscreen and logout QML.",
             scope_label="~/.local/share/plasma/shells/org.kde.plasma.desktop",
             default_selected=True,
             targets=lockscreen_targets,
@@ -302,12 +302,16 @@ def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
         shutil.rmtree(dst_lock) if dst_lock.is_dir() and not dst_lock.is_symlink() else dst_lock.unlink()
     shutil.copytree(src_lockscreen, dst_lock)
 
+    # Prefer the logout QML tracked in the repo; fall back to Plasma's copy
+    # only for older checkouts that do not have contents/logout yet.
+    src_logout = src_lockscreen.parent / "logout"
     sys_logout = sys_shell / "contents" / "logout"
+    logout_source = src_logout if src_logout.is_dir() else sys_logout
     dst_logout = contents_dir / "logout"
-    if sys_logout.exists():
+    if logout_source.is_dir():
         if dst_logout.exists() or dst_logout.is_symlink():
             shutil.rmtree(dst_logout) if dst_logout.is_dir() and not dst_logout.is_symlink() else dst_logout.unlink()
-        shutil.copytree(sys_logout, dst_logout)
+        shutil.copytree(logout_source, dst_logout)
 
 
 def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
