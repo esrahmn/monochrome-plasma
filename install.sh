@@ -276,6 +276,24 @@ def backup_path(dst: Path, backup_dir: Path, elevate_cmd: str = "") -> bool:
     return True
 
 
+def apply_gtk_gsettings() -> None:
+    if not shutil.which("gsettings"):
+        return
+    if (Path.home() / ".local/share/themes/MonoPlasma").exists():
+        subprocess.run(
+            ["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "MonoPlasma"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
 def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
     sys_shell = Path("/usr/share/plasma/shells/org.kde.plasma.desktop")
     contents_dir = dst_shell / "contents"
@@ -429,6 +447,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         print("\033[90mTip: Run ./install.sh without --dry-run to launch the Monochrome Plasma GUI.\033[0m\n")
     else:
         print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
+        apply_gtk_gsettings()
         if total_backed > 0:
             print(f"Backup saved to: {short_path(backup_dir)}\n")
     return 0
@@ -1657,6 +1676,8 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                         else:
                             self.logAppended.emit(f"[INSTALLED   ]  {grp.title} ({g_app} targets applied)")
 
+                if not dry:
+                    apply_gtk_gsettings()
                 self.executionFinished.emit(not dry, applied, backed, short_path(bdir))
 
             threading.Thread(target=worker, daemon=True).start()
