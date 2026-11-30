@@ -106,7 +106,7 @@ ForegroundVisited=129,140,140
 
 [General]
 AccentColor=77,77,77
-ColorScheme=Monochrome
+ColorScheme=MonoPlasma
 ColorSchemeHash=2816d827a03011c691c2f1b5f1da44396f558307
 LastUsedCustomAccentColor=77,77,77
 XftAntialias=true
@@ -119,11 +119,11 @@ smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 
 [Icons]
-Theme=WhiteSur-Monochrome
+Theme=MonoPlasma
 
 [KDE]
 AnimationDurationFactor=0.5
-LookAndFeelPackage=com.github.vinceliuice.WhiteSur-dark
+LookAndFeelPackage=com.esra.monochrome-plasma
 contrast=4
 frameContrast=0.2
 widgetStyle=Darkly
