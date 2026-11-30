@@ -66,7 +66,7 @@
         { "type": "de",       "key": "desktop",  "format": "{pretty-name}" },
         { "type": "shell",    "key": "shell",    "format": "{pretty-name}" },
         { "type": "cpu",      "key": "cpu",      "format": "{name}" },
-        { "type": "gpu",      "key": "gpu",      "format": "{name}" },
+        { "type": "gpu",      "key": "gpu",      "format": "AMD Barcelo" },
         {
             "type": "memory",
             "key": "memory",

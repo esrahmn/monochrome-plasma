@@ -6,3 +6,5 @@ end
 if status is-interactive
     starship init fish | source
 end
+
+set -gx PATH $HOME/.npm-global/bin $PATH

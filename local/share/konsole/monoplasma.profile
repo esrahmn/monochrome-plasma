@@ -6,7 +6,7 @@ Font=JetBrainsMono Nerd Font Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 CursorShape=1
 
 [General]
-Name=minim
+Name=monoplasma
 Parent=FALLBACK/
 
 [Scrolling]
