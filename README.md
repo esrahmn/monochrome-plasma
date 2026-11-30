@@ -2,6 +2,10 @@
 
 Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Monochrome Plasma** lockscreen (Liquid Glass style), **Klassy**, **Darkly**, **Monochrome Plasma** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
 
+## Online Installation Guide
+
+For the complete walkthrough—including prerequisites, installer modes, optional components, dry-run behavior, and backups—see the [full Installation Guide](https://monoplas-gi4nmnje.manus.space/#install). The instructions in this README remain available as a quick-start reference.
+
 ## Screenshots
 
 | Desktop | Monochrome Plasma Lockscreen |
