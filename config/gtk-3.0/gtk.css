@@ -1,0 +1,79 @@
+@import 'colors.css';
+
+/* Monochrome override for GTK3 HeaderBar & CSD buttons */
+decoration {
+    border-radius: 13px;
+    border: 1.3px solid rgba(223, 223, 223, 0.9);
+    box-shadow: none;
+}
+
+decoration:backdrop {
+    border-color: rgba(223, 223, 223, 0.72);
+}
+
+window.background,
+window.background.csd,
+dialog.background {
+    background-color: #121212;
+    background-clip: padding-box;
+    color: #efefef;
+    border-radius: 13px;
+    box-shadow: none;
+}
+
+window.background > box {
+    background-color: #121212;
+    color: #efefef;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+headerbar,
+.titlebar {
+    background-color: #141414;
+    background-image: none;
+    color: #efefef;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom: none;
+    box-shadow: none;
+}
+
+headerbar:backdrop,
+.titlebar:backdrop {
+    background-color: #101010;
+    color: #888888;
+}
+
+headerbar button.titlebutton.minimize,
+headerbar button.titlebutton.maximize,
+headerbar button.titlebutton.close {
+    background-image: none;
+    color: transparent;
+    -gtk-icon-shadow: none;
+    border: none;
+    border-radius: 9999px;
+    min-width: 14px;
+    min-height: 14px;
+    padding: 0;
+    margin: 0 4px;
+    box-shadow: none;
+}
+
+headerbar button.titlebutton.minimize { background-color: #848484; }
+headerbar button.titlebutton.maximize { background-color: #5c5c5c; }
+headerbar button.titlebutton.close    { background-color: #b0b0b0; }
+
+headerbar button.titlebutton.minimize:backdrop,
+headerbar button.titlebutton.maximize:backdrop,
+headerbar button.titlebutton.close:backdrop {
+    opacity: 0.5;
+}
+
+headerbar button.titlebutton.minimize:hover { background-color: #b8b8b8; color: #181818; }
+headerbar button.titlebutton.maximize:hover { background-color: #8e8e8e; color: #181818; }
+headerbar button.titlebutton.close:hover    { background-color: #e2e2e2; color: #181818; }
+
+headerbar button.titlebutton.minimize:active { background-color: #d4d4d4; color: #000000; }
+headerbar button.titlebutton.maximize:active { background-color: #a8a8a8; color: #000000; }
+headerbar button.titlebutton.close:active    { background-color: #ffffff; color: #000000; }

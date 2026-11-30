@@ -53,15 +53,17 @@ LockButtonSpacingLeftRight=true
 LockFullHeightButtonSpacingLeftRight=true
 
 [Global]
-LookAndFeelSet=com.github.vinceliuice.WhiteSur-dark
+LookAndFeelSet=com.esra.monochrome-plasma
 
 [ShadowStyle]
 ShadowSizeActive=ShadowNone
 ShadowSizeInactive=ShadowNone
 
 [Style]
+DockWidgetDrawFrame=true
 MenuItemDrawStrongFocus=false
 MenuOpacity=82
+SidePanelDrawFrame=true
 
 [TitleBarOpacity]
 ApplyOpacityToHeader=false
@@ -84,7 +86,7 @@ ColorizeWindowOutlineWithButton=false
 DrawTitleBarSeparator=false
 IconSize=IconSmall
 MatchTitleBarToApplicationColor=true
-WindowCornerRadius=22.5
+WindowCornerRadius=13
 
 [Windeco Exception 0]
 BorderSize=0
@@ -101,6 +103,11 @@ PreventApplyOpacityToHeader=false
 
 [WindowOutlineStyle]
 WindowOutlineContrastOpacityInactive=25
+WindowOutlineCustomColorActive=223,223,223
+WindowOutlineCustomColorInactive=223,223,223
+WindowOutlineCustomColorOpacityActive=90
+WindowOutlineCustomColorOpacityInactive=80
 WindowOutlineShadowColorOpacity=15
-WindowOutlineStyleInactive=WindowOutlineShadowColor
-WindowOutlineThickness=1.5
+WindowOutlineStyleActive=WindowOutlineCustomColor
+WindowOutlineStyleInactive=WindowOutlineCustomColor
+WindowOutlineThickness=1.3
