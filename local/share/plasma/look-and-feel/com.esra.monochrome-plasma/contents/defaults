@@ -18,5 +18,8 @@ name=MonoPlasma
 library=org.kde.klassy
 theme=Klassy
 
+[ksplashrc][KSplash]
+Theme=DedSec
+
 [kscreenlockerrc][Greeter]
 Theme=org.kde.plasma.desktop

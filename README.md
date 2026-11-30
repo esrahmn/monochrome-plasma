@@ -92,3 +92,8 @@ git push
 ```
 
 Review `git status` and the diff before committing so that personal settings or credentials are not published accidentally.
+
+## Credits
+
+- **DedSec** splash screen (`local/share/plasma/look-and-feel/DedSec`) by [Aida Jelly](https://github.com/Mortal-Jelly/DedSec_Splash), licensed GPLv3. Included unmodified except for its duplicate preview GIF.
+- **MonoPlasma** Plasma style is a monochrome fork of [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) by Vince Liuice, licensed GPLv3.
