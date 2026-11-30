@@ -59,6 +59,7 @@ if [ "$USE_CLI" = false ]; then
 fi
 
 exec 3<< 'PYEOF'
+import json
 import os
 import shutil
 import socket
@@ -100,7 +101,6 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "plasmashellrc",
         "kwinrc",
         "darklyrc",
-        "kscreenlockerrc",
         "kglobalshortcutsrc",
         "kcminputrc",
         "klassy",
@@ -251,22 +251,27 @@ def describe_source(src: Path) -> str:
     return f"file · {size_kb} KB"
 
 
-def backup_path(dst: Path, backup_dir: Path) -> bool:
+def backup_path(dst: Path, backup_dir: Path, elevate_cmd: str = "") -> bool:
     if not target_exists(dst):
         return False
     home = Path.home()
     try:
         rel = dst.relative_to(home)
     except ValueError:
-        rel = Path("root") / str(dst).lstrip("/")
+        rel = Path("system") / str(dst).lstrip("/")
     backup_dst = backup_dir / rel
     backup_dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.is_symlink():
-        os.symlink(os.readlink(dst), backup_dst)
-    elif dst.is_dir():
-        shutil.copytree(dst, backup_dst, symlinks=True)
-    else:
-        shutil.copy2(dst, backup_dst)
+    try:
+        if dst.is_symlink():
+            os.symlink(os.readlink(dst), backup_dst)
+        elif dst.is_dir():
+            shutil.copytree(dst, backup_dst, symlinks=True)
+        else:
+            shutil.copy2(dst, backup_dst)
+    except PermissionError:
+        if not elevate_cmd:
+            raise
+        subprocess.run([elevate_cmd, "cp", "-a", str(dst), str(backup_dst)], check=True)
     return True
 
 
@@ -304,7 +309,7 @@ def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
         shutil.copytree(sys_logout, dst_logout)
 
 
-def copy_regular(src: Path, dst: Path) -> None:
+def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists() or dst.is_symlink():
         if dst.is_dir() and not dst.is_symlink():
@@ -315,6 +320,17 @@ def copy_regular(src: Path, dst: Path) -> None:
         shutil.copytree(src, dst)
     else:
         shutil.copy2(src, dst)
+
+    if src_rel == "config/fastfetch":
+        fastfetch_cfg = dst / "config.jsonc"
+        if fastfetch_cfg.is_file():
+            home_json = json.dumps(str(Path.home()))[1:-1]
+            content = fastfetch_cfg.read_text(encoding="utf-8")
+            if "__MONOCHROME_HOME__" in content:
+                fastfetch_cfg.write_text(
+                    content.replace("__MONOCHROME_HOME__", home_json),
+                    encoding="utf-8",
+                )
 
 
 def run_cli_mode(repo_dir: Path, args: set) -> int:
@@ -370,6 +386,9 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                         if verbose:
                             print(f"  \033[90m[SKIPPED     ]\033[0m {short_path(dst)} (MacSDDM not installed)")
                         continue
+                    if backup_path(dst, backup_dir, elevate_cmd="sudo"):
+                        total_backed += 1
+                        grp_backed += 1
                     subprocess.run(["sudo", "mkdir", "-p", str(dst.parent)], check=True)
                     subprocess.run(["sudo", "cp", "-f", str(src), str(dst)], check=True)
                     total_applied += 1
@@ -385,7 +404,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                         if verbose:
                             print(f"  \033[1;37m[SHELL LINKED]\033[0m {short_path(dst)} (+ lockscreen & logout)")
                     else:
-                        copy_regular(src, dst)
+                        copy_regular(src, dst, item.src_rel)
                         if verbose:
                             print(f"  \033[1;37m[INSTALLED   ]\033[0m {short_path(dst)}")
                     total_applied += 1
@@ -1600,6 +1619,9 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                                         self.logAppended.emit(f"[SKIPPED     ]  {short_path(dst)} (MacSDDM not installed)")
                                     self.progressUpdated.emit(step / total, f"{mode_txt} — {grp.title}")
                                     continue
+                                if backup_path(dst, bdir, elevate_cmd="pkexec"):
+                                    backed += 1
+                                    g_bak += 1
                                 subprocess.run(["pkexec", "install", "-Dm644", str(src), str(dst)], check=True)
                                 applied += 1
                                 g_app += 1
@@ -1614,7 +1636,7 @@ def run_gui_mode(repo_dir: Path, args: set) -> int:
                                     if verb:
                                         self.logAppended.emit(f"[SHELL LINKED]  {short_path(dst)} (+ lockscreen & logout)")
                                 else:
-                                    copy_regular(src, dst)
+                                    copy_regular(src, dst, item.src_rel)
                                     if verb:
                                         self.logAppended.emit(f"[INSTALLED   ]  {short_path(dst)}")
                                 applied += 1

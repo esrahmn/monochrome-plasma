@@ -28,7 +28,7 @@ cd WhiteSur-gtk-theme
 ./install.sh -c Dark -t grey -l
 ```
 
-The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. `gum` is the installer's interactive UI and is installed automatically when missing on a pacman-based system.
+The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. `pyside6` powers the native Qt6/QML GUI installer and is installed automatically when missing on a pacman-based system (unless running in `--cli` or `--dry-run` mode).
 
 ## Installation
 
@@ -38,7 +38,9 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-Use `Space` to toggle components and `Enter` to apply. The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
+In a Wayland/X11 session, `./install.sh` opens the native Qt6/QML GUI installer where you can toggle components (`Space` / click), switch **Dry run** (`D`) or **Verbose** (`V`), and click **Apply setup**. Use `./install.sh --cli` to run directly in the terminal (pass `--include-layout` or `--include-sddm` to opt into those optional components).
+
+The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
 Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. GRUB settings are included as a reference only and are never installed by this script.
 
@@ -50,13 +52,13 @@ Run the installer in preview mode to check the selected components and destinati
 ./install.sh --dry-run
 ```
 
-Dry run shows a concise target count for each selected component by default. Add `--verbose` to see every source and destination path:
+Dry run shows a concise target count for each selected component by default. Add `--verbose` to see every target path and metadata:
 
 ```bash
 ./install.sh --dry-run --verbose
 ```
 
-Dry run does not install `gum`, create backups, call `sudo`, write configuration files, or restart Plasma. If `gum` is already installed, the preview uses its component picker; otherwise, it asks for component numbers in the terminal.
+Dry run does not install `pyside6`, create backups, call `sudo`, write configuration files, or restart Plasma. You can also toggle **Dry run** directly inside the GUI installer.
 
 ## Components
 
@@ -64,7 +66,7 @@ Dry run does not install `gum`, create backups, call `sudo`, write configuration
 - `local/share/` — Liquid Glass lockscreen QML, MonoPlasma icons, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
 - `screenshots/` — Desktop and lockscreen previews
-- `install.sh` — Interactive `gum`-based installer
+- `install.sh` — Hybrid Qt6/QML GUI & CLI installer
 
 The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen preferences with settings tied to one particular machine or an optional theme they may not have installed.
 
