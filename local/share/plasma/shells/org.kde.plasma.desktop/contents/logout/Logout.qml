@@ -1,8 +1,7 @@
 /*
-    SPDX-FileCopyrightText: 2014 Aleix Pol Gonzalez <aleixpol@blue-systems.com>
-
-    SPDX-License-Identifier: GPL-2.0-or-later
-*/
+ *   SPDX-FileCopyrightText: 2014 Aleix Pol Gonzalez <aleixpol@blue-systems.com>
+ *   SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -43,16 +42,19 @@ Item {
 
     property var currentAction: {
         switch (sdtype) {
-        case ShutdownType.ShutdownTypeReboot:
-            return () => softwareUpdatePending ? rebootUpdateRequested() : rebootRequested();
-        case ShutdownType.ShutdownTypeHalt:
-            return () => softwareUpdatePending ? haltUpdateRequested() : haltRequested();
-        default:
-            return () => logoutRequested();
+            case ShutdownType.ShutdownTypeReboot:
+                return () => softwareUpdatePending
+                ? rebootUpdateRequested() : rebootRequested();
+            case ShutdownType.ShutdownTypeHalt:
+                return () => softwareUpdatePending
+                ? haltUpdateRequested() : haltRequested();
+            default:
+                return () => logoutRequested();
         }
     }
 
-    readonly property bool showAllOptions: sdtype === ShutdownType.ShutdownTypeDefault
+    readonly property bool showAllOptions:
+    sdtype === ShutdownType.ShutdownTypeDefault
 
     Component {
         id: controlsComponent
@@ -65,21 +67,21 @@ Item {
         }
     }
 
-    Component.onCompleted: ensureControlsExist()
+    Component.onCompleted: {
+        ensureControlsExist();
+        backdropFade.start();
+    }
 
-    // Not MouseArea: hovering a LogoutButton steals
-    // the pointer from it, so containsMouse would flicker and the row would
-    // flash in and out. HoverHandler is non-blocking, so it just tracks the
-    // pointer position and stays accurate.
     HoverHandler {
         onHoveredChanged: {
             if (hovered) {
                 if (root.Window.window) {
                     root.Window.window.requestActivate();
                 }
-                if (ControlsOwner.controls && ControlsOwner.controls.parent !== root) {
+                if (ControlsOwner.controls
+                    && ControlsOwner.controls.parent !== root) {
                     ControlsOwner.controls.parent = root;
-                }
+                    }
             }
         }
     }
@@ -108,15 +110,29 @@ Item {
         }
     }
 
+    // Vignette hitam murni tanpa tint abu-abu (0 beban gambar/shader)
     Rectangle {
-        id: backgroundRect
+        id: backdropLayer
         anchors.fill: parent
-        // Intentionally hardcoded because any other color looks terrible here.
-        // Any bug reports about illegible text or icons should be considered
-        // a color scheme error and sent back to the user or their distro.
-        color: "black"
-        opacity: 0.85
+        opacity: 0
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#A6000000" }
+            GradientStop { position: 0.5; color: "#80000000" }
+            GradientStop { position: 1.0; color: "#B3000000" }
+        }
+
+        NumberAnimation {
+            id: backdropFade
+            target: backdropLayer
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 320
+            easing.type: Easing.OutQuint
+        }
     }
+
     MouseArea {
         anchors.fill: parent
         onClicked: root.cancelRequested()
