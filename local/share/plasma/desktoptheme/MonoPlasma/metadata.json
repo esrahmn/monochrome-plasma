@@ -2,8 +2,7 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "vinceliuice@hotmail.com",
-                "Name": "Vince Liuice"
+                "Name": "Esra"
             }
         ],
         "Category": "Plasma 6.0 theme",
@@ -13,7 +12,7 @@
         "License": "GPL-3.0",
         "Name": "Monochrome Plasma",
         "Version": "6.2.0",
-        "Website": "https://github.com/vinceliuice"
+        "Website": "https://github.com/esrahmn/monochrome-plasma"
     },
     "X-Plasma-API": "5.0"
 }
