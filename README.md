@@ -8,13 +8,13 @@ For the complete walkthrough—including prerequisites, installer modes, optiona
 
 ## Screenshots
 
-| Desktop | Monochrome Plasma Lockscreen |
+| Lockscreen | Logout |
 | :---: | :---: |
-| ![Desktop](screenshots/desktop.png) | ![Lockscreen](screenshots/lockscreen.png) |
+| ![Lockscreen](screenshots/lockscreen.png) | ![Logout](screenshots/logout.png) |
 
-| Monochrome Plasma Logout | Fullscreen Preview |
+| Desktop | Fullscreen Preview |
 | :---: | :---: |
-| ![Logout](screenshots/logout.png) | ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
+| ![Desktop](screenshots/desktop.png) | ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
 
 ## Requirements
 
