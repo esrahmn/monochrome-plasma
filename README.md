@@ -8,6 +8,10 @@ Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** fea
 | :---: | :---: |
 | ![Desktop](screenshots/desktop.png) | ![Lockscreen](screenshots/lockscreen.png) |
 
+| Fullscreen Preview |
+| :---: |
+| ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
+
 ## Requirements
 
 Install the desktop packages before applying their configurations:
@@ -65,7 +69,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
 - `local/share/` — Liquid Glass lockscreen QML, MonoPlasma icons, color schemes, and Plasma themes
 - `system/` — MacSDDM and GRUB reference configurations
-- `screenshots/` — Desktop and lockscreen previews
+- `screenshots/` — Desktop, fullscreen, and lockscreen previews
 - `install.sh` — Hybrid Qt6/QML GUI & CLI installer
 
 The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen preferences with settings tied to one particular machine or an optional theme they may not have installed.
