@@ -1132,7 +1132,7 @@ class TuiInstaller:
             if width >= pw + 1:
                 py = max(y + 1, bottom - ph)
                 if py + ph <= bottom:
-                    px = x + max(0, width - pw - 1)
+                    px = x + max(0, width - pw - 5)
                     for ln in pentagram:
                         self.add(py, px, ln, curses.A_DIM)
                         py += 1
