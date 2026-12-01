@@ -23,6 +23,7 @@ Options:
   --include-layout   Pre-select Desktop Layout in TUI/CLI mode
   --include-sddm     Pre-select SDDM login theme + config in TUI/CLI mode
   --include-krohnkite Pre-select Krohnkite tiling script in TUI/CLI mode
+  --include-grub      Pre-select GRUB boot theme in TUI/CLI mode
   -h, --help         Show this help message
 
 TUI keys:
@@ -240,6 +241,93 @@ def ensure_dependencies(dry_run: bool, emit) -> None:
             )
 
 
+def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
+    theme_src = repo_dir / "system/grub/themes/outer-wilds-grub-theme"
+    ref_grub = repo_dir / "system/grub/grub"
+    theme_dst = Path("/boot/grub/themes/outer-wilds-grub-theme")
+    grub_default = Path("/etc/default/grub")
+    grub_cfg = Path("/boot/grub/grub.cfg")
+
+    if not theme_src.exists() or not ref_grub.exists():
+        emit("[GRUB] source files missing; skipping")
+        return
+
+    if dry_run:
+        emit("[GRUB] would copy theme to /boot/grub/themes/outer-wilds-grub-theme")
+        emit("[GRUB] would merge GRUB_THEME into /etc/default/grub")
+        emit("[GRUB] would run: grub-mkconfig -o /boot/grub/grub.cfg")
+        return
+
+    if not shutil.which("grub-mkconfig"):
+        emit("[GRUB] grub-mkconfig not found; skipping")
+        return
+
+    for target in (grub_default, grub_cfg):
+        backup_path(target, backup_dir, elevate_cmd="sudo")
+
+    emit("[GRUB] copying theme to /boot/grub/themes/outer-wilds-grub-theme")
+    subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
+    subprocess.run(["sudo", "mkdir", "-p", str(theme_dst.parent)], check=True)
+    subprocess.run(
+        ["sudo", "cp", "-a", f"{theme_src}/.", str(theme_dst)], check=True
+    )
+
+    # Merge only the theme-related keys into the existing /etc/default/grub.
+    merge_keys = {"GRUB_THEME", "GRUB_GFXMODE", "GRUB_GFXPAYLOAD_LINUX"}
+    ref_values = {}
+    for line in ref_grub.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if "=" in stripped and not stripped.startswith("#"):
+            key = stripped.split("=", 1)[0].strip()
+            if key in merge_keys:
+                ref_values[key] = stripped
+
+    existing = ""
+    if grub_default.exists():
+        existing = grub_default.read_text(encoding="utf-8")
+    output_lines = []
+    seen = set()
+    for line in existing.splitlines():
+        stripped = line.strip()
+        if "=" in stripped and not stripped.startswith("#"):
+            key = stripped.split("=", 1)[0].strip()
+            if key in merge_keys and key in ref_values:
+                output_lines.append(ref_values[key])
+                seen.add(key)
+                continue
+        output_lines.append(line)
+    for key, value in ref_values.items():
+        if key not in seen:
+            output_lines.append(value)
+    new_text = "\n".join(output_lines).rstrip("\n") + "\n"
+
+    temp_file = Path("/tmp/monochrome-grub-default")
+    temp_file.write_text(new_text, encoding="utf-8")
+    subprocess.run(["sudo", "cp", str(temp_file), str(grub_default)], check=True)
+    temp_file.unlink(missing_ok=True)
+
+    emit("[GRUB] running grub-mkconfig")
+    result = subprocess.run(
+        ["sudo", "grub-mkconfig", "-o", str(grub_cfg)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        emit("[GRUB] grub-mkconfig failed; restoring backups")
+        for src_backup, dst in (
+            (backup_dir / "system/etc/default/grub", grub_default),
+            (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
+        ):
+            if src_backup.exists():
+                subprocess.run(["sudo", "cp", "-a", str(src_backup), str(dst)], check=False)
+        tail = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
+        for line in tail:
+            emit(f"[GRUB] {line}")
+        return
+    emit("[GRUB] bootloader configuration updated")
+
+
 def build_groups(repo_dir: Path) -> List[ComponentGroup]:
     home = Path.home()
 
@@ -337,6 +425,19 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             )
         )
 
+    grub_targets = []
+    grub_theme_src = repo_dir / "system/grub/themes/outer-wilds-grub-theme"
+    grub_ref = repo_dir / "system/grub/grub"
+    if grub_theme_src.exists() and grub_ref.exists():
+        grub_targets.append(
+            TargetItem(
+                "system/grub",
+                Path("/boot/grub/themes/outer-wilds-grub-theme"),
+                is_sudo=True,
+                special="grub",
+            )
+        )
+
     groups = [
         ComponentGroup(
             key="plasma_core",
@@ -392,6 +493,16 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             default_selected=False,
             requires_sudo=True,
             targets=sddm_targets,
+        ),
+        ComponentGroup(
+            key="grub",
+            title="GRUB Boot Theme",
+            subtitle="Outer Wilds theme + grub-mkconfig (requires sudo)",
+            note="Copies the theme to /boot/grub/themes, merges GRUB_THEME into /etc/default/grub, then runs grub-mkconfig. Backs up both files first.",
+            scope_label="/boot/grub/themes & /etc/default/grub",
+            default_selected=False,
+            requires_sudo=True,
+            targets=grub_targets,
         ),
         ComponentGroup(
             key="krohnkite",
@@ -567,6 +678,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     inc_layout = "--include-layout" in args
     inc_sddm = "--include-sddm" in args
     inc_krohnkite = "--include-krohnkite" in args
+    inc_grub = "--include-grub" in args
 
     groups = build_groups(repo_dir)
     selected_groups = []
@@ -576,6 +688,8 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         if g.key == "sddm" and not inc_sddm:
             continue
         if g.key == "krohnkite" and not inc_krohnkite:
+            continue
+        if g.key == "grub" and not inc_grub:
             continue
         selected_groups.append(g)
 
@@ -610,13 +724,19 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                 if exists:
                     total_backed += 1
                     grp_backed += 1
+                if item.special == "grub":
+                    install_grub(repo_dir, backup_dir, True, print)
                 total_applied += 1
                 grp_applied += 1
                 if verbose:
                     badge = "BACKUP+APPLY" if exists else "NEW APPLY   "
                     print(f"  \033[90m[{badge}]\033[0m {short_path(dst)} ({describe_source(src)})")
             else:
-                if item.is_sudo:
+                if item.is_sudo and item.special == "grub":
+                    install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m"))
+                    total_applied += 1
+                    grp_applied += 1
+                elif item.is_sudo:
                     if backup_path(dst, backup_dir, elevate_cmd="sudo"):
                         total_backed += 1
                         grp_backed += 1
@@ -691,6 +811,10 @@ class TuiInstaller:
         if "--include-krohnkite" in args:
             for index, group in enumerate(self.groups):
                 if group.key == "krohnkite":
+                    self.selected[index] = True
+        if "--include-grub" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "grub":
                     self.selected[index] = True
         self.current = 0
         self.dry_run = "--dry-run" in args
@@ -998,17 +1122,21 @@ class TuiInstaller:
                         if exists:
                             self.backed += 1
                             group_backed += 1
+                        if item.special == "grub":
+                            install_grub(self.repo_dir, self.backup_dir, True, lambda m: self.log.append(m))
                         self.applied += 1
                         group_applied += 1
                     else:
-                        if backup_path(
+                        if item.special != "grub" and backup_path(
                             dst,
                             self.backup_dir,
                             elevate_cmd="sudo" if item.is_sudo else "",
                         ):
                             self.backed += 1
                             group_backed += 1
-                        if item.is_sudo:
+                        if item.special == "grub":
+                            install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
+                        elif item.is_sudo:
                             copy_sudo(src, dst, "sudo")
                         elif item.special == "plasma_shell":
                             install_plasma_shell(src, dst)

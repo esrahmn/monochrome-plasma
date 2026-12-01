@@ -28,7 +28,7 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. When run without an interactive terminal (for example through a pipe), the installer automatically stays in dry-run mode; add `--cli` to apply changes non-interactively. Pass `--include-layout`, `--include-sddm`, or `--include-krohnkite` to pre-select those optional components in the TUI (or include them in CLI mode).
+In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. When run without an interactive terminal (for example through a pipe), the installer automatically stays in dry-run mode; add `--cli` to apply changes non-interactively. Pass `--include-layout`, `--include-sddm`, `--include-krohnkite`, or `--include-grub` to pre-select those optional components in the TUI (or include them in CLI mode).
 
 The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It now ships the owner's wallpaper and launcher icon inside the repo (`local/share/monochrome-plasma/`), and the installer writes them to `~/.local/share/monochrome-plasma/` with the correct home path, so the layout looks identical after a fresh install.
 
@@ -54,7 +54,7 @@ Dry run does not create backups, call `sudo`, write configuration files, or rest
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
 - `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, the Krohnkite KWin script, and the bundled wallpaper + launcher icon
-- `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations
+- `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations (GRUB is applied by the optional installer group)
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Curses TUI & CLI installer
 
@@ -72,7 +72,7 @@ The optional SDDM component installs the full `system/sddm/themes/MacSDDM` tree 
 
 ### GRUB boot theme
 
-`system/grub/themes/outer-wilds-grub-theme` contains the theme files used by the reference `system/grub/grub` configuration. The installer deliberately does **not** copy these files, edit `/etc/default/grub`, or run `grub-mkconfig`, because a bad bootloader change can make a system unbootable. If you want to use the theme, install it manually after backing up `/etc/default/grub` and `/boot/grub/grub.cfg`.
+The optional **GRUB Boot Theme** component (off by default) copies `system/grub/themes/outer-wilds-grub-theme` to `/boot/grub/themes/outer-wilds-grub-theme`, merges the theme-related keys (`GRUB_THEME`, `GRUB_GFXMODE`, `GRUB_GFXPAYLOAD_LINUX`) from `system/grub/grub` into `/etc/default/grub`, and runs `grub-mkconfig -o /boot/grub/grub.cfg`. Both `/etc/default/grub` and `/boot/grub/grub.cfg` are backed up to `~/.backup-monochrome-plasma-<timestamp>/system/...` first, and restored automatically if `grub-mkconfig` fails. Because a bad bootloader change can make a system unbootable, review the dry-run output before enabling it.
 
 ### Krohnkite tiling script
 
