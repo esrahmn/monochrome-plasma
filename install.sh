@@ -584,7 +584,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             targets=krohnkite_targets,
         ),
     ]
-    return [g for g in groups if g.targets]
+    return [g for g in groups if g.targets or g.key == "wallpaper_classic"]
 
 
 def target_exists(path: Path) -> bool:
