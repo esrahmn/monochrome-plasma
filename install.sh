@@ -991,7 +991,7 @@ class TuiInstaller:
         title = "Monochrome Plasma Installer"
         mode_str = f"[{mode}]"
         x = max(0, (w - len(title)) // 2)
-        self.add(0, x, title[: w - 1], curses.A_BOLD)
+        self.add(0, x, title[: w - 1], curses.A_DIM)
         if w - len(mode_str) - 1 > x + len(title) + 1:
             self.add(0, w - len(mode_str) - 1, mode_str, curses.A_DIM)
         self.add(1, 0, "─" * (w - 1), curses.A_DIM)
@@ -1064,9 +1064,9 @@ class TuiInstaller:
             line1 = f"{mark} {group.title}"
             attr = curses.A_REVERSE if active else 0
             if self.selected[index] and not active:
-                attr |= curses.A_BOLD
+                attr |= 0
             if active:
-                attr |= curses.A_BOLD
+                attr |= 0
             self.add(row, 0, line1[: left_w - 1].ljust(left_w - 1), attr)
             row += 1
             sub_lines = _wrap_text(group.subtitle, left_w - 4) or [""]
@@ -1086,7 +1086,7 @@ class TuiInstaller:
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
         if group:
-            lines = [(group.title, curses.A_BOLD), ("", 0)]
+            lines = [(group.title, 0), ("", 0)]
             for text in _wrap_text(group.note, width):
                 lines.append((text, 0))
             lines.append(("", 0))
@@ -1094,7 +1094,7 @@ class TuiInstaller:
             for text in _wrap_text(group.scope_label, width):
                 lines.append((text, curses.A_DIM))
             lines.append(("", 0))
-            lines.append((f"Targets ({len(group.targets)})", curses.A_BOLD))
+            lines.append((f"Targets ({len(group.targets)})", curses.A_DIM))
             max_targets = max(1, bottom - (top + len(lines)) - 1)
             for item in group.targets[:max_targets]:
                 exists = target_exists(item.dst)
@@ -1165,7 +1165,7 @@ class TuiInstaller:
         for index, line in enumerate(lines):
             attr = curses.A_REVERSE
             if index == 0:
-                attr |= curses.A_BOLD
+                attr |= curses.A_DIM
             self.add(y0 + 1 + index, x0 + 2, line[: box_w - 4], attr)
 
     def draw_exec(self, h: int, w: int) -> None:
@@ -1177,14 +1177,14 @@ class TuiInstaller:
             title = "FAILED" if self.failed else "COMPLETE"
         else:
             title = "DRY RUN" if self.dry_run else "INSTALLING"
-        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", curses.A_BOLD)
+        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", curses.A_DIM)
         self.add(1, 0, "─" * (w - 1), curses.A_DIM)
 
         bar_w = max(10, min(50, w - 20))
         progress = max(0.0, min(1.0, self.progress))
         filled = int(bar_w * progress)
         bar = "#" * filled + "-" * (bar_w - filled)
-        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", curses.A_BOLD)
+        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", curses.A_DIM)
 
         if self.finished:
             status = "failed" if self.failed else (
@@ -1194,7 +1194,7 @@ class TuiInstaller:
                 5,
                 0,
                 f"{self.applied} targets {status}; {self.backed} backed up.",
-                curses.A_BOLD,
+                curses.A_DIM,
             )
             self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], curses.A_DIM)
 
