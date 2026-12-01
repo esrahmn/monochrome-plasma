@@ -977,11 +977,12 @@ class TuiInstaller:
 
     def draw_header(self, h: int, w: int) -> None:
         mode = "DRY-RUN" if self.dry_run else "LIVE"
-        title = f"  MONOCHROME PLASMA  //  TUI INSTALLER  [{mode}]  "
-        self.add(0, 0, title[: w - 1], curses.A_BOLD)
-        host = socket.gethostname()
-        if len(host) < w - len(title) - 2:
-            self.add(0, w - len(host) - 1, host, curses.A_DIM)
+        title = "Monochrome Plasma Installer"
+        mode_str = f"[{mode}]"
+        x = max(0, (w - len(title)) // 2)
+        self.add(0, x, title[: w - 1], curses.A_BOLD)
+        if w - len(mode_str) - 1 > x + len(title) + 1:
+            self.add(0, w - len(mode_str) - 1, mode_str, curses.A_DIM)
         self.add(1, 0, "─" * (w - 1), curses.A_DIM)
 
     def draw_footer(self, h: int, w: int) -> None:
