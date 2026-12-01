@@ -977,12 +977,12 @@ class TuiInstaller:
 
     def draw_header(self, h: int, w: int) -> None:
         mode = "DRY-RUN" if self.dry_run else "LIVE"
-        title = f"MONOCHROME-PLASMA // TUI Installer [{mode}]"
+        title = f"  MONOCHROME PLASMA  //  TUI INSTALLER  [{mode}]  "
         self.add(0, 0, title[: w - 1], curses.A_BOLD)
         host = socket.gethostname()
         if len(host) < w - len(title) - 2:
             self.add(0, w - len(host) - 1, host, curses.A_DIM)
-        self.add(1, 0, "-" * (w - 1), curses.A_DIM)
+        self.add(1, 0, "─" * (w - 1), curses.A_DIM)
 
     def draw_footer(self, h: int, w: int) -> None:
         dry = "ON" if self.dry_run else "OFF"
@@ -1041,7 +1041,7 @@ class TuiInstaller:
         self.add(top - 1, 0, "COMPONENTS", curses.A_DIM)
         self.add(top - 1, left_w + 2, "DETAIL", curses.A_DIM)
         for y in range(top, bottom):
-            self.add(y, left_w, "|", curses.A_DIM)
+            self.add(y, left_w, "│", curses.A_DIM)
 
         row = top
         for index, group in enumerate(self.groups):
@@ -1141,7 +1141,7 @@ class TuiInstaller:
         else:
             title = "DRY RUN" if self.dry_run else "INSTALLING"
         self.add(0, 0, f"MONOCHROME-PLASMA // {title}", curses.A_BOLD)
-        self.add(1, 0, "-" * (w - 1), curses.A_DIM)
+        self.add(1, 0, "─" * (w - 1), curses.A_DIM)
 
         bar_w = max(10, min(50, w - 20))
         progress = max(0.0, min(1.0, self.progress))
