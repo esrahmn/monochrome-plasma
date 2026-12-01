@@ -463,6 +463,13 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             cli_targets.append(TargetItem(f"config/{item}", home / ".config" / item))
     if (repo_dir / "local/share/konsole").exists():
         cli_targets.append(TargetItem("local/share/konsole", home / ".local/share/konsole"))
+    if (repo_dir / "local/share/kxmlgui5/konsole").exists():
+        cli_targets.append(
+            TargetItem(
+                "local/share/kxmlgui5/konsole",
+                home / ".local/share/kxmlgui5/konsole",
+            )
+        )
 
     sddm_targets = []
     sddm_theme_src = repo_dir / "system/sddm/themes/MacSDDM"
@@ -549,8 +556,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="terminal",
             title="Terminal & CLI",
             subtitle="Konsole profiles, Fish shell, Starship, Fastfetch & Cava",
-            note="Configures Fish functions (including sync-dots), Starship prompt, and Yeezus Fastfetch.",
-            scope_label="~/.config/ & ~/.local/share/konsole/",
+            note="Configures Fish functions (including sync-dots), Starship prompt, and Yeezus Fastfetch, plus the custom Konsole menu bar.",
+            scope_label="~/.config/, ~/.local/share/konsole, ~/.local/share/kxmlgui5/konsole",
             default_selected=True,
             targets=cli_targets,
         ),

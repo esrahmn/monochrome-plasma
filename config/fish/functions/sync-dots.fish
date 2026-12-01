@@ -81,6 +81,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_dir "$HOME/.local/share/plasma/desktoptheme" "$REPO/local/share/plasma/desktoptheme"
     __copy_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"
+    __copy_dir "$HOME/.local/share/kxmlgui5/konsole" "$REPO/local/share/kxmlgui5/konsole"
     __copy_dir "$HOME/.local/share/kwin/scripts/krohnkite" "$REPO/local/share/kwin/scripts/krohnkite"
     # Merge instead of replace: the repo also bundles assets this machine does not
     # have (e.g. the classic wallpaper), and a sync must never delete them.
