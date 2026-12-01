@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monochrome Plasma — KDE Plasma 6 Dotfiles</title>
+  <meta name="description" content="Minimal monochrome KDE Plasma 6 dotfiles for CachyOS / Arch Linux, with Klassy, Darkly, Krohnkite, and a Fish + Starship + Fastfetch terminal." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#0a0a0a",
+            panel: "#111111",
+            line: "#262626",
+            muted: "#a3a3a3",
+          },
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { background: #0a0a0a; }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+    .mono-heading { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .code-scroll { scrollbar-width: thin; scrollbar-color: #262626 #111111; }
+  </style>
+</head>
+<body class="font-sans text-gray-100 antialiased">
+  <header class="sticky top-0 z-30 border-b border-line bg-ink/80 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <a href="#top" class="mono-heading text-sm font-semibold tracking-wide text-white">
+        monochrome-plasma
+      </a>
+      <nav class="flex items-center gap-4 text-sm text-muted">
+        <a href="#features" class="hidden hover:text-white sm:inline">Features</a>
+        <a href="#install" class="hidden hover:text-white sm:inline">Install</a>
+        <a href="#packages" class="hidden hover:text-white sm:inline">Packages</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="rounded border border-line px-3 py-1.5 text-white transition hover:bg-panel">
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="grid-bg relative overflow-hidden border-b border-line">
+      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
+        <div>
+          <p class="mono-heading mb-4 text-xs uppercase tracking-[0.3em] text-muted">KDE Plasma 6 dotfiles</p>
+          <h1 class="mono-heading text-4xl font-bold leading-tight text-white md:text-6xl">
+            Monochrome<br />Plasma
+          </h1>
+          <p class="mt-5 max-w-xl text-base leading-7 text-gray-300 md:text-lg">
+            Minimal monochrome setup for CachyOS / Arch Linux: custom lockscreen and logout screen,
+            Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="rounded border border-white bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-gray-200">
+              View on GitHub
+            </a>
+            <a href="#preview" class="rounded border border-line bg-panel px-5 py-2.5 text-sm font-semibold text-white transition hover:border-gray-500">
+              Preview Desktop
+            </a>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-2 text-xs text-muted">
+            <span class="rounded border border-line px-2.5 py-1">Arch / CachyOS</span>
+            <span class="rounded border border-line px-2.5 py-1">Plasma 6</span>
+            <span class="rounded border border-line px-2.5 py-1">One-shot installer</span>
+            <span class="rounded border border-line px-2.5 py-1">Backups first</span>
+          </div>
+        </div>
+        <div id="preview" class="relative">
+          <div class="overflow-hidden rounded-lg border border-line bg-panel shadow-2xl shadow-black/40">
+            <img src="./screenshots/fullscreenpreview.jpg" alt="Monochrome Plasma desktop preview" class="h-auto w-full" loading="eager" />
+          </div>
+          <p class="mono-heading mt-3 text-xs text-muted">fullscreenpreview.jpg</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <div class="mb-8 max-w-2xl">
+          <p class="mono-heading text-xs uppercase tracking-[0.3em] text-muted">Features</p>
+          <h2 class="mono-heading mt-3 text-2xl font-bold text-white md:text-3xl">Rice, packaged as an installer</h2>
+          <p class="mt-3 text-gray-300">
+            Every visible piece is installed by <span class="mono-heading text-white">./install.sh</span>: themes, fonts, cursor, icons, shell configs, and optional system components.
+          </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">KDE Plasma 6</h3>
+            <p class="mt-2 text-sm leading-6 text-gray-300">KWin rules, panels, docks, color schemes, desktop theme, and Look-and-Feel tuned for a monochrome desktop.</p>
+          </article>
+          <article class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Klassy + Darkly</h3>
+            <p class="mt-2 text-sm leading-6 text-gray-300">Window decoration and application style installed from the AUR, with GTK 3/4 and kde-gtk-config included.</p>
+          </article>
+          <article class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Krohnkite Tiling</h3>
+            <p class="mt-2 text-sm leading-6 text-gray-300">Optional KWin tiling script bundled in the repo and copied to <span class="mono-heading text-white">~/.local/share/kwin/scripts</span>.</p>
+          </article>
+          <article class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Fish + Starship + Fastfetch</h3>
+            <p class="mt-2 text-sm leading-6 text-gray-300">Terminal stack with Fish, Starship prompt, Fastfetch, Cava, Konsole profiles, and a pinned menu bar.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <div class="mb-8 max-w-2xl">
+          <p class="mono-heading text-xs uppercase tracking-[0.3em] text-muted">Quick install</p>
+          <h2 class="mono-heading mt-3 text-2xl font-bold text-white md:text-3xl">Clone, run, reboot</h2>
+          <p class="mt-3 text-gray-300">
+            The installer handles packages, fonts, themes, wallpaper, and configs. Existing files are backed up before replacement.
+          </p>
+        </div>
+        <div class="grid gap-3">
+          <div class="flex items-center gap-3 rounded-lg border border-line bg-panel p-3">
+            <code class="code-scroll flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-gray-200">git clone https://github.com/esrahmn/monochrome-plasma.git</code>
+            <button data-copy="git clone https://github.com/esrahmn/monochrome-plasma.git" class="copy-btn rounded border border-line px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
+          </div>
+          <div class="flex items-center gap-3 rounded-lg border border-line bg-panel p-3">
+            <code class="code-scroll flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-gray-200">cd monochrome-plasma</code>
+            <button data-copy="cd monochrome-plasma" class="copy-btn rounded border border-line px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
+          </div>
+          <div class="flex items-center gap-3 rounded-lg border border-line bg-panel p-3">
+            <code class="code-scroll flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-gray-200">./install.sh</code>
+            <button data-copy="./install.sh" class="copy-btn rounded border border-line px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
+          </div>
+          <div class="flex items-center gap-3 rounded-lg border border-line bg-panel p-3">
+            <code class="code-scroll flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-gray-200">./install.sh --dry-run</code>
+            <button data-copy="./install.sh --dry-run" class="copy-btn rounded border border-line px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
+          </div>
+          <div class="flex items-center gap-3 rounded-lg border border-line bg-panel p-3">
+            <code class="code-scroll flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-gray-200">./install.sh --reload</code>
+            <button data-copy="./install.sh --reload" class="copy-btn rounded border border-line px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
+          </div>
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <div class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Optional components</h3>
+            <ul class="mt-3 space-y-2 text-sm text-gray-300">
+              <li><span class="mono-heading text-white">--all</span> selects everything, keeps the default wallpaper</li>
+              <li><span class="mono-heading text-white">--include-sddm</span> installs MacSDDM and its config</li>
+              <li><span class="mono-heading text-white">--include-krohnkite</span> copies the tiling script</li>
+              <li><span class="mono-heading text-white">--include-grub</span> applies the Outer Wilds GRUB theme</li>
+              <li><span class="mono-heading text-white">--wallpaper-classic</span> uses the original PNG wallpaper</li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Safety</h3>
+            <ul class="mt-3 space-y-2 text-sm text-gray-300">
+              <li>Dry run writes nothing and calls no <span class="mono-heading text-white">sudo</span></li>
+              <li>Configs are backed up to <span class="mono-heading text-white">~/.backup-monochrome-plasma-&lt;timestamp&gt;</span></li>
+              <li>GRUB and SDDM stay off unless explicitly selected</li>
+              <li>Reload is opt-in with <span class="mono-heading text-white">--reload</span> or <span class="mono-heading text-white">R</span> in the TUI</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="packages" class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <div class="mb-8 max-w-2xl">
+          <p class="mono-heading text-xs uppercase tracking-[0.3em] text-muted">Dependencies</p>
+          <h2 class="mono-heading mt-3 text-2xl font-bold text-white md:text-3xl">Installed by the script</h2>
+          <p class="mt-3 text-gray-300">Official packages come from pacman; AUR groups use paru or yay, bootstrapping paru when needed.</p>
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          <div class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Official packages</h3>
+            <ul class="mt-3 space-y-1.5 font-mono text-xs text-gray-300">
+              <li>python</li>
+              <li>plasma-desktop</li>
+              <li>asciiquarium</li>
+              <li>kde-gtk-config</li>
+              <li>konsole</li>
+              <li>fish</li>
+              <li>starship</li>
+              <li>fastfetch</li>
+              <li>cava</li>
+              <li>milou</li>
+              <li>qt6-shadertools</li>
+              <li>inter-font</li>
+              <li>ttf-jetbrains-mono-nerd</li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">AUR packages</h3>
+            <ul class="mt-3 space-y-1.5 font-mono text-xs text-gray-300">
+              <li>klassy</li>
+              <li>darkly / darkly-bin</li>
+              <li>bibata-cursor-theme-bin</li>
+              <li>google-chrome</li>
+              <li>spotify</li>
+              <li>visual-studio-code-bin</li>
+            </ul>
+            <p class="mt-4 text-xs text-muted">AUR helpers are detected automatically; paru is bootstrapped if neither paru nor yay exists.</p>
+          </div>
+          <div class="rounded-lg border border-line bg-panel p-5">
+            <h3 class="mono-heading text-sm font-semibold text-white">Pinned apps</h3>
+            <ul class="mt-3 space-y-1.5 font-mono text-xs text-gray-300">
+              <li>dolphin</li>
+              <li>discord</li>
+              <li>steam</li>
+              <li>claude-desktop</li>
+            </ul>
+            <p class="mt-4 text-xs text-muted">Unavailable apps are skipped with a message and their taskbar pins are removed instead of leaving dead icons.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <div class="mb-8 max-w-2xl">
+          <p class="mono-heading text-xs uppercase tracking-[0.3em] text-muted">Preview</p>
+          <h2 class="mono-heading mt-3 text-2xl font-bold text-white md:text-3xl">Screenshots</h2>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <figure class="overflow-hidden rounded-lg border border-line bg-panel">
+            <img src="./screenshots/desktop.png" alt="Desktop" class="h-auto w-full" loading="lazy" />
+            <figcaption class="mono-heading px-4 py-3 text-xs text-muted">desktop.png</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-lg border border-line bg-panel">
+            <img src="./screenshots/lockscreen-preview.png" alt="Lockscreen" class="h-auto w-full" loading="lazy" />
+            <figcaption class="mono-heading px-4 py-3 text-xs text-muted">lockscreen-preview.png</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-lg border border-line bg-panel">
+            <img src="./screenshots/logout.png" alt="Logout" class="h-auto w-full" loading="lazy" />
+            <figcaption class="mono-heading px-4 py-3 text-xs text-muted">logout.png</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-lg border border-line bg-panel">
+            <img src="./screenshots/fullscreenpreview.jpg" alt="Fullscreen preview" class="h-auto w-full" loading="lazy" />
+            <figcaption class="mono-heading px-4 py-3 text-xs text-muted">fullscreenpreview.jpg</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p class="mono-heading">monochrome-plasma</p>
+      <p>
+        Maintained by
+        <a href="https://github.com/esrahmn" target="_blank" rel="noreferrer" class="text-white hover:underline">esrahmn</a>
+        ·
+        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="text-white hover:underline">Repository</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const buttons = document.querySelectorAll(".copy-btn");
+    buttons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        const text = button.getAttribute("data-copy");
+        const original = button.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied";
+          button.classList.add("bg-white", "text-black");
+        } catch (error) {
+          button.textContent = "Failed";
+        }
+        setTimeout(() => {
+          button.textContent = original;
+          button.classList.remove("bg-white", "text-black");
+        }, 1400);
+      });
+    });
+  </script>
+</body>
+</html>
