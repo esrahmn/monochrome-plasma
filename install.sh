@@ -1062,9 +1062,9 @@ class TuiInstaller:
             active = index == self.current
             mark = "[x]" if self.selected[index] else "[ ]"
             line1 = f"{mark} {group.title}"
-            attr = curses.A_REVERSE if active else 0
+            attr = (curses.A_REVERSE | curses.A_DIM) if active else curses.A_DIM
             if self.selected[index] and not active:
-                attr |= 0
+                attr |= curses.A_DIM
             if active:
                 attr |= 0
             self.add(row, 0, line1[: left_w - 1].ljust(left_w - 1), attr)
@@ -1086,7 +1086,7 @@ class TuiInstaller:
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
         if group:
-            lines = [(group.title, 0), ("", 0)]
+            lines = [(group.title, curses.A_DIM), ("", 0)]
             for text in _wrap_text(group.note, width):
                 lines.append((text, 0))
             lines.append(("", 0))
