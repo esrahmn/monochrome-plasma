@@ -522,7 +522,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="wallpaper_classic",
             title="Wallpaper: Classic",
             subtitle="Use the original wallpaper instead of the new default",
-            note="Only changes which bundled wallpaper the Desktop Layout points to. Requires Desktop Layout to be selected.",
+            note="Toggle only: no files are copied. Changes which bundled wallpaper the Desktop Layout points to. Requires Desktop Layout to be selected.",
             scope_label="~/.local/share/monochrome-plasma/",
             default_selected=False,
             targets=[],
