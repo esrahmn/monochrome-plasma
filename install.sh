@@ -947,6 +947,8 @@ class TuiInstaller:
         self.status = ""
         self.mode = "select"
         self.show_help = False
+        self._oy = 0
+        self._ox = 0
         self.confirm = False
         self.log: List[str] = []
         self.progress = 0.0
@@ -966,7 +968,7 @@ class TuiInstaller:
         self.stdscr.keypad(True)
 
     def add(self, y: int, x: int, text: str, attr: int = 0) -> None:
-        _safe_addstr(self.stdscr, y, x, text, attr)
+        _safe_addstr(self.stdscr, y + self._oy, x + self._ox, text, attr)
 
     def selected_groups(self) -> List[ComponentGroup]:
         return [group for index, group in enumerate(self.groups) if self.selected[index]]
@@ -974,6 +976,15 @@ class TuiInstaller:
     @property
     def selected_count(self) -> int:
         return sum(1 for value in self.selected if value)
+
+    def _draw_border(self, h: int, w: int) -> None:
+        if h < 3 or w < 4:
+            return
+        self.add(0, 0, "┌" + "─" * (w - 3) + "┐", curses.A_DIM)
+        for y in range(1, h - 1):
+            self.add(y, 0, "│", curses.A_DIM)
+            self.add(y, w - 2, "│", curses.A_DIM)
+        self.add(h - 1, 0, "└" + "─" * (w - 3) + "┘", curses.A_DIM)
 
     def draw_header(self, h: int, w: int) -> None:
         mode = "DRY-RUN" if self.dry_run else "LIVE"
@@ -1101,6 +1112,21 @@ class TuiInstaller:
                 self.add(y, x, text[: width - 1], attr)
                 y += 1
 
+            pentagram = [
+                "    *    ",
+                "   / \\   ",
+                "  /   \\  ",
+                " *-----* ",
+                "  \\   /  ",
+                "   \\ /   ",
+                "    *    ",
+            ]
+            if y + len(pentagram) + 1 <= bottom and width >= len(pentagram[0]):
+                px = x + max(0, (width - len(pentagram[0])) // 2)
+                for line in pentagram:
+                    self.add(y, px, line, curses.A_DIM)
+                    y += 1
+
         summary = (
             f"{self.selected_count} of {len(self.groups)} components selected"
             f"  |  backup: {short_path(self.backup_dir)}"
@@ -1182,16 +1208,22 @@ class TuiInstaller:
         h, w = self.stdscr.getmaxyx()
         if self.mode == "exec":
             self.draw_exec(h, w)
-        elif self.show_help:
-            self.draw_header(h, w)
-            self.draw_help(h, w)
-            self.draw_footer(h, w)
+            self.stdscr.refresh()
+            return
+        # outer border (raw coordinates)
+        self._draw_border(h, w)
+        self._oy, self._ox = 1, 1
+        if self.show_help:
+            self.draw_header(h - 2, w - 2)
+            self.draw_help(h - 2, w - 2)
+            self.draw_footer(h - 2, w - 2)
         else:
-            self.draw_header(h, w)
-            self.draw_select(h, w)
-            self.draw_footer(h, w)
+            self.draw_header(h - 2, w - 2)
+            self.draw_select(h - 2, w - 2)
+            self.draw_footer(h - 2, w - 2)
             if self.confirm:
-                self.draw_confirm(h, w)
+                self.draw_confirm(h - 2, w - 2)
+        self._oy, self._ox = 0, 0
         self.stdscr.refresh()
 
     def authenticate_sudo(self) -> bool:
