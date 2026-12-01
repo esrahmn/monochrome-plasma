@@ -519,6 +519,15 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             targets=layout_targets,
         ),
         ComponentGroup(
+            key="wallpaper_classic",
+            title="Wallpaper: Classic",
+            subtitle="Use the original wallpaper instead of the new default",
+            note="Only changes which bundled wallpaper the Desktop Layout points to. Requires Desktop Layout to be selected.",
+            scope_label="~/.local/share/monochrome-plasma/",
+            default_selected=False,
+            targets=[],
+        ),
+        ComponentGroup(
             key="lockscreen",
             title="Monochrome Plasma Lockscreen",
             subtitle="Custom QML lockscreen override + logout prompt",
@@ -798,6 +807,11 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     selected_groups = [
         g for g in groups if g.default_selected or include_flags.get(g.key, False)
     ]
+
+    if any(g.key == "wallpaper_classic" for g in selected_groups) or "--wallpaper-classic" in args:
+        WALLPAPER_NAME = "wallpaper.png"
+    else:
+        WALLPAPER_NAME = "wallpaper.jpg"
 
     backup_dir = Path.home() / f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     mode_tag = "DRY-RUN" if dry_run else "LIVE"
@@ -1168,10 +1182,15 @@ class TuiInstaller:
         self.draw()
 
     def apply(self) -> None:
+        global WALLPAPER_NAME
         groups = self.selected_groups()
         if not groups:
             self.status = "Select at least one component first."
             return
+        if any(group.key == "wallpaper_classic" for group in groups):
+            WALLPAPER_NAME = "wallpaper.png"
+        else:
+            WALLPAPER_NAME = "wallpaper.jpg"
 
         self.mode = "exec"
         self.finished = False
