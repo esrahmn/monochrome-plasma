@@ -6,6 +6,8 @@ RightButton;NoModifier=org.kde.contextmenu
 RightButton;NoModifier=org.kde.contextmenu
 
 [Containments][75]
+ItemGeometries-1536x864=
+ItemGeometriesHorizontal=
 activityId=__MONOCHROME_ACTIVITY__
 formfactor=0
 immutability=1
@@ -37,8 +39,8 @@ immutability=1
 plugin=org.kde.milou
 
 [Containments][76][Applets][108][Configuration]
-popupHeight=375
-popupWidth=525
+popupHeight=36
+popupWidth=630
 
 [Containments][76][Applets][77]
 immutability=1
@@ -167,7 +169,7 @@ DialogWidth=810
 
 [Containments][76][Applets][83][General]
 extraItems=org.kde.kdeconnect,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery
-hiddenItems=org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,Cachy-Update,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery
+hiddenItems=org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,Cachy-Update,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery,1
 knownItems=org.kde.kdeconnect,org.kde.plasma.bluetooth,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.notifications,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume
 scaleIconsToFit=true
 
@@ -177,7 +179,7 @@ plugin=org.kde.plasma.digitalclock
 
 [Containments][76][Applets][98][Configuration]
 popupHeight=451
-popupWidth=599
+popupWidth=524
 
 [Containments][76][Applets][98][Configuration][Appearance]
 autoFontAndSize=false
