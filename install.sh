@@ -180,7 +180,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             subtitle="Replaces panels, docks & launcher favorites",
             note="CAUTION: Replaces plasma-org.kde.plasma.desktop-appletsrc (panels & pinned apps).",
             scope_label="~/.config/ (Plasma applets & panel layout)",
-            default_selected=False,
+            default_selected=True,
             targets=layout_targets,
         ),
         ComponentGroup(

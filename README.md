@@ -85,6 +85,14 @@ The optional SDDM component installs the full `system/sddm/themes/MacSDDM` tree 
 `system/grub/themes/outer-wilds-grub-theme` contains the theme files used by the reference `system/grub/grub` configuration. The installer deliberately does **not** copy these files, edit `/etc/default/grub`, or run `grub-mkconfig`, because a bad bootloader change can make a system unbootable. If you want to use the theme, install it manually after backing up `/etc/default/grub` and `/boot/grub/grub.cfg`.
 
 ## Syncing Updates
+## Krohnkite Tiling Script
+
+The Krohnkite KWin tiling script is bundled in the repository at `local/share/kwin/scripts/krohnkite/`. This optional component is not automatically applied by the installer, but is available for manual installation:
+
+- Repository path: `local/share/kwin/scripts/krohnkite/`
+- Manual install: `cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/`
+- Not included in dry-run or live install to avoid modifying KWin scripts
+\n
 
 The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It also normalizes the Fastfetch home path and syncs the icon theme to the same directory the installer reads.
 
