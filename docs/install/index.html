@@ -338,8 +338,10 @@ cd monochrome-plasma
 
     <script>
       window.addEventListener("DOMContentLoaded", function () {
-        var target = document.getElementById("install");
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(function () {
+          var target = document.getElementById("install");
+          if (target) window.scrollTo(0, target.offsetTop - 80);
+        }, 150);
       });
     </script>
 </body>
