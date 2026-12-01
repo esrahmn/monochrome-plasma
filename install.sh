@@ -1082,6 +1082,27 @@ class TuiInstaller:
                 )
                 row += 1
 
+        # faint pentagram watermark (ASCII from launcher-icon.png via chafa)
+        pentagram = [
+            '      agw_',
+            '    a@Eyga@@@F`',
+            ' ?=@F$~`4gP@',
+            '    @PayFML@',
+            '    $g@~5a@L',
+            '   aP~~~~ ~@y',
+            '  z~        `~',
+        ]
+
+        pentagram = [ln.rstrip() for ln in pentagram]
+        pw = max(len(ln) for ln in pentagram)
+        ph = len(pentagram)
+        if row + ph <= bottom and left_w >= pw + 2:
+            px = max(0, (left_w - pw) // 2)
+            py = row + 1
+            for ln in pentagram:
+                self.add(py, px, ln, curses.A_DIM)
+                py += 1
+
         x = left_w + 2
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
@@ -1111,21 +1132,6 @@ class TuiInstaller:
                     break
                 self.add(y, x, text[: width - 1], attr)
                 y += 1
-
-            pentagram = [
-                "    *    ",
-                "   / \\   ",
-                "  /   \\  ",
-                " *-----* ",
-                "  \\   /  ",
-                "   \\ /   ",
-                "    *    ",
-            ]
-            if y + len(pentagram) + 1 <= bottom and width >= len(pentagram[0]):
-                px = x + max(0, (width - len(pentagram[0])) // 2)
-                for line in pentagram:
-                    self.add(y, px, line, curses.A_DIM)
-                    y += 1
 
         summary = (
             f"{self.selected_count} of {len(self.groups)} components selected"
