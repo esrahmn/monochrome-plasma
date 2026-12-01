@@ -93,7 +93,7 @@ The optional **GRUB Boot Theme** component (off by default) copies `system/grub/
 
 ## Syncing Updates
 
-The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It also normalizes the Fastfetch home path and syncs the icon theme to the same directory the installer reads.
+The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It syncs KWin window rules (`kwinrulesrc`), normalizes the Fastfetch home path, and copies the bundled wallpaper + launcher icon so the repo stays in sync.
 
 ```fish
 sync-dots
