@@ -39,6 +39,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc konsolerc starship.toml
         __copy_file "$HOME/.config/$f" "$REPO/config/$f"
     end
+    __copy_file "$HOME/.config/kwinrulesrc" "$REPO/config/kwinrulesrc"
     __copy_dir "$HOME/.config/klassy" "$REPO/config/klassy"
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"
     __copy_file "$HOME/.config/gtk-3.0/gtk.css" "$REPO/config/gtk-3.0/gtk.css"

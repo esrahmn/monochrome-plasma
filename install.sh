@@ -338,6 +338,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "darklyrc",
         "kglobalshortcutsrc",
         "kcminputrc",
+        "kwinrulesrc",
         "klassy",
         "gtk-3.0",
         "gtk-4.0",
