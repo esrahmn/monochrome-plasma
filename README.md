@@ -87,12 +87,16 @@ The optional SDDM component installs the full `system/sddm/themes/MacSDDM` tree 
 ## Syncing Updates
 ## Krohnkite Tiling Script
 
-The Krohnkite KWin tiling script is bundled in the repository at `local/share/kwin/scripts/krohnkite/`. This optional component is not automatically applied by the installer, but is available for manual installation:
+The Krohnkite KWin tiling script is bundled in the repository at `local/share/kwin/scripts/krohnkite/`. This optional component is now included in the installer target count:
 
 - Repository path: `local/share/kwin/scripts/krohnkite/`
-- Manual install: `cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/`
-- Not included in dry-run or live install to avoid modifying KWin scripts
-\n
+- **Automatically included** in `./install.sh --dry-run` (appears as `[BACKUP+APPLY] ~/.local/share/kwin/scripts/krohnkite`)
+- **Manual installation required** to actual KWin scripts:
+  `cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/`
+- **Synchronized** via `fish sync-dots` to `$REPO/local/share/kwin/scripts/krohnkite`
+- **Not modified** by the installer to avoid breaking KWin script functionality
+
+The krohnkite target adds 1 additional target to the installer (22 total vs 21 without krohnkite).
 
 The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It also normalizes the Fastfetch home path and syncs the icon theme to the same directory the installer reads.
 
