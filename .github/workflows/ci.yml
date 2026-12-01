@@ -27,6 +27,47 @@ jobs:
       - name: Fish syntax
         run: fish -n config/fish/functions/sync-dots.fish
 
+      - name: Asset integrity
+        run: |
+          awk '/^exec 3<< .PYEOF./{flag=1; next} /^PYEOF$/{flag=0} flag' install.sh > /tmp/installer.py
+          python3 - <<'PY'
+          import importlib.util
+          import re
+          import sys
+          from pathlib import Path
+
+          repo = Path.cwd()
+          problems = []
+
+          # Local @imports in the tracked GTK stylesheets must resolve, and GTK
+          # requires them to precede any rule (a mid-file import is ignored).
+          for css in sorted(repo.glob("config/gtk-*/*.css")):
+              text = css.read_text(encoding="utf-8", errors="ignore")
+              where = css.relative_to(repo)
+              for match in re.finditer(r"@import\s+['\"]([^'\"]+)['\"]", text):
+                  name = match.group(1)
+                  if name.startswith(("http://", "https://")):
+                      continue
+                  if not (css.parent / name).exists():
+                      problems.append(f"{where}: missing @import {name}")
+              if "@import" in text and not text.lstrip().startswith("@import"):
+                  problems.append(f"{where}: @import must be the first statement")
+
+          # Every target the installer renders must have a source in the checkout.
+          spec = importlib.util.spec_from_file_location("installer", "/tmp/installer.py")
+          installer = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(installer)
+          for group in installer.build_groups(repo):
+              for item in group.targets:
+                  if not (repo / item.src_rel).exists():
+                      problems.append(f"{group.key}: missing source {item.src_rel}")
+
+          if problems:
+              print("\n".join(problems), file=sys.stderr)
+              sys.exit(1)
+          print("Asset references OK")
+          PY
+
       - name: Dry run (default)
         run: ./install.sh --dry-run
 

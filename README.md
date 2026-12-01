@@ -72,7 +72,7 @@ The Monochrome Plasma lock screen is a **Plasma shell override**, not a `Plasma/
 
 The logout screen uses Plasma's shell `contents/logout`. `install.sh` copies the custom logout QML (`Logout.qml` and `LogoutControls.qml`) tracked in the repo into `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/logout`, matching the lockscreen clock, OpenRunde typography, user avatar, and floating translucent glass action orbs.
 
-The lockscreen preferences file (`config/kscreenlockerrc`) is kept for reference and is not automatically applied. This avoids replacing each user's lock-screen wallpaper and timing preferences with settings tied to one particular machine.
+`install.sh` merges only the `[Greeter] Theme` entry from `config/kscreenlockerrc` into the existing `~/.config/kscreenlockerrc`, so each user's lock-screen wallpaper and timing preferences stay untouched.
 
 ### SDDM login theme
 
@@ -93,7 +93,7 @@ The optional **GRUB Boot Theme** component (off by default) copies `system/grub/
 
 ## Syncing Updates
 
-The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It syncs KWin window rules (`kwinrulesrc`), normalizes the Fastfetch home path, and copies the bundled wallpaper + launcher icon so the repo stays in sync.
+The Fish function `sync-dots` copies portable settings into the repo checkout: `~/monochrome-plasma` by default, or the path given with `sync-dots --repo <path>` / `MONOCHROME_REPO`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It syncs KWin window rules (`kwinrulesrc`), normalizes the Fastfetch home path, copies the bundled wallpaper + launcher icon so the repo stays in sync, and merges color schemes and Plasma themes instead of replacing them so repo-only assets are never deleted. It exits non-zero and prints an error if any file could not be copied.
 
 ```fish
 sync-dots

@@ -398,6 +398,16 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         for item in plasma_items
         if (repo_dir / "config" / item).exists()
     ]
+    if (repo_dir / "config/kscreenlockerrc").exists():
+        # Only the greeter theme is merged; the rest of this file holds the
+        # user's lock-screen wallpaper and timing preferences.
+        plasma_targets.append(
+            TargetItem(
+                "config/kscreenlockerrc",
+                home / ".config" / "kscreenlockerrc",
+                special="lockscreen_theme",
+            )
+        )
 
     krohnkite_targets = []
     if (repo_dir / "local/share/kwin/scripts/krohnkite").exists():
@@ -538,7 +548,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="lockscreen",
             title="Monochrome Plasma Lockscreen",
             subtitle="Custom QML lockscreen + logout prompt",
-            note="Links shared Plasma shell files from /usr/share and copies the tracked lockscreen and logout QML.",
+            note="Links shared Plasma shell files from /usr/share, copies the tracked lockscreen and logout QML, and enables the custom greeter theme.",
             scope_label="~/.local/share/plasma/shells/org.kde.plasma.desktop",
             default_selected=True,
             targets=lockscreen_targets,
@@ -791,6 +801,56 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
         )
 
 
+def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
+    """Apply only the greeter theme, keeping the user's lock-screen settings.
+
+    kscreenlockerrc also stores the lock-screen wallpaper and timing options,
+    so replacing the whole file would reset them. This edits just
+    [Greeter] Theme and leaves every other group untouched.
+    """
+    theme = "org.kde.plasma.desktop"
+    for line in src.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("Theme="):
+            theme = stripped.split("=", 1)[1].strip()
+            break
+
+    lines: List[str] = []
+    if target_exists(dst):
+        try:
+            lines = dst.read_text(encoding="utf-8").splitlines()
+        except (UnicodeDecodeError, OSError):
+            lines = []
+
+    output: List[str] = []
+    in_greeter = False
+    replaced = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            in_greeter = stripped == "[Greeter]"
+        if in_greeter and stripped.startswith("Theme="):
+            output.append(f"Theme={theme}")
+            replaced = True
+            continue
+        output.append(line)
+
+    if not replaced:
+        header = next(
+            (index for index, line in enumerate(output) if line.strip() == "[Greeter]"),
+            None,
+        )
+        if header is None:
+            if output and output[-1].strip():
+                output.append("")
+            output.extend(["[Greeter]", f"Theme={theme}"])
+        else:
+            output.insert(header + 1, f"Theme={theme}")
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text("\n".join(output).rstrip("\n") + "\n", encoding="utf-8")
+
+
 def run_cli_mode(repo_dir: Path, args: set) -> int:
     global WALLPAPER_NAME
     dry_run = "--dry-run" in args
@@ -880,7 +940,11 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                     if backup_path(dst, backup_dir):
                         total_backed += 1
                         grp_backed += 1
-                    if item.special == "plasma_shell":
+                    if item.special == "lockscreen_theme":
+                        merge_kscreenlocker_theme(src, dst)
+                        if verbose:
+                            print(f"  \033[1;37m[MERGED      ]\033[0m {short_path(dst)} (greeter theme only)")
+                    elif item.special == "plasma_shell":
                         install_plasma_shell(src, dst)
                         if verbose:
                             print(f"  \033[1;37m[SHELL LINKED]\033[0m {short_path(dst)} (+ lockscreen & logout)")
@@ -1388,6 +1452,8 @@ class TuiInstaller:
                             install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
                         elif item.is_sudo:
                             copy_sudo(src, dst, "sudo")
+                        elif item.special == "lockscreen_theme":
+                            merge_kscreenlocker_theme(src, dst)
                         elif item.special == "plasma_shell":
                             install_plasma_shell(src, dst)
                         else:
