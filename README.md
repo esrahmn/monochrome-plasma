@@ -20,7 +20,7 @@ Install the desktop packages before applying their configurations:
 
 ```bash
 # Official repositories
-sudo pacman -S --needed plasma-desktop konsole fish starship fastfetch cava qt6-shadertools
+sudo pacman -S --needed python plasma-desktop konsole fish starship fastfetch cava qt6-shadertools
 
 # AUR packages (window style & cursor)
 paru -S --needed klassy darkly-bin bibata-cursor-theme-bin
@@ -28,7 +28,7 @@ paru -S --needed klassy darkly-bin bibata-cursor-theme-bin
 
 The **Monochrome Plasma** GTK theme is bundled in `local/share/themes/MonoPlasma` and installed by `./install.sh`; no separate GTK theme build is required.
 
-The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. `pyside6` powers the native Qt6/QML GUI installer and is installed automatically when missing on a pacman-based system (unless running in `--cli` or `--dry-run` mode).
+The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. The installer uses Python's built-in `curses` module, so it needs no PySide6 or Qt GUI dependency.
 
 ## Installation
 
@@ -38,7 +38,7 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-In a Wayland/X11 session, `./install.sh` opens the native Qt6/QML GUI installer where you can toggle components (`Space` / click), switch **Dry run** (`D`) or **Verbose** (`V`), and click **Apply setup**. Use `./install.sh --cli` to run directly in the terminal (pass `--include-layout` or `--include-sddm` to opt into those optional components).
+In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. Pass `--include-layout` or `--include-sddm` to pre-select those optional components in the TUI (or include them in CLI mode).
 
 The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
@@ -58,7 +58,7 @@ Dry run shows a concise target count for each selected component by default. Add
 ./install.sh --dry-run --verbose
 ```
 
-Dry run does not install `pyside6`, create backups, call `sudo`, write configuration files, or restart Plasma. You can also toggle **Dry run** directly inside the GUI installer.
+Dry run does not create backups, call `sudo`, write configuration files, or restart Plasma. You can also toggle **Dry run** directly inside the TUI installer.
 
 ## Components
 
@@ -66,7 +66,7 @@ Dry run does not install `pyside6`, create backups, call `sudo`, write configura
 - `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, and Plasma themes
 - `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
-- `install.sh` — Hybrid Qt6/QML GUI & CLI installer
+- `install.sh` — Curses TUI & CLI installer
 
 ### Lockscreen and logout
 

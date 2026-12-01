@@ -10,18 +10,27 @@ for arg in "$@"; do
             cat << 'USAGE'
 Usage: ./install.sh [OPTIONS]
 
-Hybrid installer for Monochrome Plasma dotfiles:
-  - Default (in desktop session): Opens native Monochrome Plasma Qt6/QML GUI
-    with interactive Dry-Run & Verbose toggles.
-  - With --dry-run or --cli: Runs directly in the terminal.
+Curses TUI installer for Monochrome Plasma dotfiles:
+  - Default (interactive terminal): Opens the curses TUI with Dry-Run &
+    Verbose toggles, component selection, progress, and install log.
+  - With --dry-run or --cli: Runs plain terminal mode.
 
 Options:
   --dry-run          Run simulation directly in terminal (no files modified)
-  --cli              Force terminal mode instead of QML GUI
-  --verbose          Show per-file paths and metadata
-  --include-layout   Include Desktop Layout in CLI mode
-  --include-sddm     Include SDDM login theme + config in CLI mode
+  --cli              Force plain terminal mode instead of TUI
+  --verbose          Start with per-file paths and metadata
+  --include-layout   Pre-select Desktop Layout in TUI/CLI mode
+  --include-sddm     Pre-select SDDM login theme + config in TUI/CLI mode
   -h, --help         Show this help message
+
+TUI keys:
+  Up/Down or k/j    Move between components
+  Space             Toggle the current component
+  A                 Toggle all components
+  D                 Toggle dry run
+  V                 Toggle verbose
+  Enter             Apply (or confirm)
+  Q / Esc           Quit
 USAGE
             exit 0
             ;;
@@ -31,34 +40,15 @@ USAGE
     esac
 done
 
-# Fallback to CLI if no Wayland/X11 display is present
-if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
-    USE_CLI=true
-fi
-
+# Fall back to plain CLI when there is no usable interactive terminal.
 if [ "$USE_CLI" = false ]; then
-    ensure_pyside6() {
-        if python3 -c "import PySide6.QtQml, PySide6.QtQuick, PySide6.QtGui, PySide6.QtCore" >/dev/null 2>&1; then
-            return 0
-        fi
-
-        if command -v pacman >/dev/null 2>&1; then
-            echo "Installing pyside6 for Monochrome Plasma GUI installer..."
-            if [ -r /dev/tty ]; then
-                sudo -v </dev/tty
-                sudo pacman -Sy --noconfirm --needed pyside6 </dev/tty >/dev/null 2>&1
-            else
-                sudo pacman -Sy --noconfirm --needed pyside6 >/dev/null 2>&1
-            fi
-        else
-            echo "Warning: pyside6 not available, falling back to terminal mode."
-            USE_CLI=true
-        fi
-    }
-    ensure_pyside6
+    if [ ! -t 0 ] || [ ! -t 1 ] || [ -z "${TERM:-}" ] || [ "${TERM:-}" = "dumb" ]; then
+        USE_CLI=true
+    fi
 fi
 
 exec 3<< 'PYEOF'
+import curses
 import json
 import os
 import shlex
@@ -66,8 +56,7 @@ import shutil
 import socket
 import subprocess
 import sys
-import tempfile
-import threading
+import textwrap
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -460,7 +449,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     print("\033[90m" + "─" * 64 + "\033[0m")
     if dry_run:
         print(f"Simulated \033[1;37m{total_applied}\033[0m targets ({total_backed} would be backed up to {short_path(backup_dir)}).")
-        print("\033[90mTip: Run ./install.sh without --dry-run to launch the Monochrome Plasma GUI.\033[0m\n")
+        print("\033[90mTip: Run ./install.sh in an interactive terminal to launch the TUI.\033[0m\n")
     else:
         print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         apply_gtk_gsettings()
@@ -469,1252 +458,449 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     return 0
 
 
-QML_UI = r"""
-import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Layouts
-import QtQuick.Window
-
-Window {
-    id: root
-    width: 1000
-    height: 620
-    minimumWidth: 920
-    minimumHeight: 560
-    visible: true
-    color: "transparent"
-    flags: Qt.Window | Qt.FramelessWindowHint
-    title: "Monochrome Plasma"
-
-    // Palette. Inline components below cannot see this object, so they repeat the few literals they need.
-    QtObject {
-        id: theme
-        readonly property color bg: "#FA101012"
-        readonly property color hairline: "#18FFFFFF"
-        readonly property color hover: "#0CFFFFFF"
-        readonly property color selected: "#17FFFFFF"
-        readonly property color text: "#F4F4F5"
-        readonly property color textDim: "#A0A0A6"
-        readonly property color textFaint: "#76767C"
-        readonly property string mono: "JetBrains Mono"
-    }
-
-    property bool confirmOpen: false
-    readonly property bool browsing: !backend.inExecView && !confirmOpen
-
-    function requestApply() {
-        if (backend.selectedCount < 1) return
-        if (backend.dryRun) backend.startInstall()
-        else confirmOpen = true
-    }
-
-    Shortcut { sequence: "Up";    enabled: root.browsing; onActivated: backend.moveSelection(-1) }
-    Shortcut { sequence: "Down";  enabled: root.browsing; onActivated: backend.moveSelection(1) }
-    Shortcut { sequence: "Space"; enabled: root.browsing; onActivated: backend.toggleCurrent() }
-    Shortcut { sequence: "D";     enabled: root.browsing && !backend.isRunning; onActivated: backend.toggleDryRun() }
-    Shortcut { sequence: "V";     enabled: root.browsing && !backend.isRunning; onActivated: backend.toggleVerbose() }
-    Shortcut {
-        sequence: "Escape"
-        enabled: !backend.isRunning
-        onActivated: { if (root.confirmOpen) root.confirmOpen = false; else Qt.quit() }
-    }
-    Shortcut {
-        sequences: ["Return", "Enter"]
-        enabled: root.confirmOpen
-        onActivated: { root.confirmOpen = false; backend.startInstall() }
-    }
-
-    // ---- building blocks -------------------------------------------------
-
-    component Txt: Text {
-        color: "#F4F4F5"
-        font.family: "Inter"
-        font.pixelSize: 13
-        renderType: Text.NativeRendering
-    }
-
-    component Light: Rectangle {
-        id: light
-        property string glyph: ""
-        signal clicked()
-        width: 12
-        height: 12
-        radius: 6
-        color: lightMa.containsMouse ? "#E8E8EC" : "#56565C"
-        Behavior on color { ColorAnimation { duration: 100 } }
-        Text {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1
-            text: light.glyph
-            visible: lightMa.containsMouse
-            color: "#101012"
-            font.pixelSize: 10
-            font.weight: Font.Bold
-        }
-        MouseArea {
-            id: lightMa
-            anchors.fill: parent
-            anchors.margins: -3
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: light.clicked()
-        }
-    }
-
-    component Check: Item {
-        id: ck
-        property bool on: false
-        implicitWidth: 20
-        implicitHeight: 20
-        Rectangle {
-            anchors.fill: parent
-            radius: 10
-            color: ck.on ? "#F4F4F5" : "transparent"
-            border.width: ck.on ? 0 : 1
-            border.color: "#55555B"
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Canvas {
-                anchors.fill: parent
-                visible: ck.on
-                onPaint: {
-                    var c = getContext("2d")
-                    c.reset()
-                    c.strokeStyle = "#101012"
-                    c.lineWidth = 2
-                    c.lineCap = "round"
-                    c.lineJoin = "round"
-                    c.beginPath()
-                    c.moveTo(6, 10.5)
-                    c.lineTo(9, 13.5)
-                    c.lineTo(14.5, 7)
-                    c.stroke()
-                }
-            }
-        }
-    }
-
-    component Toggle: Item {
-        id: sw
-        property bool checked: false
-        property string label: ""
-        signal toggled()
-        implicitWidth: swRow.implicitWidth
-        implicitHeight: 24
-        opacity: enabled ? 1.0 : 0.4
-        RowLayout {
-            id: swRow
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 9
-            Rectangle {
-                Layout.preferredWidth: 30
-                Layout.preferredHeight: 18
-                radius: 9
-                color: sw.checked ? "#F4F4F5" : "#2C2C31"
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Rectangle {
-                    width: 12
-                    height: 12
-                    radius: 6
-                    y: 3
-                    x: sw.checked ? parent.width - width - 3 : 3
-                    color: sw.checked ? "#101012" : "#A0A0A6"
-                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                }
-            }
-            Txt {
-                text: sw.label
-                color: sw.checked ? "#F4F4F5" : "#A0A0A6"
-                font.pixelSize: 12
-                font.weight: Font.Medium
-            }
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: sw.toggled()
-        }
-    }
-
-    component Btn: Rectangle {
-        id: btn
-        property string label: ""
-        property bool primary: false
-        signal clicked()
-        implicitWidth: btnLbl.implicitWidth + 30
-        implicitHeight: 32
-        radius: 8
-        opacity: enabled ? 1.0 : 0.35
-        scale: btnMa.pressed ? 0.97 : 1.0
-        color: primary ? (btnMa.containsMouse ? "#FFFFFF" : "#EDEDEF")
-                       : (btnMa.containsMouse ? "#22FFFFFF" : "#13FFFFFF")
-        Behavior on color { ColorAnimation { duration: 100 } }
-        Behavior on scale { NumberAnimation { duration: 90 } }
-        Txt {
-            id: btnLbl
-            anchors.centerIn: parent
-            text: btn.label
-            color: btn.primary ? "#101012" : "#E4E4E7"
-            font.pixelSize: 12
-            font.weight: btn.primary ? Font.DemiBold : Font.Medium
-        }
-        MouseArea {
-            id: btnMa
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: btn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: if (btn.enabled) btn.clicked()
-        }
-    }
-
-    component Thin: ScrollBar {
-        policy: ScrollBar.AsNeeded
-        visible: size < 1.0
-        contentItem: Rectangle { implicitWidth: 4; radius: 2; color: "#44FFFFFF" }
-        background: Item {}
-    }
-
-    component Edge: MouseArea {
-        property int edges: 0
-        z: 20
-    }
-
-    // ---- window ----------------------------------------------------------
-
-    Rectangle {
-        id: shell
-        anchors.fill: parent
-        radius: 14
-        color: theme.bg
-        border.width: 1
-        border.color: "#2EFFFFFF"
-        clip: true
-
-        Component.onCompleted: intro.start()
-        ParallelAnimation {
-            id: intro
-            NumberAnimation { target: shell; property: "opacity"; from: 0; to: 1; duration: 220 }
-            NumberAnimation { target: shell; property: "scale"; from: 0.985; to: 1; duration: 280; easing.type: Easing.OutCubic }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: 150
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#0BFFFFFF" }
-                GradientStop { position: 1.0; color: "#00FFFFFF" }
-            }
-        }
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 0
-
-            // Title bar
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 46
-
-                MouseArea { anchors.fill: parent; onPressed: root.startSystemMove() }
-
-                Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    Light { glyph: "×"; onClicked: Qt.quit() }
-                    Light { glyph: "–"; onClicked: root.showMinimized() }
-                }
-
-                Txt {
-                    anchors.centerIn: parent
-                    text: "Monochrome Plasma"
-                    color: theme.textDim
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-
-                Txt {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 20
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: backend.hostInfo
-                    color: theme.textFaint
-                    font.pixelSize: 11
-                }
-            }
-
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.hairline }
-
-            // Selection view
-            RowLayout {
-                id: selView
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 0
-                visible: !backend.inExecView
-                onVisibleChanged: if (visible) selFade.restart()
-                NumberAnimation { id: selFade; target: selView; property: "opacity"; from: 0; to: 1; duration: 180 }
-
-                ColumnLayout {
-                    Layout.preferredWidth: 386
-                    Layout.fillHeight: true
-                    spacing: 0
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 22
-                        Layout.rightMargin: 20
-                        Layout.topMargin: 16
-                        Layout.bottomMargin: 10
-
-                        Txt { text: "Components"; color: theme.textDim; font.pixelSize: 12; font.weight: Font.Medium }
-                        Item { Layout.fillWidth: true }
-                        Txt {
-                            text: backend.allSelected ? "Deselect all" : "Select all"
-                            color: allMa.containsMouse ? theme.text : theme.textDim
-                            font.pixelSize: 12
-                            MouseArea {
-                                id: allMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.toggleAll()
-                            }
-                        }
-                    }
-
-                    ListView {
-                        id: compList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
-                        spacing: 2
-                        clip: true
-                        model: backend.groupsModel
-
-                        delegate: Rectangle {
-                            width: compList.width
-                            height: 58
-                            radius: 10
-                            property bool isActive: index === backend.currentIndex
-                            color: isActive ? theme.selected : (rowMa.containsMouse ? theme.hover : "transparent")
-                            Behavior on color { ColorAnimation { duration: 110 } }
-
-                            MouseArea {
-                                id: rowMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.setCurrentIndex(index)
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 14
-                                spacing: 12
-
-                                Check {
-                                    on: modelData.selected
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        anchors.margins: -7
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            backend.setCurrentIndex(index)
-                                            backend.toggleGroup(index)
-                                        }
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-                                    Txt {
-                                        Layout.fillWidth: true
-                                        text: modelData.title
-                                        color: modelData.selected ? theme.text : theme.textDim
-                                        font.pixelSize: 13
-                                        font.weight: Font.Medium
-                                        elide: Text.ElideRight
-                                    }
-                                    Txt {
-                                        Layout.fillWidth: true
-                                        text: modelData.subtitle
-                                        color: theme.textFaint
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                Txt {
-                                    text: modelData.count
-                                    color: theme.textFaint
-                                    font.family: theme.mono
-                                    font.pixelSize: 11
-                                }
-                            }
-                        }
-                    }
-
-                    Txt {
-                        Layout.leftMargin: 22
-                        Layout.topMargin: 8
-                        Layout.bottomMargin: 14
-                        text: "↑ ↓ move    space select    D dry run    V verbose"
-                        color: theme.textFaint
-                        font.pixelSize: 11
-                    }
-                }
-
-                Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: theme.hairline }
-
-                // Detail
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.leftMargin: 32
-                    Layout.rightMargin: 32
-                    Layout.topMargin: 22
-                    Layout.bottomMargin: 16
-                    spacing: 0
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-                        Txt {
-                            Layout.fillWidth: true
-                            text: backend.currentTitle
-                            font.pixelSize: 22
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Row {
-                            spacing: 7
-                            Rectangle {
-                                width: 7
-                                height: 7
-                                radius: 3.5
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: backend.currentSelected ? theme.text : "transparent"
-                                border.width: backend.currentSelected ? 0 : 1
-                                border.color: theme.textFaint
-                            }
-                            Txt {
-                                text: backend.currentSelected ? "Included" : "Skipped"
-                                color: backend.currentSelected ? theme.text : theme.textFaint
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                            }
-                        }
-                    }
-
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 8
-                        text: backend.currentNote
-                        color: theme.textDim
-                        wrapMode: Text.WordWrap
-                        lineHeight: 1.35
-                    }
-
-                    Txt {
-                        Layout.topMargin: 16
-                        text: "Installs to"
-                        color: theme.textFaint
-                        font.pixelSize: 11
-                    }
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 3
-                        text: backend.currentScope
-                        color: theme.textDim
-                        font.family: theme.mono
-                        font.pixelSize: 11
-                        wrapMode: Text.WordWrap
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 18
-                        Layout.preferredHeight: 1
-                        color: theme.hairline
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 14
-                        Layout.bottomMargin: 6
-                        Txt { text: "Files"; color: theme.textDim; font.pixelSize: 12; font.weight: Font.Medium }
-                        Item { Layout.fillWidth: true }
-                        Txt { text: backend.currentBreakdown; color: theme.textFaint; font.pixelSize: 11 }
-                    }
-
-                    ListView {
-                        id: fileList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        rightMargin: 12
-                        clip: true
-                        model: backend.currentTargets
-                        ScrollBar.vertical: Thin {}
-
-                        delegate: Item {
-                            width: fileList.width
-                            height: 32
-
-                            HoverHandler { id: fileHover }
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 1
-                                color: "#0DFFFFFF"
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.rightMargin: 8
-                                spacing: 10
-
-                                Rectangle {
-                                    Layout.preferredWidth: 7
-                                    Layout.preferredHeight: 7
-                                    radius: 3.5
-                                    color: modelData.badge === "NEW" ? "transparent"
-                                           : (modelData.badge === "SUDO" ? "#7A7A80" : "#F4F4F5")
-                                    border.width: modelData.badge === "NEW" ? 1 : 0
-                                    border.color: "#A0A0A6"
-                                }
-
-                                Txt {
-                                    Layout.fillWidth: true
-                                    text: modelData.path
-                                    font.family: theme.mono
-                                    font.pixelSize: 11
-                                    elide: Text.ElideMiddle
-                                }
-
-                                Txt {
-                                    Layout.preferredWidth: 84
-                                    horizontalAlignment: Text.AlignRight
-                                    opacity: (backend.verbose || fileHover.hovered) ? 1.0 : 0.0
-                                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                                    text: modelData.meta
-                                    color: theme.textFaint
-                                    font.family: theme.mono
-                                    font.pixelSize: 11
-                                }
-
-                                Txt {
-                                    Layout.preferredWidth: 46
-                                    horizontalAlignment: Text.AlignRight
-                                    text: modelData.badge.toLowerCase()
-                                    color: theme.textFaint
-                                    font.pixelSize: 11
-                                }
-                            }
-                        }
-                    }
-
-                    Txt {
-                        Layout.topMargin: 10
-                        text: backend.selectionSummary
-                        color: theme.textDim
-                        font.pixelSize: 11
-                    }
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 3
-                        text: "Backup  " + backend.backupSummary
-                        color: theme.textFaint
-                        font.family: theme.mono
-                        font.pixelSize: 11
-                        elide: Text.ElideMiddle
-                    }
-                }
-            }
-
-            // Execution view
-            ColumnLayout {
-                id: execView
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.margins: 26
-                Layout.topMargin: 22
-                spacing: 16
-                visible: backend.inExecView
-                onVisibleChanged: if (visible) execFade.restart()
-                NumberAnimation { id: execFade; target: execView; property: "opacity"; from: 0; to: 1; duration: 180 }
-
-                readonly property bool finished: !backend.isRunning
-                readonly property string doneLine: {
-                    var l = backend.logLines
-                    for (var i = l.length - 1; i >= 0; i--)
-                        if (l[i].indexOf("COMPLETE") !== -1) return l[i]
-                    return ""
-                }
-                readonly property var doneCount: /(\d+) targets/.exec(doneLine)
-                readonly property string heroText: doneCount
-                    ? doneCount[1] + " targets " + (backend.lastWasLive ? "applied" : "simulated")
-                    : backend.execStatusTitle
-
-                RowLayout {
-                    visible: !execView.finished
-                    Layout.fillWidth: true
-                    Txt {
-                        Layout.fillWidth: true
-                        text: backend.execStatusTitle
-                        font.pixelSize: 18
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                    Txt {
-                        text: Math.round(backend.progress * 100) + "%"
-                        color: theme.textDim
-                        font.family: theme.mono
-                        font.pixelSize: 12
-                    }
-                }
-
-                Rectangle {
-                    visible: !execView.finished
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 3
-                    radius: 1.5
-                    color: "#20FFFFFF"
-                    Rectangle {
-                        height: parent.height
-                        width: parent.width * backend.progress
-                        radius: 1.5
-                        color: theme.text
-                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                    }
-                }
-
-                RowLayout {
-                    visible: execView.finished
-                    Layout.fillWidth: true
-                    spacing: 16
-
-                    Rectangle {
-                        Layout.preferredWidth: 44
-                        Layout.preferredHeight: 44
-                        radius: 22
-                        color: "#F4F4F5"
-                        Canvas {
-                            anchors.fill: parent
-                            onPaint: {
-                                var c = getContext("2d")
-                                c.reset()
-                                c.strokeStyle = "#101012"
-                                c.lineWidth = 3
-                                c.lineCap = "round"
-                                c.lineJoin = "round"
-                                c.beginPath()
-                                c.moveTo(13, 22.5)
-                                c.lineTo(19.5, 29)
-                                c.lineTo(31, 15.5)
-                                c.stroke()
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
-                        spacing: 3
-                        Txt { text: execView.heroText; font.pixelSize: 22; font.weight: Font.DemiBold }
-                        Txt {
-                            text: backend.lastWasLive
-                                  ? "Reload KWin & Plasma to see the changes."
-                                  : "Dry run only. Nothing on your system was changed."
-                            color: theme.textDim
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 10
-                    color: "#40000000"
-                    border.width: 1
-                    border.color: "#12FFFFFF"
-
-                    ListView {
-                        id: logList
-                        anchors.fill: parent
-                        anchors.margins: 14
-                        spacing: 0
-                        rightMargin: 12
-                        clip: true
-                        model: backend.logLines
-                        onCountChanged: logList.positionViewAtEnd()
-                        ScrollBar.vertical: Thin {}
-
-                        delegate: Item {
-                            id: logRow
-                            width: logList.width
-                            readonly property var m: /^\[([^\]]+)\]\s+(.*)$/.exec(modelData)
-                            readonly property bool isTag: m !== null
-                            readonly property bool hidden: modelData.indexOf("──") === 0 || modelData.indexOf("COMPLETE") !== -1
-                            readonly property string tag: isTag ? m[1].trim().toLowerCase() : ""
-                            readonly property string body: isTag ? m[2] : modelData.trim()
-                            readonly property bool skipped: tag.indexOf("skipped") === 0
-                            visible: !hidden
-                            height: hidden ? 0 : 28
-
-                            RowLayout {
-                                anchors.fill: parent
-                                spacing: 10
-
-                                Rectangle {
-                                    visible: logRow.isTag
-                                    Layout.preferredWidth: 7
-                                    Layout.preferredHeight: 7
-                                    radius: 3.5
-                                    color: logRow.skipped ? "transparent" : "#F4F4F5"
-                                    border.width: logRow.skipped ? 1 : 0
-                                    border.color: "#A0A0A6"
-                                }
-
-                                Txt {
-                                    Layout.fillWidth: true
-                                    text: logRow.body
-                                    color: logRow.isTag ? theme.text : theme.textDim
-                                    font.family: logRow.isTag ? theme.mono : "Inter"
-                                    font.pixelSize: 11
-                                    elide: Text.ElideMiddle
-                                }
-
-                                Txt {
-                                    visible: logRow.isTag
-                                    text: logRow.tag
-                                    color: theme.textFaint
-                                    font.pixelSize: 11
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.hairline }
-
-            // Footer
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 62
-                Layout.leftMargin: 22
-                Layout.rightMargin: 20
-                spacing: 22
-
-                Toggle {
-                    visible: !backend.inExecView
-                    label: "Dry run"
-                    checked: backend.dryRun
-                    enabled: !backend.isRunning
-                    onToggled: backend.toggleDryRun()
-                }
-                Toggle {
-                    visible: !backend.inExecView
-                    label: "Verbose"
-                    checked: backend.verbose
-                    enabled: !backend.isRunning
-                    onToggled: backend.toggleVerbose()
-                }
-
-                Txt {
-                    visible: backend.inExecView
-                    text: backend.isRunning ? "Working…" : "Finished"
-                    color: theme.textFaint
-                    font.pixelSize: 12
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Btn {
-                    visible: backend.inExecView && !backend.isRunning
-                    primary: !backend.lastWasLive
-                    label: "Back"
-                    onClicked: backend.backToSelector()
-                }
-                Btn {
-                    visible: backend.inExecView && !backend.isRunning && backend.lastWasLive
-                    primary: true
-                    label: "Reload KWin & Plasma"
-                    onClicked: backend.reloadPlasma()
-                }
-                Btn {
-                    visible: !backend.inExecView
-                    primary: true
-                    label: backend.dryRun ? "Run dry run" : "Apply setup"
-                    enabled: backend.selectedCount > 0
-                    onClicked: root.requestApply()
-                }
-                Btn {
-                    visible: !backend.isRunning
-                    label: "Close"
-                    onClicked: Qt.quit()
-                }
-            }
-        }
-
-        // Confirm before touching the real system
-        Rectangle {
-            id: scrim
-            anchors.fill: parent
-            z: 10
-            radius: 14
-            color: "#B3000000"
-            visible: root.confirmOpen
-            onVisibleChanged: if (visible) scrimFade.restart()
-            NumberAnimation { id: scrimFade; target: scrim; property: "opacity"; from: 0; to: 1; duration: 140 }
-
-            MouseArea { anchors.fill: parent; onClicked: root.confirmOpen = false }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 400
-                height: dlg.implicitHeight + 48
-                radius: 14
-                color: "#1A1A1E"
-                border.width: 1
-                border.color: "#2AFFFFFF"
-
-                MouseArea { anchors.fill: parent }
-
-                ColumnLayout {
-                    id: dlg
-                    anchors.fill: parent
-                    anchors.margins: 24
-                    spacing: 6
-
-                    Txt { text: "Apply to your system?"; font.pixelSize: 16; font.weight: Font.DemiBold }
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        text: backend.selectionSummary
-                        color: theme.textDim
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                    Txt {
-                        Layout.topMargin: 10
-                        text: "Existing files are backed up first to"
-                        color: theme.textFaint
-                        font.pixelSize: 11
-                    }
-                    Txt {
-                        Layout.fillWidth: true
-                        text: backend.backupSummary
-                        color: theme.textDim
-                        font.family: theme.mono
-                        font.pixelSize: 11
-                        elide: Text.ElideMiddle
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 18
-                        spacing: 10
-                        Item { Layout.fillWidth: true }
-                        Btn { label: "Cancel"; onClicked: root.confirmOpen = false }
-                        Btn { primary: true; label: "Apply"; onClicked: { root.confirmOpen = false; backend.startInstall() } }
-                    }
-                }
-            }
-        }
-    }
-
-    // Resize handles (the window is frameless)
-    Edge { edges: Qt.LeftEdge;   cursorShape: Qt.SizeHorCursor; width: 5; anchors { left: parent.left; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.RightEdge;  cursorShape: Qt.SizeHorCursor; width: 5; anchors { right: parent.right; top: parent.top; bottom: parent.bottom; topMargin: 10; bottomMargin: 10 } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.TopEdge;    cursorShape: Qt.SizeVerCursor; height: 5; anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.BottomEdge; cursorShape: Qt.SizeVerCursor; height: 5; anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10 } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.LeftEdge | Qt.TopEdge;     cursorShape: Qt.SizeFDiagCursor; width: 10; height: 10; anchors { left: parent.left; top: parent.top } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.RightEdge | Qt.BottomEdge; cursorShape: Qt.SizeFDiagCursor; width: 10; height: 10; anchors { right: parent.right; bottom: parent.bottom } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.RightEdge | Qt.TopEdge;    cursorShape: Qt.SizeBDiagCursor; width: 10; height: 10; anchors { right: parent.right; top: parent.top } onPressed: root.startSystemResize(edges) }
-    Edge { edges: Qt.LeftEdge | Qt.BottomEdge;  cursorShape: Qt.SizeBDiagCursor; width: 10; height: 10; anchors { left: parent.left; bottom: parent.bottom } onPressed: root.startSystemResize(edges) }
-}
-"""
-
-
-def run_gui_mode(repo_dir: Path, args: set) -> int:
-    os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.services=false")
-    from PySide6.QtCore import QObject, Property, Signal, Slot
-    from PySide6.QtGui import QGuiApplication
-    from PySide6.QtQml import QQmlApplicationEngine
-
-    class InstallerBackend(QObject):
-        stateChanged = Signal()
-        progressUpdated = Signal(float, str)
-        logAppended = Signal(str)
-        executionFinished = Signal(bool, int, int, str)
-
-        def __init__(self, repo: Path, dry_run: bool, verbose: bool) -> None:
-            super().__init__()
-            self.repo_dir = repo
-            self._dry_run = dry_run
-            self._verbose = verbose
-            self.groups = build_groups(repo)
-            self.selected = [g.default_selected for g in self.groups]
-            self._current_index = 0
-            self._in_exec_view = False
-            self._is_running = False
-            self._last_was_live = False
-            self._progress = 0.0
-            self._exec_status_title = ""
-            self._log_lines: List[str] = []
-            self.hostname = socket.gethostname()
-            self.backup_dir = Path.home() / f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
-
-            self.progressUpdated.connect(self._on_progress)
-            self.logAppended.connect(self._on_log)
-            self.executionFinished.connect(self._on_finished)
-
-        @Property(bool, notify=stateChanged)
-        def dryRun(self) -> bool:
-            return self._dry_run
-
-        @Property(bool, notify=stateChanged)
-        def verbose(self) -> bool:
-            return self._verbose
-
-        @Property(int, notify=stateChanged)
-        def currentIndex(self) -> int:
-            return self._current_index
-
-        @Property(bool, notify=stateChanged)
-        def inExecView(self) -> bool:
-            return self._in_exec_view
-
-        @Property(bool, notify=stateChanged)
-        def isRunning(self) -> bool:
-            return self._is_running
-
-        @Property(bool, notify=stateChanged)
-        def lastWasLive(self) -> bool:
-            return self._last_was_live
-
-        @Property(float, notify=stateChanged)
-        def progress(self) -> float:
-            return self._progress
-
-        @Property(str, notify=stateChanged)
-        def execStatusTitle(self) -> str:
-            return self._exec_status_title
-
-        @Property("QVariantList", notify=stateChanged)
-        def logLines(self):
-            return self._log_lines
-
-        @Property(bool, notify=stateChanged)
-        def allSelected(self) -> bool:
-            return bool(self.selected) and all(self.selected)
-
-        @Property(int, notify=stateChanged)
-        def selectedCount(self) -> int:
-            return sum(1 for s in self.selected if s)
-
-        @Property("QVariantList", notify=stateChanged)
-        def groupsModel(self):
-            out = []
-            for idx, g in enumerate(self.groups):
-                out.append({
-                    "title": g.title,
-                    "subtitle": g.subtitle,
-                    "count": str(len(g.targets)),
-                    "selected": self.selected[idx],
-                })
-            return out
-
-        @Property(bool, notify=stateChanged)
-        def currentSelected(self) -> bool:
-            return self.selected[self._current_index] if self.groups else False
-
-        @Property(str, notify=stateChanged)
-        def currentTitle(self) -> str:
-            return self.groups[self._current_index].title if self.groups else ""
-
-        @Property(str, notify=stateChanged)
-        def currentNote(self) -> str:
-            return self.groups[self._current_index].note if self.groups else ""
-
-        @Property(str, notify=stateChanged)
-        def currentScope(self) -> str:
-            return self.groups[self._current_index].scope_label if self.groups else ""
-
-        @Property(str, notify=stateChanged)
-        def currentBreakdown(self) -> str:
-            if not self.groups:
-                return ""
-            grp = self.groups[self._current_index]
-            b_cnt = sum(1 for item in grp.targets if not item.is_sudo and target_exists(item.dst))
-            n_cnt = sum(1 for item in grp.targets if not item.is_sudo and not target_exists(item.dst))
-            s_cnt = sum(1 for item in grp.targets if item.is_sudo)
-            if s_cnt:
-                return f"{len(grp.targets)} system targets (requires sudo)"
-            return f"{len(grp.targets)} items  ({b_cnt} existing to backup, {n_cnt} new)"
-
-        @Property("QVariantList", notify=stateChanged)
-        def currentTargets(self):
-            if not self.groups:
-                return []
-            grp = self.groups[self._current_index]
-            out = []
-            for item in grp.targets:
+def _safe_addstr(stdscr, y: int, x: int, text: str, attr: int = 0) -> None:
+    try:
+        h, w = stdscr.getmaxyx()
+        if y < 0 or y >= h or x < 0 or x >= w:
+            return
+        stdscr.addnstr(y, x, str(text), max(0, w - x - 1), attr)
+    except curses.error:
+        pass
+
+
+def _wrap_text(text: str, width: int) -> List[str]:
+    if width <= 0:
+        return []
+    return textwrap.wrap(str(text), width=width) or [""]
+
+
+class TuiInstaller:
+    def __init__(self, stdscr, repo_dir: Path, args: set) -> None:
+        self.stdscr = stdscr
+        self.repo_dir = repo_dir
+        self.groups = build_groups(repo_dir)
+        self.selected = [g.default_selected for g in self.groups]
+        if "--include-layout" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "desktop_layout":
+                    self.selected[index] = True
+        if "--include-sddm" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "sddm":
+                    self.selected[index] = True
+        self.current = 0
+        self.dry_run = "--dry-run" in args
+        self.verbose = "--verbose" in args
+        self.status = ""
+        self.mode = "select"
+        self.confirm = False
+        self.log: List[str] = []
+        self.progress = 0.0
+        self.applied = 0
+        self.backed = 0
+        self.last_was_live = False
+        self.finished = False
+        self.failed = False
+        self.backup_dir = Path.home() / (
+            f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+        )
+
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
+        self.stdscr.keypad(True)
+
+    def add(self, y: int, x: int, text: str, attr: int = 0) -> None:
+        _safe_addstr(self.stdscr, y, x, text, attr)
+
+    def selected_groups(self) -> List[ComponentGroup]:
+        return [group for index, group in enumerate(self.groups) if self.selected[index]]
+
+    @property
+    def selected_count(self) -> int:
+        return sum(1 for value in self.selected if value)
+
+    def draw_header(self, h: int, w: int) -> None:
+        mode = "DRY-RUN" if self.dry_run else "LIVE"
+        title = f"MONOCHROME-PLASMA // TUI Installer [{mode}]"
+        self.add(0, 0, title[: w - 1], curses.A_BOLD)
+        host = socket.gethostname()
+        if len(host) < w - len(title) - 2:
+            self.add(0, w - len(host) - 1, host, curses.A_DIM)
+        self.add(1, 0, "-" * (w - 1), curses.A_DIM)
+
+    def draw_footer(self, h: int, w: int) -> None:
+        dry = "ON" if self.dry_run else "OFF"
+        verb = "ON" if self.verbose else "OFF"
+        hint = (
+            f"[D] Dry:{dry}  [V] Verbose:{verb}  "
+            "[Space] Toggle  [A] All  [Enter] Apply  [Q] Quit"
+        )
+        if self.status:
+            self.add(h - 2, 0, self.status[: w - 1], curses.A_DIM)
+        self.add(h - 1, 0, hint[: w - 1], curses.A_REVERSE)
+
+    def draw_select(self, h: int, w: int) -> None:
+        if h < 18 or w < 70:
+            self.add(3, 2, "Terminal too small. Minimum 70x18.", curses.A_BOLD)
+            self.add(4, 2, "Resize the terminal or press Q to quit.", curses.A_DIM)
+            return
+
+        top = 3
+        bottom = h - 3
+        left_w = min(50, max(38, w * 45 // 100))
+        self.add(top - 1, 0, "COMPONENTS", curses.A_DIM)
+        self.add(top - 1, left_w + 2, "DETAIL", curses.A_DIM)
+        for y in range(top, bottom):
+            self.add(y, left_w, "|", curses.A_DIM)
+
+        row = top
+        for index, group in enumerate(self.groups):
+            if row + 1 >= bottom:
+                break
+            active = index == self.current
+            mark = "[x]" if self.selected[index] else "[ ]"
+            line1 = f"{mark} {group.title}"
+            line2 = f"    {group.subtitle}"
+            attr = curses.A_REVERSE if active else 0
+            if self.selected[index] and not active:
+                attr |= curses.A_BOLD
+            self.add(row, 0, line1[: left_w - 1].ljust(left_w - 1), attr)
+            self.add(
+                row + 1,
+                0,
+                line2[: left_w - 1].ljust(left_w - 1),
+                attr if active else curses.A_DIM,
+            )
+            row += 2
+
+        x = left_w + 2
+        width = w - x - 1
+        group = self.groups[self.current] if self.groups else None
+        if group:
+            lines = [(group.title, curses.A_BOLD), ("", 0)]
+            for text in _wrap_text(group.note, width):
+                lines.append((text, 0))
+            lines.append(("", 0))
+            lines.append(("Installs to:", curses.A_DIM))
+            for text in _wrap_text(group.scope_label, width):
+                lines.append((text, curses.A_DIM))
+            lines.append(("", 0))
+            lines.append((f"Targets ({len(group.targets)})", curses.A_BOLD))
+            max_targets = max(1, bottom - (top + len(lines)) - 1)
+            for item in group.targets[:max_targets]:
                 exists = target_exists(item.dst)
                 badge = "SUDO" if item.is_sudo else ("BACKUP" if exists else "NEW")
-                out.append({
-                    "badge": badge,
-                    "path": short_path(item.dst),
-                    "meta": describe_source(self.repo_dir / item.src_rel),
-                })
-            return out
+                lines.append((f"  {badge:<6} {short_path(item.dst)}", 0))
+            if len(group.targets) > max_targets:
+                lines.append(
+                    (f"  ... {len(group.targets) - max_targets} more", curses.A_DIM)
+                )
 
-        @Property(str, notify=stateChanged)
-        def hostInfo(self) -> str:
-            return f"{self.hostname}  •  CachyOS / KDE Plasma 6"
+            y = top
+            for text, attr in lines:
+                if y >= bottom:
+                    break
+                self.add(y, x, text[: width - 1], attr)
+                y += 1
 
-        @Property(str, notify=stateChanged)
-        def selectionSummary(self) -> str:
-            sel_g = sum(1 for s in self.selected if s)
-            tot = 0
-            b_cnt = 0
-            n_cnt = 0
-            for idx, g in enumerate(self.groups):
-                if not self.selected[idx]:
-                    continue
-                for item in g.targets:
-                    tot += 1
-                    if target_exists(item.dst):
-                        b_cnt += 1
-                    else:
-                        n_cnt += 1
-            return f"{sel_g}/{len(self.groups)} groups  •  {tot} targets ({b_cnt} backup, {n_cnt} new)"
+        summary = (
+            f"{self.selected_count}/{len(self.groups)} groups selected"
+            f"  |  backup: {short_path(self.backup_dir)}"
+        )
+        self.add(bottom, 0, summary[: w - 1], curses.A_DIM)
 
-        @Property(str, notify=stateChanged)
-        def backupSummary(self) -> str:
-            suffix = " (simulated)" if self._dry_run else ""
-            return f"{short_path(self.backup_dir)}{suffix}"
+    def draw_confirm(self, h: int, w: int) -> None:
+        groups = self.selected_groups()
+        targets = sum(len(group.targets) for group in groups)
+        lines = [
+            "Apply to your system?",
+            "",
+            f"{len(groups)} groups, {targets} targets selected.",
+            "Existing files will be backed up first to:",
+            short_path(self.backup_dir),
+            "",
+            "Enter = Apply    Esc = Cancel",
+        ]
+        box_w = min(w - 4, max(len(line) for line in lines) + 4)
+        box_h = len(lines) + 2
+        y0 = max(1, (h - box_h) // 2)
+        x0 = max(1, (w - box_w) // 2)
 
-        @Slot()
-        def toggleDryRun(self) -> None:
-            self._dry_run = not self._dry_run
-            self.stateChanged.emit()
+        for row in range(box_h):
+            self.add(y0 + row, x0, " " * box_w, curses.A_REVERSE)
+        for index, line in enumerate(lines):
+            attr = curses.A_REVERSE
+            if index == 0:
+                attr |= curses.A_BOLD
+            self.add(y0 + 1 + index, x0 + 2, line[: box_w - 4], attr)
 
-        @Slot()
-        def toggleVerbose(self) -> None:
-            self._verbose = not self._verbose
-            self.stateChanged.emit()
+    def draw_exec(self, h: int, w: int) -> None:
+        if h < 12 or w < 50:
+            self.add(3, 1, "Terminal too small for the installer log.", curses.A_BOLD)
+            return
 
-        @Slot(int)
-        def setCurrentIndex(self, idx: int) -> None:
-            if 0 <= idx < len(self.groups) and idx != self._current_index:
-                self._current_index = idx
-                self.stateChanged.emit()
+        if self.finished:
+            title = "FAILED" if self.failed else "COMPLETE"
+        else:
+            title = "DRY RUN" if self.dry_run else "INSTALLING"
+        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", curses.A_BOLD)
+        self.add(1, 0, "-" * (w - 1), curses.A_DIM)
 
-        @Slot(int)
-        def moveSelection(self, delta: int) -> None:
-            if not self.groups:
-                return
-            self._current_index = (self._current_index + delta) % len(self.groups)
-            self.stateChanged.emit()
+        bar_w = max(10, min(50, w - 20))
+        progress = max(0.0, min(1.0, self.progress))
+        filled = int(bar_w * progress)
+        bar = "#" * filled + "-" * (bar_w - filled)
+        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", curses.A_BOLD)
 
-        @Slot()
-        def toggleCurrent(self) -> None:
-            if 0 <= self._current_index < len(self.groups):
-                self.selected[self._current_index] = not self.selected[self._current_index]
-                self.stateChanged.emit()
-
-        @Slot(int)
-        def toggleGroup(self, idx: int) -> None:
-            if 0 <= idx < len(self.groups):
-                self.selected[idx] = not self.selected[idx]
-                self.stateChanged.emit()
-
-        @Slot()
-        def toggleAll(self) -> None:
-            target = not self.allSelected
-            self.selected = [target for _ in self.groups]
-            self.stateChanged.emit()
-
-        @Slot()
-        def backToSelector(self) -> None:
-            if self._is_running:
-                return
-            self._in_exec_view = False
-            self.stateChanged.emit()
-
-        @Slot()
-        def reloadPlasma(self) -> None:
-            if self._is_running or not self._last_was_live:
-                return
-            self._log_lines.append("Reloading KWin & Plasma Shell...")
-            self.stateChanged.emit()
-            subprocess.run(
-                ["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
+        if self.finished:
+            status = "failed" if self.failed else (
+                "applied" if self.last_was_live else "simulated"
             )
-            subprocess.run(
-                ["systemctl", "--user", "restart", "plasma-plasmashell.service"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
+            self.add(
+                5,
+                0,
+                f"{self.applied} targets {status}; {self.backed} backed up.",
+                curses.A_BOLD,
             )
-            self._log_lines.append("✓ KWin & Plasma Shell reloaded.")
-            self.stateChanged.emit()
+            self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], curses.A_DIM)
 
-        def _on_progress(self, val: float, title: str) -> None:
-            self._progress = val
-            self._exec_status_title = title
-            self.stateChanged.emit()
+        log_top = 8
+        available = h - log_top - 2
+        if available > 0:
+            for line in self.log[-available:]:
+                self.add(log_top, 0, line[: w - 1], 0)
+                log_top += 1
 
-        def _on_log(self, line: str) -> None:
-            self._log_lines.append(line)
-            self.stateChanged.emit()
+        if self.finished:
+            hint = " [Enter] Back   [R] Reload KWin/Plasma   [Q] Quit"
+            if self.failed:
+                hint = " [Enter] Back   [Q] Quit"
+        else:
+            hint = " Working... please wait"
+        self.add(h - 1, 0, hint[: w - 1], curses.A_REVERSE)
 
-        def _on_finished(self, was_live: bool, applied: int, backed: int, bdir: str) -> None:
-            self._is_running = False
-            self._last_was_live = was_live
-            self._progress = 1.0
-            mode_txt = "LIVE INSTALLATION" if was_live else "DRY-RUN SIMULATION"
-            self._exec_status_title = f"{mode_txt} — Finished ({applied} targets)"
-            self._log_lines.append("─" * 58)
-            if was_live:
-                self._log_lines.append(f"✓ COMPLETE: {applied} targets applied successfully.")
-                if backed > 0:
-                    self._log_lines.append(f"  Previous configs backed up to: {bdir}")
-                self._log_lines.append("  Click 'Reload KWin & Plasma' below to apply changes immediately.")
-            else:
-                self._log_lines.append(f"✓ DRY-RUN COMPLETE: {applied} targets simulated ({backed} would be backed up to {bdir}).")
-                self._log_lines.append("  Click 'Back to Selector' and turn off Dry-Run to perform live installation.")
-            self.stateChanged.emit()
+    def draw(self) -> None:
+        self.stdscr.erase()
+        h, w = self.stdscr.getmaxyx()
+        if self.mode == "exec":
+            self.draw_exec(h, w)
+        else:
+            self.draw_header(h, w)
+            self.draw_select(h, w)
+            self.draw_footer(h, w)
+            if self.confirm:
+                self.draw_confirm(h, w)
+        self.stdscr.refresh()
 
-        @Slot()
-        def startInstall(self) -> None:
-            if self._is_running:
-                return
-            sel_groups = [g for i, g in enumerate(self.groups) if self.selected[i]]
-            if not sel_groups:
-                return
-
-            dry = self._dry_run
-            verb = self._verbose
-            bdir = self.backup_dir
-
-            if not dry and any(g.requires_sudo for g in sel_groups):
-                res = subprocess.run(["pkexec", "true"], check=False)
-                if res.returncode != 0:
-                    return
-
-            self._in_exec_view = True
-            self._is_running = True
-            self._progress = 0.0
-            self._log_lines = []
-            mode_txt = "DRY-RUN SIMULATION" if dry else "LIVE INSTALLATION"
-            self._exec_status_title = f"{mode_txt} — Starting..."
-            self.stateChanged.emit()
-
-            def worker() -> None:
-                total = max(sum(len(g.targets) for g in sel_groups), 1)
-                step = 0
-                applied = 0
-                backed = 0
-
-                for grp in sel_groups:
-                    g_app = 0
-                    g_bak = 0
-
-                    for item in grp.targets:
-                        step += 1
-                        src = self.repo_dir / item.src_rel
-                        dst = item.dst
-                        exists = target_exists(dst)
-
-                        if dry:
-                            if exists:
-                                backed += 1
-                                g_bak += 1
-                            applied += 1
-                            g_app += 1
-                            if verb:
-                                tag = "BACKUP+APPLY" if exists else "NEW APPLY   "
-                                self.logAppended.emit(f"[{tag}]  {short_path(dst)}")
-                        else:
-                            if item.is_sudo:
-                                if backup_path(dst, bdir, elevate_cmd="pkexec"):
-                                    backed += 1
-                                    g_bak += 1
-                                copy_sudo(src, dst, "pkexec")
-                                applied += 1
-                                g_app += 1
-                                if verb:
-                                    self.logAppended.emit(f"[SUDO COPIED ]  {short_path(dst)}")
-                            else:
-                                if backup_path(dst, bdir):
-                                    backed += 1
-                                    g_bak += 1
-                                if item.special == "plasma_shell":
-                                    install_plasma_shell(src, dst)
-                                    if verb:
-                                        self.logAppended.emit(f"[SHELL LINKED]  {short_path(dst)} (+ lockscreen & logout)")
-                                else:
-                                    copy_regular(src, dst, item.src_rel)
-                                    if verb:
-                                        self.logAppended.emit(f"[INSTALLED   ]  {short_path(dst)}")
-                                applied += 1
-                                g_app += 1
-
-                        self.progressUpdated.emit(step / total, f"{mode_txt} — {grp.title}")
-
-                    if not verb:
-                        if dry:
-                            self.logAppended.emit(f"[SIMULATED   ]  {grp.title} ({g_app} targets: {g_bak} backup, {g_app - g_bak} new)")
-                        else:
-                            self.logAppended.emit(f"[INSTALLED   ]  {grp.title} ({g_app} targets applied)")
-
-                if not dry:
-                    apply_gtk_gsettings()
-                self.executionFinished.emit(not dry, applied, backed, short_path(bdir))
-
-            threading.Thread(target=worker, daemon=True).start()
-
-    app = QGuiApplication(sys.argv[:1])
-    app.setApplicationName("monochrome-plasma-installer")
-
-    backend = InstallerBackend(
-        repo=repo_dir,
-        dry_run="--dry-run" in args,
-        verbose="--verbose" in args,
-    )
-
-    engine = QQmlApplicationEngine()
-    engine.rootContext().setContextProperty("backend", backend)
-
-    with tempfile.NamedTemporaryFile("w", suffix=".qml", delete=False, encoding="utf-8") as tf:
-        tf.write(QML_UI)
-        qml_path = tf.name
-
-    try:
-        engine.load(qml_path)
-        if not engine.rootObjects():
-            return 1
-        return app.exec()
-    finally:
+    def authenticate_sudo(self) -> bool:
         try:
-            os.unlink(qml_path)
-        except OSError:
-            pass
+            curses.def_prog_mode()
+            curses.endwin()
+            print("Monochrome Plasma installer needs sudo for system files.")
+            result = subprocess.run(["sudo", "-v"], check=False)
+            return result.returncode == 0
+        except FileNotFoundError:
+            return False
+        finally:
+            try:
+                curses.reset_prog_mode()
+                self.stdscr.refresh()
+            except curses.error:
+                pass
+
+    def reload_plasma(self) -> None:
+        self.log.append("Reloading KWin & Plasma...")
+        self.draw()
+        subprocess.run(
+            ["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "restart", "plasma-plasmashell.service"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        self.log.append("KWin & Plasma reloaded.")
+        self.draw()
+
+    def apply(self) -> None:
+        groups = self.selected_groups()
+        if not groups:
+            self.status = "Select at least one component first."
+            return
+
+        self.mode = "exec"
+        self.finished = False
+        self.failed = False
+        self.log = []
+        self.progress = 0.0
+        self.applied = 0
+        self.backed = 0
+        self.last_was_live = not self.dry_run
+        mode_txt = "DRY-RUN" if self.dry_run else "LIVE"
+        self.log.append(f"[{mode_txt}] Starting installation...")
+        self.draw()
+
+        if not self.dry_run and any(group.requires_sudo for group in groups):
+            if not self.authenticate_sudo():
+                self.log.append("[ERROR] sudo authentication failed or was cancelled.")
+                self.failed = True
+                self.finished = True
+                self.draw()
+                return
+
+        total = max(sum(len(group.targets) for group in groups), 1)
+        step = 0
+
+        for group in groups:
+            group_applied = 0
+            group_backed = 0
+            self.log.append(f"[RUNNING] {group.title}")
+            self.draw()
+            try:
+                for item in group.targets:
+                    step += 1
+                    src = self.repo_dir / item.src_rel
+                    dst = item.dst
+                    exists = target_exists(dst)
+                    badge = "SUDO" if item.is_sudo else ("BACKUP" if exists else "NEW")
+                    if self.verbose or item.is_sudo:
+                        self.log.append(f"[{badge}] {short_path(dst)}")
+
+                    if self.dry_run:
+                        if exists:
+                            self.backed += 1
+                            group_backed += 1
+                        self.applied += 1
+                        group_applied += 1
+                    else:
+                        if backup_path(
+                            dst,
+                            self.backup_dir,
+                            elevate_cmd="sudo" if item.is_sudo else "",
+                        ):
+                            self.backed += 1
+                            group_backed += 1
+                        if item.is_sudo:
+                            copy_sudo(src, dst, "sudo")
+                        elif item.special == "plasma_shell":
+                            install_plasma_shell(src, dst)
+                        else:
+                            copy_regular(src, dst, item.src_rel)
+                        self.applied += 1
+                        group_applied += 1
+
+                    self.progress = step / total
+                    self.draw()
+            except Exception as exc:
+                self.log.append(f"[ERROR] {group.title}: {exc}")
+                self.failed = True
+                break
+
+            if not self.verbose:
+                if self.dry_run:
+                    self.log.append(
+                        f"[SIMULATED] {group.title} "
+                        f"({group_applied} targets, {group_backed} backups)"
+                    )
+                else:
+                    self.log.append(
+                        f"[INSTALLED] {group.title} ({group_applied} targets applied)"
+                    )
+            self.draw()
+
+        if not self.failed and not self.dry_run:
+            apply_gtk_gsettings()
+
+        self.progress = 1.0
+        self.finished = True
+        if self.failed:
+            self.log.append("[FAILED] Installation stopped. Backups are kept.")
+        elif self.dry_run:
+            self.log.append(f"[COMPLETE] Dry run: {self.applied} targets simulated.")
+        else:
+            self.log.append(
+                f"[COMPLETE] {self.applied} targets applied. Reboot or reload Plasma."
+            )
+        self.draw()
+
+    def run(self) -> int:
+        enter_keys = {10, 13, getattr(curses, "KEY_ENTER", 10)}
+
+        while True:
+            self.draw()
+            try:
+                ch = self.stdscr.getch()
+            except KeyboardInterrupt:
+                return 130
+
+            if ch == curses.KEY_RESIZE:
+                continue
+
+            if self.mode == "exec":
+                if self.finished:
+                    if ch in enter_keys or ch in (ord("q"), ord("Q"), 27):
+                        return 0
+                    if ch in (ord("r"), ord("R")) and self.last_was_live:
+                        self.reload_plasma()
+                continue
+
+            if self.confirm:
+                if ch in enter_keys:
+                    self.confirm = False
+                    self.apply()
+                elif ch in (27, ord("q"), ord("Q")):
+                    self.confirm = False
+                continue
+
+            if ch in (ord("q"), ord("Q"), 27):
+                return 0
+            if not self.groups:
+                continue
+
+            if ch in (curses.KEY_UP, ord("k")):
+                self.current = (self.current - 1) % len(self.groups)
+                self.status = ""
+            elif ch in (curses.KEY_DOWN, ord("j")):
+                self.current = (self.current + 1) % len(self.groups)
+                self.status = ""
+            elif ch == ord(" "):
+                self.selected[self.current] = not self.selected[self.current]
+                self.status = ""
+            elif ch in (ord("a"), ord("A")):
+                target = not all(self.selected)
+                self.selected = [target for _ in self.groups]
+                self.status = ""
+            elif ch in (ord("d"), ord("D")):
+                self.dry_run = not self.dry_run
+                self.status = ""
+            elif ch in (ord("v"), ord("V")):
+                self.verbose = not self.verbose
+                self.status = ""
+            elif ch in enter_keys:
+                if self.selected_count == 0:
+                    self.status = "Select at least one component first."
+                elif self.dry_run:
+                    self.apply()
+                else:
+                    self.confirm = True
+
+
+def run_tui_mode(repo_dir: Path, args: set) -> int:
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return 2
+    try:
+        return curses.wrapper(lambda stdscr: TuiInstaller(stdscr, repo_dir, args).run())
+    except KeyboardInterrupt:
+        return 130
+    except curses.error as exc:
+        print(f"TUI unavailable: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
@@ -1723,8 +909,10 @@ if __name__ == "__main__":
     extra_args = set(sys.argv[3:])
     if cli_mode:
         sys.exit(run_cli_mode(repo, extra_args))
-    else:
-        sys.exit(run_gui_mode(repo, extra_args))
+    rc = run_tui_mode(repo, extra_args)
+    if rc == 2:
+        sys.exit(run_cli_mode(repo, extra_args))
+    sys.exit(rc)
 PYEOF
 
 CLI_FLAG=0
