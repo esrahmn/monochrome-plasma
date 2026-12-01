@@ -24,6 +24,7 @@ Options:
   --include-sddm      Select SDDM login theme + config
   --include-krohnkite Select Krohnkite tiling script
   --include-grub      Select GRUB boot theme (backs up bootloader files)
+  --all               Select every component except the classic wallpaper
   --wallpaper-classic Use the original wallpaper instead of the new default
   --reload           Restart KWin + plasmashell after a successful install
   -h, --help         Show this help message
@@ -31,7 +32,7 @@ Options:
 TUI keys:
   Up/Down or k/j    Move between components
   Space             Toggle the current component
-  A                 Toggle all components
+  A                 Toggle all (keeps default wallpaper)
   D                 Toggle dry run
   V                 Toggle verbose
   Enter             Apply (or confirm)
@@ -308,11 +309,19 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
 
     if not theme_src.exists() or not ref_grub.exists():
         emit("[GRUB] source files missing; skipping")
-        return True
+        return False
 
     if not shutil.which("grub-mkconfig"):
-        emit("[GRUB] grub-mkconfig not found (GRUB not installed?); skipping")
-        return True
+        emit("[GRUB] grub-mkconfig not found; install the GRUB package first")
+        return False
+
+    if not grub_default.exists():
+        emit("[GRUB] /etc/default/grub not found; is GRUB your bootloader?")
+        return False
+
+    if Path("/boot/loader/loader.conf").exists() and not grub_cfg.exists():
+        emit("[GRUB] systemd-boot detected; skipping the GRUB theme")
+        return False
 
     if dry_run:
         emit("[GRUB] would copy theme to /boot/grub/themes/outer-wilds-grub-theme")
@@ -320,8 +329,9 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         emit("[GRUB] would run: grub-mkconfig -o /boot/grub/grub.cfg")
         return True
 
-    for target in (grub_default, grub_cfg, theme_dst):
-        backup_path(target, backup_dir, elevate_cmd="sudo")
+    theme_backed_up = backup_path(theme_dst, backup_dir, elevate_cmd="sudo")
+    backup_path(grub_default, backup_dir, elevate_cmd="sudo")
+    backup_path(grub_cfg, backup_dir, elevate_cmd="sudo")
 
     emit("[GRUB] copying theme to /boot/grub/themes/outer-wilds-grub-theme")
     subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
@@ -377,6 +387,10 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     )
     if result.returncode != 0:
         emit("[GRUB] grub-mkconfig failed; restoring backups")
+        theme_backup = backup_dir / "system/boot/grub/themes/outer-wilds-grub-theme"
+        subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
+        if theme_backed_up and theme_backup.exists():
+            subprocess.run(["sudo", "cp", "-a", str(theme_backup), str(theme_dst)], check=False)
         for src_backup, dst in (
             (backup_dir / "system/etc/default/grub", grub_default),
             (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
@@ -615,6 +629,23 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ),
     ]
     return [g for g in groups if g.targets or g.key == "wallpaper_classic"]
+
+
+def toggle_all_selection(
+    groups: List[ComponentGroup], selected: List[bool]
+) -> List[bool]:
+    """Toggle every component, leaving the classic-wallpaper variant off."""
+    variant = next(
+        (i for i, group in enumerate(groups) if group.key == "wallpaper_classic"),
+        None,
+    )
+    components = [i for i in range(len(groups)) if i != variant]
+    target = not all(selected[i] for i in components)
+    for i in components:
+        selected[i] = target
+    if variant is not None:
+        selected[variant] = False
+    return selected
 
 
 def target_exists(path: Path) -> bool:
@@ -963,14 +994,15 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     global WALLPAPER_NAME
     dry_run = "--dry-run" in args
     verbose = "--verbose" in args
-    inc_layout = "--include-layout" in args
+    all_requested = "--all" in args
+    inc_layout = "--include-layout" in args or all_requested
     if "--wallpaper-classic" in args:
         WALLPAPER_NAME = "wallpaper.png"
     elif "--wallpaper-new" in args:
         WALLPAPER_NAME = "wallpaper.jpg"
-    inc_sddm = "--include-sddm" in args
-    inc_krohnkite = "--include-krohnkite" in args
-    inc_grub = "--include-grub" in args
+    inc_sddm = "--include-sddm" in args or all_requested
+    inc_krohnkite = "--include-krohnkite" in args or all_requested
+    inc_grub = "--include-grub" in args or all_requested
     reload_requested = "--reload" in args
 
     groups = build_groups(repo_dir)
@@ -1012,7 +1044,9 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         print("  \033[90m[DEPS] some packages are missing; continuing with configs\033[0m")
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
-        subprocess.run(["sudo", "-v"], check=True)
+        if subprocess.run(["sudo", "-v"], check=False).returncode != 0:
+            print("  \033[91m[ERROR]\033[0m sudo authentication failed; aborting.")
+            return 1
 
     total_applied = 0
     total_backed = 0
@@ -1021,60 +1055,73 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         grp_applied = 0
         grp_backed = 0
 
-        for item in grp.targets:
-            src = repo_dir / item.src_rel
-            dst = item.dst
-            exists = target_exists(dst)
+        if grp.key == "sddm" and not shutil.which("sddm"):
+            print("  \033[91m[SDDM]\033[0m sddm is not installed; skipping the login theme.")
+            if not dry_run:
+                failed = True
+            continue
 
-            if dry_run:
-                if exists:
-                    total_backed += 1
-                    grp_backed += 1
-                if item.special == "grub":
-                    install_grub(repo_dir, backup_dir, True, print)
-                total_applied += 1
-                grp_applied += 1
-                if verbose:
-                    badge = "BACKUP+APPLY" if exists else "NEW APPLY   "
-                    print(f"  \033[90m[{badge}]\033[0m {short_path(dst)} ({describe_source(src)})")
-            else:
-                if item.is_sudo and item.special == "grub":
-                    if install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m")):
+        try:
+            for item in grp.targets:
+                src = repo_dir / item.src_rel
+                dst = item.dst
+                exists = target_exists(dst)
+
+                if dry_run:
+                    grub_ok = True
+                    if item.special == "grub":
+                        grub_ok = install_grub(repo_dir, backup_dir, True, print)
+                    if grub_ok:
+                        if exists:
+                            total_backed += 1
+                            grp_backed += 1
                         total_applied += 1
                         grp_applied += 1
-                    else:
-                        failed = True
-                elif item.is_sudo:
-                    if backup_path(dst, backup_dir, elevate_cmd="sudo"):
-                        total_backed += 1
-                        grp_backed += 1
-                    copy_sudo(src, dst, "sudo")
-                    total_applied += 1
-                    grp_applied += 1
                     if verbose:
-                        print(f"  \033[1;37m[SUDO COPIED ]\033[0m {short_path(dst)}")
+                        badge = "BACKUP+APPLY" if exists else "NEW APPLY   "
+                        print(f"  \033[90m[{badge}]\033[0m {short_path(dst)} ({describe_source(src)})")
                 else:
-                    if backup_path(dst, backup_dir):
-                        total_backed += 1
-                        grp_backed += 1
-                    if item.special == "lockscreen_theme":
-                        merge_kscreenlocker_theme(src, dst)
+                    if item.is_sudo and item.special == "grub":
+                        if install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m")):
+                            total_applied += 1
+                            grp_applied += 1
+                        else:
+                            failed = True
+                    elif item.is_sudo:
+                        if backup_path(dst, backup_dir, elevate_cmd="sudo"):
+                            total_backed += 1
+                            grp_backed += 1
+                        copy_sudo(src, dst, "sudo")
+                        total_applied += 1
+                        grp_applied += 1
                         if verbose:
-                            print(f"  \033[1;37m[MERGED      ]\033[0m {short_path(dst)} (greeter theme only)")
-                    elif item.special == "plasma_shell":
-                        install_plasma_shell(src, dst)
-                        if verbose:
-                            print(f"  \033[1;37m[SHELL LINKED]\033[0m {short_path(dst)} (+ lockscreen & logout)")
+                            print(f"  \033[1;37m[SUDO COPIED ]\033[0m {short_path(dst)}")
                     else:
-                        copy_regular(src, dst, item.src_rel)
-                        if verbose:
-                            print(f"  \033[1;37m[INSTALLED   ]\033[0m {short_path(dst)}")
-                    total_applied += 1
-                    grp_applied += 1
+                        if backup_path(dst, backup_dir):
+                            total_backed += 1
+                            grp_backed += 1
+                        if item.special == "lockscreen_theme":
+                            merge_kscreenlocker_theme(src, dst)
+                            if verbose:
+                                print(f"  \033[1;37m[MERGED      ]\033[0m {short_path(dst)} (greeter theme only)")
+                        elif item.special == "plasma_shell":
+                            install_plasma_shell(src, dst)
+                            if verbose:
+                                print(f"  \033[1;37m[SHELL LINKED]\033[0m {short_path(dst)} (+ lockscreen & logout)")
+                        else:
+                            copy_regular(src, dst, item.src_rel)
+                            if verbose:
+                                print(f"  \033[1;37m[INSTALLED   ]\033[0m {short_path(dst)}")
+                        total_applied += 1
+                        grp_applied += 1
+        except Exception as exc:
+            print(f"  \033[91m[ERROR]\033[0m {grp.title}: {exc}")
+            failed = True
 
         if not verbose:
             if dry_run:
-                print(f"  \033[1;37m•\033[0m {grp.title:<34} \033[90m{grp_applied} targets ({grp_backed} backup, {grp_applied - grp_backed} new)\033[0m")
+                new_count = max(0, grp_applied - grp_backed)
+                print(f"  \033[1;37m•\033[0m {grp.title:<34} \033[90m{grp_applied} targets ({grp_backed} backup, {new_count} new)\033[0m")
             else:
                 print(f"  \033[1;37m✓\033[0m {grp.title:<34} \033[90m{grp_applied} targets applied\033[0m")
 
@@ -1218,14 +1265,14 @@ class TuiInstaller:
             "  Monochrome Plasma Lockscreen  - custom QML lockscreen + logout",
             "  Icons + GTK + Colors + Themes - icons, GTK theme, color schemes",
             "  Terminal & CLI                - Konsole, Fish, Starship, Fastfetch, Cava",
-            "  SDDM Login Theme              - MacSDDM (needs sudo)",
-            "  GRUB Boot Theme               - Outer Wilds (needs sudo)",
+            "  SDDM Login Theme              - MacSDDM (needs sddm + sudo)",
+            "  GRUB Boot Theme               - Outer Wilds (needs GRUB + sudo)",
             "  Krohnkite Tiling              - KWin tiling script",
             "",
             "Keys:",
             "  Up/Down or j/k  - move",
             "  Space           - toggle selected component",
-            "  A               - toggle all",
+            "  A               - toggle all (keeps default wallpaper)",
             "  D               - toggle dry run",
             "  V               - toggle verbose",
             "  ?               - toggle this help",
@@ -1405,7 +1452,7 @@ class TuiInstaller:
             elif self.had_errors:
                 status = f"! Completed with errors: {self.applied} targets applied, {self.backed} backed up."
             elif self.dry_run:
-                status = f"✓ Dry run complete: {self.applied} targets simulated, {self.backed} backed up."
+                status = f"✓ Dry run complete: {self.applied} targets simulated, {self.backed} would be backed up."
             else:
                 status = f"✓ Complete: {self.applied} targets applied, {self.backed} backed up."
         elif self.current_label:
@@ -1565,6 +1612,12 @@ class TuiInstaller:
         for group in groups:
             group_applied = 0
             group_backed = 0
+            if group.key == "sddm" and not shutil.which("sddm"):
+                self.log.append("[SDDM] sddm is not installed; skipping the login theme.")
+                if not self.dry_run:
+                    self.had_errors = True
+                self.draw()
+                continue
             self.current_label = group.title
             self.log.append(f"[RUNNING] {group.title}")
             self.draw()
@@ -1582,10 +1635,14 @@ class TuiInstaller:
                         if exists:
                             self.backed += 1
                             group_backed += 1
+                        grub_ok = True
                         if item.special == "grub":
-                            install_grub(self.repo_dir, self.backup_dir, True, lambda m: self.log.append(m))
-                        self.applied += 1
-                        group_applied += 1
+                            grub_ok = install_grub(
+                                self.repo_dir, self.backup_dir, True, lambda m: self.log.append(m)
+                            )
+                        if grub_ok:
+                            self.applied += 1
+                            group_applied += 1
                     else:
                         if item.special != "grub" and backup_path(
                             dst,
@@ -1708,8 +1765,9 @@ class TuiInstaller:
                 self.show_help = not self.show_help
                 self.status = ""
             elif ch in (ord("a"), ord("A")):
-                target = not all(self.selected)
-                self.selected = [target for _ in self.groups]
+                # "Classic wallpaper" is a variant toggle, not a component.
+                # Selecting all must never switch the wallpaper silently.
+                self.selected = toggle_all_selection(self.groups, self.selected)
                 self.status = ""
             elif ch in (ord("d"), ord("D")):
                 self.dry_run = not self.dry_run

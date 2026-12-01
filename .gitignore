@@ -7,3 +7,6 @@
 *.pem
 *.key
 *.swp
+
+# Local-only installer checks
+/tests/

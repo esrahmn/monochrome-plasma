@@ -74,5 +74,8 @@ jobs:
       - name: Dry run (all optional components)
         run: ./install.sh --dry-run --include-layout --include-sddm --include-krohnkite --include-grub
 
+      - name: Dry run (--all)
+        run: ./install.sh --dry-run --all
+
       - name: Dry run (verbose)
         run: ./install.sh --dry-run --verbose
