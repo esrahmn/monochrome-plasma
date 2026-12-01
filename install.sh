@@ -1082,27 +1082,6 @@ class TuiInstaller:
                 )
                 row += 1
 
-        # faint pentagram watermark (ASCII from launcher-icon.png via chafa)
-        pentagram = [
-            '      agw_',
-            '    a@Eyga@@@F`',
-            ' ?=@F$~`4gP@',
-            '    @PayFML@',
-            '    $g@~5a@L',
-            '   aP~~~~ ~@y',
-            '  z~        `~',
-        ]
-
-        pentagram = [ln.rstrip() for ln in pentagram]
-        pw = max(len(ln) for ln in pentagram)
-        ph = len(pentagram)
-        if row + ph <= bottom and left_w >= pw + 2:
-            px = max(0, (left_w - pw) // 2)
-            py = row + 1
-            for ln in pentagram:
-                self.add(py, px, ln, curses.A_DIM)
-                py += 1
-
         x = left_w + 2
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
@@ -1132,6 +1111,30 @@ class TuiInstaller:
                     break
                 self.add(y, x, text[: width - 1], attr)
                 y += 1
+
+            pentagram = [
+                '          j$',
+                '         _$@gaa_     ___',
+                '      _y@@F~$Lyy@g$@@P~`',
+                '______Z@$@RPF@@~~@@~',
+                ' `~~F@@_$F    $@F`$L',
+                '      @@@@y_y@F@Ly@`',
+                "      #@E`@@@g_`@@'",
+                '      yP@@E__Z@@@@_',
+                '     y@@P~~~F~~ ~@@y',
+                '    y@F           ~F@y',
+                '   uF                `~',
+            ]
+            pentagram = [ln.rstrip() for ln in pentagram]
+            pw = max(len(ln) for ln in pentagram)
+            ph = len(pentagram)
+            if width >= pw + 1:
+                py = max(y + 1, bottom - ph)
+                if py + ph <= bottom:
+                    px = x + max(0, width - pw - 1)
+                    for ln in pentagram:
+                        self.add(py, px, ln, curses.A_DIM)
+                        py += 1
 
         summary = (
             f"{self.selected_count} of {len(self.groups)} components selected"
