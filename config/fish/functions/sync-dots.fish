@@ -68,6 +68,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_dir "$HOME/.local/share/plasma/desktoptheme" "$REPO/local/share/plasma/desktoptheme"
     __copy_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"
+    __copy_dir "$HOME/.local/share/kwin/scripts/krohnkite" "$REPO/local/share/kwin/scripts/krohnkite"
 
     # 4. SDDM & GRUB configs (when readable without root).
     __copy_file "/usr/share/sddm/themes/MacSDDM/theme.conf" "$REPO/system/sddm/MacSDDM-theme.conf"

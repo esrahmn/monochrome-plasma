@@ -103,6 +103,15 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         if (repo_dir / "config" / item).exists()
     ]
 
+    if (repo_dir / "local/share/kwin/scripts/krohnkite").exists():
+        plasma_targets.append(
+            TargetItem(
+                "local/share/kwin/scripts/krohnkite",
+                home / ".local/share/kwin/scripts/krohnkite",
+            )
+        )
+
+
     layout_targets = []
     if (repo_dir / "config" / "plasma-org.kde.plasma.desktop-appletsrc").exists():
         layout_targets.append(
@@ -143,6 +152,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         cli_targets.append(TargetItem("local/share/konsole", home / ".local/share/konsole"))
 
     sddm_targets = []
+    krohnkite_targets = [],
     sddm_theme_src = repo_dir / "system/sddm/themes/MacSDDM"
     sddm_theme_dst = Path("/usr/share/sddm/themes/MacSDDM")
     if sddm_theme_src.exists():
