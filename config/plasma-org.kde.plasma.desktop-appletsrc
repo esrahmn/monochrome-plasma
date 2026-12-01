@@ -18,7 +18,7 @@ wallpaperplugin=org.kde.image
 
 [Containments][75][Wallpaper][org.kde.image][General]
 DynamicMode=2
-Image=file://__MONOCHROME_HOME__/.local/share/monochrome-plasma/wallpaper.jpg
+Image=file://__MONOCHROME_HOME__/.local/share/monochrome-plasma/__MONOCHROME_WALLPAPER__
 SlidePaths=/usr/share/wallpapers/
 
 [Containments][76]

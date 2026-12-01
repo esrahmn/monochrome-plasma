@@ -24,6 +24,7 @@ Options:
   --include-sddm      Select SDDM login theme + config
   --include-krohnkite Select Krohnkite tiling script
   --include-grub      Select GRUB boot theme (backs up bootloader files)
+  --wallpaper-classic Use the original wallpaper instead of the new default
   -h, --help         Show this help message
 
 TUI keys:
@@ -111,6 +112,10 @@ APP_AUR_PACKAGE_GROUPS = [
     ["spotify"],
     ["visual-studio-code-bin"],
 ]
+
+# Default wallpaper shipped with the layout; --wallpaper-classic switches to the
+# original PNG.
+WALLPAPER_NAME = "wallpaper.jpg"
 
 
 @dataclass
@@ -765,14 +770,20 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
             {
                 "__MONOCHROME_HOME__": home,
                 "__MONOCHROME_ACTIVITY__": current_activity_id(),
+                "__MONOCHROME_WALLPAPER__": WALLPAPER_NAME,
             },
         )
 
 
 def run_cli_mode(repo_dir: Path, args: set) -> int:
+    global WALLPAPER_NAME
     dry_run = "--dry-run" in args
     verbose = "--verbose" in args
     inc_layout = "--include-layout" in args
+    if "--wallpaper-classic" in args:
+        WALLPAPER_NAME = "wallpaper.png"
+    elif "--wallpaper-new" in args:
+        WALLPAPER_NAME = "wallpaper.jpg"
     inc_sddm = "--include-sddm" in args
     inc_krohnkite = "--include-krohnkite" in args
     inc_grub = "--include-grub" in args
@@ -1281,6 +1292,9 @@ class TuiInstaller:
         self.draw()
 
     def run(self) -> int:
+        global WALLPAPER_NAME
+        if "--wallpaper-classic" in sys.argv:
+            WALLPAPER_NAME = "wallpaper.png"
         enter_keys = {10, 13, getattr(curses, "KEY_ENTER", 10)}
 
         while True:
