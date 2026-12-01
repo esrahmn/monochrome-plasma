@@ -49,6 +49,7 @@ floatDefaultWidth=100
 floatingLayoutEnabled=false
 focusMoveVDesktopsMeta=false
 focusMoveVDesktopsNormal=false
+ignoreClass=org.pulseaudio.pavucontrol, pavucontrol, pavucontrol-qt, systemsettings, org.kde.systemsettings, CachyOSHello, cachyos-hello, com.vysp3r.ProtonPlus, protonplus, org.kde.spectacle, org.kde.kcalc, org.kde.ark, org.kde.gwenview, org.kde.polkit-kde-authentication-agent-1, xdg-desktop-portal-kde, blueman-manager, nm-connection-editor, com.abdownloadmanager.MainKt
 monocleMaximize=false
 movePointerOnFocus=true
 quarterLayoutEnabled=false

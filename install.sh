@@ -21,6 +21,7 @@ Options:
   --verbose          Start with per-file paths and metadata
   --include-layout   Pre-select Desktop Layout in TUI/CLI mode
   --include-sddm     Pre-select SDDM login theme + config in TUI/CLI mode
+  --include-krohnkite Pre-select Krohnkite tiling script in TUI/CLI mode
   -h, --help         Show this help message
 
 TUI keys:
@@ -103,14 +104,14 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         if (repo_dir / "config" / item).exists()
     ]
 
+    krohnkite_targets = []
     if (repo_dir / "local/share/kwin/scripts/krohnkite").exists():
-        plasma_targets.append(
+        krohnkite_targets.append(
             TargetItem(
                 "local/share/kwin/scripts/krohnkite",
                 home / ".local/share/kwin/scripts/krohnkite",
             )
         )
-
 
     layout_targets = []
     if (repo_dir / "config" / "plasma-org.kde.plasma.desktop-appletsrc").exists():
@@ -152,7 +153,6 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         cli_targets.append(TargetItem("local/share/konsole", home / ".local/share/konsole"))
 
     sddm_targets = []
-    krohnkite_targets = [],
     sddm_theme_src = repo_dir / "system/sddm/themes/MacSDDM"
     sddm_theme_dst = Path("/usr/share/sddm/themes/MacSDDM")
     if sddm_theme_src.exists():
@@ -229,6 +229,15 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             default_selected=False,
             requires_sudo=True,
             targets=sddm_targets,
+        ),
+        ComponentGroup(
+            key="krohnkite",
+            title="Krohnkite Tiling",
+            subtitle="KWin tiling script & layout config (optional)",
+            note="Copies the Krohnkite KWin effect script to ~/.local/share/kwin/scripts/krohnkite. Enable it afterwards in System Settings > Window Management > KWin Scripts.",
+            scope_label="~/.local/share/kwin/scripts/krohnkite",
+            default_selected=False,
+            targets=krohnkite_targets,
         ),
     ]
     return [g for g in groups if g.targets]
@@ -364,7 +373,7 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
         else:
             dst.unlink()
     if src.is_dir():
-        shutil.copytree(src, dst)
+        shutil.copytree(src, dst, symlinks=True)
     else:
         shutil.copy2(src, dst)
 
@@ -385,6 +394,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     verbose = "--verbose" in args
     inc_layout = "--include-layout" in args
     inc_sddm = "--include-sddm" in args
+    inc_krohnkite = "--include-krohnkite" in args
 
     groups = build_groups(repo_dir)
     selected_groups = []
@@ -392,6 +402,8 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         if g.key == "desktop_layout" and not inc_layout:
             continue
         if g.key == "sddm" and not inc_sddm:
+            continue
+        if g.key == "krohnkite" and not inc_krohnkite:
             continue
         selected_groups.append(g)
 
@@ -497,6 +509,10 @@ class TuiInstaller:
         if "--include-sddm" in args:
             for index, group in enumerate(self.groups):
                 if group.key == "sddm":
+                    self.selected[index] = True
+        if "--include-krohnkite" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "krohnkite":
                     self.selected[index] = True
         self.current = 0
         self.dry_run = "--dry-run" in args

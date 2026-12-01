@@ -20,7 +20,7 @@ Install the desktop packages before applying their configurations:
 
 ```bash
 # Official repositories
-sudo pacman -S --needed python plasma-desktop konsole fish starship fastfetch cava qt6-shadertools
+sudo pacman -S --needed python plasma-desktop konsole fish starship fastfetch cava qt6-shadertools milou
 
 # AUR packages (window style & cursor)
 paru -S --needed klassy darkly-bin bibata-cursor-theme-bin
@@ -38,7 +38,7 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. Pass `--include-layout` or `--include-sddm` to pre-select those optional components in the TUI (or include them in CLI mode).
+In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. Pass `--include-layout`, `--include-sddm`, or `--include-krohnkite` to pre-select those optional components in the TUI (or include them in CLI mode).
 
 The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
 
@@ -63,7 +63,7 @@ Dry run does not create backups, call `sudo`, write configuration files, or rest
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, and Plasma themes
+- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, and the Krohnkite KWin script
 - `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Curses TUI & CLI installer
@@ -84,19 +84,16 @@ The optional SDDM component installs the full `system/sddm/themes/MacSDDM` tree 
 
 `system/grub/themes/outer-wilds-grub-theme` contains the theme files used by the reference `system/grub/grub` configuration. The installer deliberately does **not** copy these files, edit `/etc/default/grub`, or run `grub-mkconfig`, because a bad bootloader change can make a system unbootable. If you want to use the theme, install it manually after backing up `/etc/default/grub` and `/boot/grub/grub.cfg`.
 
+### Krohnkite tiling script
+
+`local/share/kwin/scripts/krohnkite` holds the complete Krohnkite KWin tiling script (29 files: `contents/code/script.js`, `contents/config/main.xml`, `contents/ui/`, locales, and icons). It is its own optional component in the installer, listed after **SDDM Login Theme**.
+
+- Select it with `Space` in the TUI, `A` to select all, or pass `--include-krohnkite` in CLI mode. It is **off by default**.
+- The installer copies it to `~/.local/share/kwin/scripts/krohnkite` (backed up first if it already exists).
+- After installing, enable it in **System Settings → Window Management → KWin Scripts → Krohnkite**, then log out or restart KWin.
+- `fish sync-dots` copies the directory back to `$REPO/local/share/kwin/scripts/krohnkite` for version control.
+
 ## Syncing Updates
-## Krohnkite Tiling Script
-
-The Krohnkite KWin tiling script is bundled in the repository at `local/share/kwin/scripts/krohnkite/`. This optional component is now included in the installer target count:
-
-- Repository path: `local/share/kwin/scripts/krohnkite/`
-- **Automatically included** in `./install.sh --dry-run` (appears as `[BACKUP+APPLY] ~/.local/share/kwin/scripts/krohnkite`)
-- **Manual installation required** to actual KWin scripts:
-  `cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/`
-- **Synchronized** via `fish sync-dots` to `$REPO/local/share/kwin/scripts/krohnkite`
-- **Not modified** by the installer to avoid breaking KWin script functionality
-
-The krohnkite target adds 1 additional target to the installer (22 total vs 21 without krohnkite).
 
 The Fish function `sync-dots` copies portable settings into `~/monochrome-plasma`. It intentionally skips the desktop panel layout and lockscreen preferences because those may contain machine-specific state. It also normalizes the Fastfetch home path and syncs the icon theme to the same directory the installer reads.
 
