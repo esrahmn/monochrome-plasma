@@ -1215,13 +1215,33 @@ class TuiInstaller:
         self.add(h - 1, 0, hint[: w - 1], self.color_highlight)
 
     def _setup_colors(self) -> None:
-        # Use terminal defaults so the TUI blends with the user's theme (e.g. btop).
         self.color_text = 0
         self.color_dim = curses.A_DIM
         self.color_border = curses.A_DIM
         self.color_water = curses.A_DIM
         self.color_highlight = curses.A_REVERSE
         self.color_bg = 0
+        try:
+            if curses.has_colors():
+                curses.start_color()
+                curses.use_default_colors()
+                if curses.COLORS >= 256:
+                    curses.init_pair(1, 252, -1)   # soft white text
+                    curses.init_pair(2, 244, -1)   # dim gray
+                    curses.init_pair(3, 240, -1)   # watermark
+                    curses.init_pair(5, -1, 235)    # dark gray background
+                    self.color_text = curses.color_pair(1)
+                    self.color_dim = curses.color_pair(2)
+                    self.color_border = curses.color_pair(2)
+                    self.color_water = curses.color_pair(3)
+                    self.color_bg = curses.color_pair(5)
+        except Exception:
+            pass
+        try:
+            if self.color_bg:
+                self.stdscr.bkgd(" ", self.color_bg)
+        except Exception:
+            pass
 
     def draw(self) -> None:
         self.stdscr.erase()
