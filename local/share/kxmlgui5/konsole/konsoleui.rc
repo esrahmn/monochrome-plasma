@@ -1,6 +1,9 @@
 <?xml version='1.0'?>
 <!DOCTYPE gui SYSTEM 'kpartgui.dtd'>
-<gui name="konsole" version="20">
+<!-- Pinned high on purpose: KXMLGUI only keeps a local override while its
+     version is not older than the one built into Konsole, and Konsole bumps
+     that number between releases. -->
+<gui name="konsole" version="9999">
  <MenuBar>
   <Menu name="file">
    <text>File</text>

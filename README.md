@@ -36,8 +36,9 @@ The desktop layout is its own component (selected by default) because it replace
 
 - Made for a 1536×864 screen; other resolutions may need panel adjustments.
 - The installer fills in this machine's home path and Plasma activity id.
+- Reboot after installing instead of only logging out: plasmashell saves its running layout on exit, and a normal logout can overwrite the freshly installed panel layout.
 - Ships the owner's wallpaper + launcher icon in `local/share/monochrome-plasma/` and installs them to `~/.local/share/monochrome-plasma/`.
-- Also installs the pinned taskbar apps (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude Desktop). Apps your repos don't offer (Steam without `multilib`, Claude Desktop outside CachyOS) are skipped with a message.
+- Also installs the pinned taskbar apps (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude Desktop). Apps your repos don't offer (Steam without `multilib`, Claude Desktop outside CachyOS) are skipped with a message, and their pins are removed from the taskbar instead of leaving dead icons.
 - The Plasma component sets Google Chrome as the default browser (via `kdeglobals`). If you untick the layout, install Chrome yourself or change the default browser.
 
 Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. The SDDM component installs the complete MacSDDM theme before enabling it, so the login screen never points at a missing theme. The bootloader is only touched by the optional GRUB component described below, which is off by default.
@@ -61,7 +62,7 @@ Dry run does not create backups, call `sudo`, write configuration files, or rest
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, Cava, and KWin window rules configs
-- `local/share/` — lockscreen/logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles and menu bar (`kxmlgui5`), Krohnkite script, bundled wallpaper + launcher icon
+- `local/share/` — lockscreen/logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles and menu bar (`kxmlgui5`, version pinned high so Konsole updates do not reset it), Krohnkite script, bundled wallpaper + launcher icon
 - `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations (GRUB is applied by the optional installer group)
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Curses TUI & CLI installer

@@ -83,6 +83,7 @@ from typing import List, Optional, Tuple
 OFFICIAL_PACKAGES = [
     "python",
     "plasma-desktop",
+    "asciiquarium",
     "kde-gtk-config",
     "konsole",
     "fish",
@@ -232,40 +233,46 @@ def _bootstrap_aur_helper(emit) -> Optional[str]:
     return helper
 
 
-def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> None:
+def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> bool:
+    """Install missing packages and report whether everything is available."""
     if not shutil.which("pacman"):
         emit("[DEPS] pacman not found; install packages manually")
-        return
+        return False
 
     missing_official, missing_aur, skipped = missing_dependencies(with_apps)
     if skipped:
         emit("[DEPS] not offered by your repos, skipped: " + " ".join(skipped))
     if not missing_official and not missing_aur:
         emit("[DEPS] all required packages are installed")
-        return
+        return True
+
+    ok = True
 
     if missing_official:
         if dry_run:
             emit("[DEPS] would install via pacman: " + " ".join(missing_official))
         else:
             emit("[DEPS] installing via pacman: " + " ".join(missing_official))
-            subprocess.run(
+            result = subprocess.run(
                 ["sudo", "pacman", "-S", "--needed", "--noconfirm", *missing_official],
                 check=False,
             )
+            if result.returncode != 0:
+                emit("[DEPS] pacman install failed; continuing with configs")
+                ok = False
 
     if not missing_aur:
-        return
+        return ok
 
     if dry_run:
         helper = _aur_helper() or "paru (bootstrap)"
         emit(f"[DEPS] would install via {helper} (AUR): " + " ".join(missing_aur))
-        return
+        return True
 
     helper = _bootstrap_aur_helper(emit)
     if helper is None:
         emit("\n[DEPS] AUR helper unavailable; packages skipped: " + " ".join(missing_aur))
-        return
+        return False
 
     for name in missing_aur:
         group = next(
@@ -285,9 +292,12 @@ def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> None:
                 f"[DEPS] could not install {'/'.join(group)}; "
                 f"run: {helper} -S {' '.join(group)}"
             )
+            ok = False
+
+    return ok
 
 
-def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
+def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     theme_src = repo_dir / "system/grub/themes/outer-wilds-grub-theme"
     ref_grub = repo_dir / "system/grub/grub"
     theme_dst = Path("/boot/grub/themes/outer-wilds-grub-theme")
@@ -296,17 +306,17 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
 
     if not theme_src.exists() or not ref_grub.exists():
         emit("[GRUB] source files missing; skipping")
-        return
+        return True
 
     if not shutil.which("grub-mkconfig"):
         emit("[GRUB] grub-mkconfig not found (GRUB not installed?); skipping")
-        return
+        return True
 
     if dry_run:
         emit("[GRUB] would copy theme to /boot/grub/themes/outer-wilds-grub-theme")
         emit("[GRUB] would merge GRUB_THEME into /etc/default/grub")
         emit("[GRUB] would run: grub-mkconfig -o /boot/grub/grub.cfg")
-        return
+        return True
 
     for target in (grub_default, grub_cfg, theme_dst):
         backup_path(target, backup_dir, elevate_cmd="sudo")
@@ -374,8 +384,9 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
         for line in tail:
             emit(f"[GRUB] {line}")
-        return
+        return False
     emit("[GRUB] bootloader configuration updated")
+    return True
 
 
 def build_groups(repo_dir: Path) -> List[ComponentGroup]:
@@ -758,6 +769,69 @@ def current_activity_id() -> str:
     return ""
 
 
+def _desktop_file(name: str) -> Optional[Path]:
+    if not name.endswith(".desktop"):
+        name += ".desktop"
+    data_dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    bases = [Path.home() / ".local/share/applications"]
+    bases += [Path(directory) / "applications" for directory in data_dirs if directory]
+    for base in bases:
+        path = base / name
+        if path.is_file():
+            return path
+    return None
+
+
+def _desktop_entry_usable(path: Path) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    for line in text.splitlines():
+        if not line.startswith("TryExec="):
+            continue
+        binary = line.split("=", 1)[1].strip()
+        if not binary:
+            return True
+        if os.path.isabs(binary):
+            return Path(binary).exists()
+        return shutil.which(binary) is not None
+    return True
+
+
+def prune_missing_launchers(appletsrc: Path) -> None:
+    """Drop pinned apps whose launcher or binary is not installed.
+
+    The layout pins apps that the installer may have to skip (Steam without
+    multilib, Claude Desktop outside CachyOS). Leaving them pinned would show
+    dead icons in the taskbar, so entries that do not resolve are removed.
+    """
+    try:
+        lines = appletsrc.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+
+    changed = False
+    for index, line in enumerate(lines):
+        if not line.startswith("launchers="):
+            continue
+        kept: List[str] = []
+        for entry in line.split("=", 1)[1].split(","):
+            if not entry or not entry.startswith("applications:"):
+                kept.append(entry)
+                continue
+            path = _desktop_file(entry.split(":", 1)[1])
+            if path is not None and _desktop_entry_usable(path):
+                kept.append(entry)
+            else:
+                changed = True
+        if changed:
+            lines[index] = "launchers=" + ",".join(kept)
+
+    if changed:
+        appletsrc.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+
+
 def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists() or dst.is_symlink():
@@ -799,6 +873,7 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
                 "__MONOCHROME_WALLPAPER__": WALLPAPER_NAME,
             },
         )
+        prune_missing_launchers(dst)
 
 
 def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
@@ -887,14 +962,20 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     print("\033[90m" + "─" * 64 + "\033[0m")
 
     def dep_emit(message: str) -> None:
-        if verbose or "would install" in message or "installing" in message or "could not" in message or "skipped" in message:
+        if verbose or any(
+            marker in message
+            for marker in ("would install", "installing", "could not", "skipped", "failed", "unavailable")
+        ):
             print(f"  \033[90m{message}\033[0m")
 
-    ensure_dependencies(
+    deps_ok = ensure_dependencies(
         dry_run,
         dep_emit,
         any(g.key == "desktop_layout" for g in selected_groups),
     )
+    failed = not dry_run and not deps_ok
+    if failed:
+        print("  \033[90m[DEPS] some packages are missing; continuing with configs\033[0m")
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
         subprocess.run(["sudo", "-v"], check=True)
@@ -924,9 +1005,11 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                     print(f"  \033[90m[{badge}]\033[0m {short_path(dst)} ({describe_source(src)})")
             else:
                 if item.is_sudo and item.special == "grub":
-                    install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m"))
-                    total_applied += 1
-                    grp_applied += 1
+                    if install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m")):
+                        total_applied += 1
+                        grp_applied += 1
+                    else:
+                        failed = True
                 elif item.is_sudo:
                     if backup_path(dst, backup_dir, elevate_cmd="sudo"):
                         total_backed += 1
@@ -966,12 +1049,15 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         print(f"Simulated \033[1;37m{total_applied}\033[0m targets ({total_backed} would be backed up to {short_path(backup_dir)}).")
         print("\033[90mTip: Run ./install.sh in an interactive terminal to launch the TUI.\033[0m\n")
     else:
-        print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
+        if failed:
+            print(f"Applied \033[1;37m{total_applied}\033[0m targets with errors; review the messages above.")
+        else:
+            print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         apply_gtk_gsettings()
-        print("Log out and back in (or reboot) so Plasma and KWin pick up the new config.")
+        print("Reboot now (recommended), so plasmashell cannot overwrite the new layout on exit.")
         if total_backed > 0:
             print(f"Backup saved to: {short_path(backup_dir)}\n")
-    return 0
+    return 1 if failed else 0
 
 
 def _safe_addstr(stdscr, y: int, x: int, text: str, attr: int = 0) -> None:
@@ -1029,6 +1115,7 @@ class TuiInstaller:
         self.last_was_live = False
         self.finished = False
         self.failed = False
+        self.had_errors = False
         self.backup_dir = Path.home() / (
             f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
         )
@@ -1246,7 +1333,7 @@ class TuiInstaller:
             return
 
         if self.finished:
-            title = "FAILED" if self.failed else "COMPLETE"
+            title = "FAILED" if self.failed else ("COMPLETE*" if self.had_errors else "COMPLETE")
         else:
             title = "DRY RUN" if self.dry_run else "INSTALLING"
         self.add(0, 0, f"MONOCHROME-PLASMA // {title}", self.color_text)
@@ -1260,7 +1347,7 @@ class TuiInstaller:
 
         if self.finished:
             status = "failed" if self.failed else (
-                "applied" if self.last_was_live else "simulated"
+                "applied with errors" if self.had_errors else ("applied" if self.last_was_live else "simulated")
             )
             self.add(
                 5,
@@ -1378,6 +1465,7 @@ class TuiInstaller:
         self.mode = "exec"
         self.finished = False
         self.failed = False
+        self.had_errors = False
         self.log = []
         self.progress = 0.0
         self.applied = 0
@@ -1396,7 +1484,9 @@ class TuiInstaller:
             self.draw()
             curses.def_prog_mode()
             curses.endwin()
-            ensure_dependencies(False, print, with_apps)
+            if not ensure_dependencies(False, print, with_apps):
+                self.had_errors = True
+                self.log.append("[WARN] Some packages could not be installed; configs will still be applied.")
             print("\nPress Enter to continue...", end="", flush=True)
             try:
                 input()
@@ -1448,8 +1538,9 @@ class TuiInstaller:
                         ):
                             self.backed += 1
                             group_backed += 1
+                        grub_ok = True
                         if item.special == "grub":
-                            install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
+                            grub_ok = install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
                         elif item.is_sudo:
                             copy_sudo(src, dst, "sudo")
                         elif item.special == "lockscreen_theme":
@@ -1458,8 +1549,11 @@ class TuiInstaller:
                             install_plasma_shell(src, dst)
                         else:
                             copy_regular(src, dst, item.src_rel)
-                        self.applied += 1
-                        group_applied += 1
+                        if grub_ok:
+                            self.applied += 1
+                            group_applied += 1
+                        else:
+                            self.had_errors = True
 
                     self.progress = step / total
                     self.draw()
@@ -1487,11 +1581,15 @@ class TuiInstaller:
         self.finished = True
         if self.failed:
             self.log.append("[FAILED] Installation stopped. Backups are kept.")
+        elif self.had_errors:
+            self.log.append(
+                f"[COMPLETE] {self.applied} targets applied with errors; review the log above."
+            )
         elif self.dry_run:
             self.log.append(f"[COMPLETE] Dry run: {self.applied} targets simulated.")
         else:
             self.log.append(
-                f"[COMPLETE] {self.applied} targets applied. Reboot or reload Plasma."
+                f"[COMPLETE] {self.applied} targets applied. Reboot now (recommended)."
             )
         self.draw()
 
@@ -1518,7 +1616,7 @@ class TuiInstaller:
             if self.mode == "exec":
                 if self.finished:
                     if ch in enter_keys or ch in (ord("q"), ord("Q"), 27):
-                        return 0
+                        return 1 if (self.failed or self.had_errors) else 0
                     if ch in (ord("r"), ord("R")) and self.last_was_live:
                         self.reload_plasma()
                 continue
@@ -1597,6 +1695,10 @@ if __name__ == "__main__":
 PYEOF
 
 if ! command -v python3 >/dev/null 2>&1; then
+    if [ "$AUTO_DRY_RUN" = true ] || [[ " $* " == *" --dry-run "* ]]; then
+        echo "python3 is required even for a dry run." >&2
+        exit 1
+    fi
     echo "python3 is required by the installer; installing python..." >&2
     sudo pacman -S --needed --noconfirm python
 fi
