@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install fish
+        run: sudo apt-get update && sudo apt-get install -y fish
+
+      - name: Shell syntax
+        run: bash -n install.sh
+
+      - name: Python syntax
+        run: |
+          tmp=$(mktemp -d)
+          awk '/^exec 3<< .PYEOF./{flag=1; next} /^PYEOF$/{flag=0} flag' install.sh > "$tmp/i.py"
+          python3 -m py_compile "$tmp/i.py"
+          rm -rf "$tmp"
+
+      - name: Fish syntax
+        run: fish -n config/fish/functions/sync-dots.fish
+
+      - name: Dry run (default)
+        run: ./install.sh --dry-run
+
+      - name: Dry run (all optional components)
+        run: ./install.sh --dry-run --include-layout --include-sddm --include-krohnkite --include-grub
+
+      - name: Dry run (verbose)
+        run: ./install.sh --dry-run --verbose
