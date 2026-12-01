@@ -922,6 +922,7 @@ def _wrap_text(text: str, width: int) -> List[str]:
 class TuiInstaller:
     def __init__(self, stdscr, repo_dir: Path, args: set) -> None:
         self.stdscr = stdscr
+        self._setup_colors()
         self.repo_dir = repo_dir
         self.groups = build_groups(repo_dir)
         self.selected = [g.default_selected for g in self.groups]
@@ -980,21 +981,21 @@ class TuiInstaller:
     def _draw_border(self, h: int, w: int) -> None:
         if h < 3 or w < 4:
             return
-        self.add(0, 0, "┌" + "─" * (w - 3) + "┐", curses.A_DIM)
+        self.add(0, 0, "┌" + "─" * (w - 3) + "┐", self.color_dim)
         for y in range(1, h - 1):
-            self.add(y, 0, "│", curses.A_DIM)
-            self.add(y, w - 2, "│", curses.A_DIM)
-        self.add(h - 1, 0, "└" + "─" * (w - 3) + "┘", curses.A_DIM)
+            self.add(y, 0, "│", self.color_dim)
+            self.add(y, w - 2, "│", self.color_dim)
+        self.add(h - 1, 0, "└" + "─" * (w - 3) + "┘", self.color_dim)
 
     def draw_header(self, h: int, w: int) -> None:
         mode = "DRY-RUN" if self.dry_run else "LIVE"
         title = "Monochrome Plasma Installer"
         mode_str = f"[{mode}]"
         x = max(0, (w - len(title)) // 2)
-        self.add(0, x, title[: w - 1], 0)
+        self.add(0, x, title[: w - 1], self.color_text)
         if w - len(mode_str) - 1 > x + len(title) + 1:
-            self.add(0, w - len(mode_str) - 1, mode_str, curses.A_DIM)
-        self.add(1, 0, "─" * (w - 1), curses.A_DIM)
+            self.add(0, w - len(mode_str) - 1, mode_str, self.color_dim)
+        self.add(1, 0, "─" * (w - 1), self.color_dim)
 
     def draw_footer(self, h: int, w: int) -> None:
         dry = "ON" if self.dry_run else "OFF"
@@ -1004,8 +1005,8 @@ class TuiInstaller:
             "[Space] Toggle  [A] All  [?] Help  [Enter] Apply  [Q] Quit"
         )
         if self.status:
-            self.add(h - 2, 0, self.status[: w - 1], curses.A_DIM)
-        self.add(h - 1, 0, hint[: w - 1], curses.A_REVERSE)
+            self.add(h - 2, 0, self.status[: w - 1], self.color_dim)
+        self.add(h - 1, 0, hint[: w - 1], self.color_highlight)
 
     def draw_help(self, h: int, w: int) -> None:
         lines = [
@@ -1044,16 +1045,16 @@ class TuiInstaller:
     def draw_select(self, h: int, w: int) -> None:
         if h < 18 or w < 70:
             self.add(3, 2, "Terminal too small. Minimum 70x18.", curses.A_BOLD)
-            self.add(4, 2, "Resize the terminal or press Q to quit.", curses.A_DIM)
+            self.add(4, 2, "Resize the terminal or press Q to quit.", self.color_dim)
             return
 
         top = 3
         bottom = h - 3
         left_w = min(50, max(38, w * 45 // 100))
-        self.add(top - 1, 0, "COMPONENTS", curses.A_DIM)
-        self.add(top - 1, left_w + 2, "DETAIL", curses.A_DIM)
+        self.add(top - 1, 0, "COMPONENTS", self.color_dim)
+        self.add(top - 1, left_w + 2, "DETAIL", self.color_dim)
         for y in range(top, bottom):
-            self.add(y, left_w, "│", curses.A_DIM)
+            self.add(y, left_w, "│", self.color_dim)
 
         row = top
         for index, group in enumerate(self.groups):
@@ -1062,7 +1063,7 @@ class TuiInstaller:
             active = index == self.current
             mark = "[x]" if self.selected[index] else "[ ]"
             line1 = f"{mark} {group.title}"
-            attr = curses.A_REVERSE if active else 0
+            attr = self.color_highlight if active else self.color_text
             if self.selected[index] and not active:
                 attr |= 0
             if active:
@@ -1078,7 +1079,7 @@ class TuiInstaller:
                     row,
                     0,
                     ("    " + sub)[: left_w - 1].ljust(left_w - 1),
-                    attr if active else curses.A_DIM,
+                    attr if active else self.color_dim,
                 )
                 row += 1
 
@@ -1086,15 +1087,15 @@ class TuiInstaller:
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
         if group:
-            lines = [(group.title, 0), ("", 0)]
+            lines = [(group.title, self.color_text), ("", 0)]
             for text in _wrap_text(group.note, width):
                 lines.append((text, 0))
             lines.append(("", 0))
-            lines.append(("Installs to:", curses.A_DIM))
+            lines.append(("Installs to:", self.color_dim))
             for text in _wrap_text(group.scope_label, width):
-                lines.append((text, curses.A_DIM))
+                lines.append((text, self.color_dim))
             lines.append(("", 0))
-            lines.append((f"Targets ({len(group.targets)})", curses.A_DIM))
+            lines.append((f"Targets ({len(group.targets)})", self.color_dim))
             max_targets = max(1, bottom - (top + len(lines)) - 1)
             for item in group.targets[:max_targets]:
                 exists = target_exists(item.dst)
@@ -1102,7 +1103,7 @@ class TuiInstaller:
                 lines.append((f"  {badge:<6} {short_path(item.dst)}", 0))
             if len(group.targets) > max_targets:
                 lines.append(
-                    (f"  ... {len(group.targets) - max_targets} more", curses.A_DIM)
+                    (f"  ... {len(group.targets) - max_targets} more", self.color_dim)
                 )
 
             y = top
@@ -1134,14 +1135,14 @@ class TuiInstaller:
                 if py + ph <= bottom:
                     px = x + max(0, width - pw - 5)
                     for ln in pentagram:
-                        self.add(py, px, ln, curses.A_DIM)
+                        self.add(py, px, ln, self.color_water)
                         py += 1
 
         summary = (
             f"{self.selected_count} of {len(self.groups)} components selected"
             f"  |  backup: {short_path(self.backup_dir)}"
         )
-        self.add(bottom, 0, summary[: w - 1], curses.A_DIM)
+        self.add(bottom, 0, summary[: w - 1], self.color_dim)
 
     def draw_confirm(self, h: int, w: int) -> None:
         groups = self.selected_groups()
@@ -1161,11 +1162,11 @@ class TuiInstaller:
         x0 = max(1, (w - box_w) // 2)
 
         for row in range(box_h):
-            self.add(y0 + row, x0, " " * box_w, curses.A_REVERSE)
+            self.add(y0 + row, x0, " " * box_w, self.color_highlight)
         for index, line in enumerate(lines):
-            attr = curses.A_REVERSE
+            attr = self.color_highlight
             if index == 0:
-                attr |= curses.A_DIM
+                attr |= self.color_dim
             self.add(y0 + 1 + index, x0 + 2, line[: box_w - 4], attr)
 
     def draw_exec(self, h: int, w: int) -> None:
@@ -1177,14 +1178,14 @@ class TuiInstaller:
             title = "FAILED" if self.failed else "COMPLETE"
         else:
             title = "DRY RUN" if self.dry_run else "INSTALLING"
-        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", 0)
-        self.add(1, 0, "─" * (w - 1), curses.A_DIM)
+        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", self.color_text)
+        self.add(1, 0, "─" * (w - 1), self.color_dim)
 
         bar_w = max(10, min(50, w - 20))
         progress = max(0.0, min(1.0, self.progress))
         filled = int(bar_w * progress)
         bar = "#" * filled + "-" * (bar_w - filled)
-        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", 0)
+        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", self.color_text)
 
         if self.finished:
             status = "failed" if self.failed else (
@@ -1196,13 +1197,13 @@ class TuiInstaller:
                 f"{self.applied} targets {status}; {self.backed} backed up.",
                 0,
             )
-            self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], curses.A_DIM)
+            self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], self.color_dim)
 
         log_top = 8
         available = h - log_top - 2
         if available > 0:
             for line in self.log[-available:]:
-                self.add(log_top, 0, line[: w - 1], 0)
+                self.add(log_top, 0, line[: w - 1], self.color_text)
                 log_top += 1
 
         if self.finished:
@@ -1211,7 +1212,36 @@ class TuiInstaller:
                 hint = " [Enter] Back   [Q] Quit"
         else:
             hint = " Working... please wait"
-        self.add(h - 1, 0, hint[: w - 1], curses.A_REVERSE)
+        self.add(h - 1, 0, hint[: w - 1], self.color_highlight)
+
+    def _setup_colors(self) -> None:
+        self.color_text = 0
+        self.color_dim = self.color_dim
+        self.color_border = self.color_dim
+        self.color_water = self.color_dim
+        self.color_highlight = self.color_highlight
+        try:
+            if curses.has_colors():
+                curses.start_color()
+                curses.use_default_colors()
+                if curses.COLORS >= 256:
+                    curses.init_pair(1, 252, -1)
+                    curses.init_pair(2, 244, -1)
+                    curses.init_pair(3, 240, -1)
+                    self.color_text = curses.color_pair(1)
+                    self.color_dim = curses.color_pair(2)
+                    self.color_border = curses.color_pair(2)
+                    self.color_water = curses.color_pair(3)
+                    # highlight: white on dark gray bg
+                    curses.init_pair(4, 232, 252)
+                    self.color_highlight = curses.color_pair(4)
+        except Exception:
+            pass
+        # set background
+        try:
+            self.stdscr.bkgd(" ", self.color_dim)
+        except Exception:
+            pass
 
     def draw(self) -> None:
         self.stdscr.erase()
