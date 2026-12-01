@@ -43,7 +43,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     # Strip entries that only make sense on this machine, or belong to tiling
     # scripts that are no longer used, so a sync never re-adds them.
     if test -f "$REPO/config/kglobalshortcutsrc"
-        sed -i -e '/^Polonium/d' -e '/^activate widget [0-9]*=/d' -e '/^switch-to-activity-/d' "$REPO/config/kglobalshortcutsrc"
+        sed -i -e '/^Polonium/d' -e '/^activate widget [0-9]*=/d' -e '/^\[ActivityManager\]/,/^$/d' "$REPO/config/kglobalshortcutsrc"
     end
     if test -f "$REPO/config/kwinrc"
         sed -i -e '/^\[Script-polonium\]/,/^$/d' -e '/^poloniumEnabled=/d' -e '/^\[Tiling\]\[/,/^$/d' -e '/^\[Xwayland\]/,/^$/d' "$REPO/config/kwinrc"
@@ -82,7 +82,12 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"
     __copy_dir "$HOME/.local/share/kwin/scripts/krohnkite" "$REPO/local/share/kwin/scripts/krohnkite"
-    __copy_dir "$HOME/.local/share/monochrome-plasma" "$REPO/local/share/monochrome-plasma"
+    # Merge instead of replace: the repo also bundles assets this machine does not
+    # have (e.g. the classic wallpaper), and a sync must never delete them.
+    if test -d "$HOME/.local/share/monochrome-plasma"
+        mkdir -p "$REPO/local/share/monochrome-plasma"
+        cp -a "$HOME/.local/share/monochrome-plasma/." "$REPO/local/share/monochrome-plasma/"
+    end
     __copy_file "$HOME/.local/share/applications/com.anthropic.Claude.desktop" "$REPO/local/share/applications/com.anthropic.Claude.desktop"
 
     # 4. SDDM & GRUB configs (when readable without root).

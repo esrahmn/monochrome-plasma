@@ -1,5 +1,5 @@
 [Compositing]
-AllowTearing=false
+LatencyPolicy=Low
 
 [Desktops]
 Id_1=50fd5586-ff34-49ff-a86d-8ddf7873096e
@@ -18,13 +18,15 @@ Name_4=4
 Name_5=music
 Name_6=game
 Name_7=server
-Name_8=code
+Name_8=\scode
 Name_9=other
 Number=9
 Rows=1
 
 [Effect-blur]
-BlurStrength=6
+BlurStrength=2
+NoiseStrength=1
+Saturation=177
 
 [MouseBindings]
 CommandAll1=Move
@@ -33,7 +35,8 @@ CommandAll3=Resize
 CommandAllKey=Meta
 
 [Plugins]
-blurEnabled=true
+blurEnabled=false
+contrastEnabled=false
 cubeEnabled=true
 krohnkiteEnabled=true
 magiclampEnabled=true
@@ -65,6 +68,9 @@ stackedLayoutEnabled=false
 stairLayoutEnabled=false
 threeColumnLayoutEnabled=false
 tileLayoutOrder=2
+
+[Windows]
+AllowTearing=true
 
 [org.kde.kdecoration2]
 BorderSize=None
