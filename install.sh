@@ -991,7 +991,7 @@ class TuiInstaller:
         title = "Monochrome Plasma Installer"
         mode_str = f"[{mode}]"
         x = max(0, (w - len(title)) // 2)
-        self.add(0, x, title[: w - 1], curses.A_DIM)
+        self.add(0, x, title[: w - 1], 0)
         if w - len(mode_str) - 1 > x + len(title) + 1:
             self.add(0, w - len(mode_str) - 1, mode_str, curses.A_DIM)
         self.add(1, 0, "─" * (w - 1), curses.A_DIM)
@@ -1062,9 +1062,9 @@ class TuiInstaller:
             active = index == self.current
             mark = "[x]" if self.selected[index] else "[ ]"
             line1 = f"{mark} {group.title}"
-            attr = (curses.A_REVERSE | curses.A_DIM) if active else curses.A_DIM
+            attr = curses.A_REVERSE if active else 0
             if self.selected[index] and not active:
-                attr |= curses.A_DIM
+                attr |= 0
             if active:
                 attr |= 0
             self.add(row, 0, line1[: left_w - 1].ljust(left_w - 1), attr)
@@ -1086,7 +1086,7 @@ class TuiInstaller:
         width = w - x - 1
         group = self.groups[self.current] if self.groups else None
         if group:
-            lines = [(group.title, curses.A_DIM), ("", 0)]
+            lines = [(group.title, 0), ("", 0)]
             for text in _wrap_text(group.note, width):
                 lines.append((text, 0))
             lines.append(("", 0))
@@ -1177,14 +1177,14 @@ class TuiInstaller:
             title = "FAILED" if self.failed else "COMPLETE"
         else:
             title = "DRY RUN" if self.dry_run else "INSTALLING"
-        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", curses.A_DIM)
+        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", 0)
         self.add(1, 0, "─" * (w - 1), curses.A_DIM)
 
         bar_w = max(10, min(50, w - 20))
         progress = max(0.0, min(1.0, self.progress))
         filled = int(bar_w * progress)
         bar = "#" * filled + "-" * (bar_w - filled)
-        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", curses.A_DIM)
+        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", 0)
 
         if self.finished:
             status = "failed" if self.failed else (
@@ -1194,7 +1194,7 @@ class TuiInstaller:
                 5,
                 0,
                 f"{self.applied} targets {status}; {self.backed} backed up.",
-                curses.A_DIM,
+                0,
             )
             self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], curses.A_DIM)
 
