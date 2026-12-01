@@ -38,7 +38,7 @@ The desktop layout is its own component (selected by default) because it replace
 - The installer fills in this machine's home path and Plasma activity id.
 - Ships the owner's wallpaper + launcher icon in `local/share/monochrome-plasma/` and installs them to `~/.local/share/monochrome-plasma/`.
 - Also installs the pinned taskbar apps (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude Desktop). Apps your repos don't offer (Steam without `multilib`, Claude Desktop outside CachyOS) are skipped with a message.
-- The Plasma component sets Google Chrome as the default browser. If you untick the layout, install Chrome yourself or change the default browser.
+- The Plasma component sets Google Chrome as the default browser (via `kdeglobals`). If you untick the layout, install Chrome yourself or change the default browser.
 
 Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. The SDDM component installs the complete MacSDDM theme before enabling it, so the login screen never points at a missing theme. The bootloader is only touched by the optional GRUB component described below, which is off by default.
 
@@ -86,7 +86,7 @@ The optional **GRUB Boot Theme** component (off by default) copies `system/grub/
 
 `local/share/kwin/scripts/krohnkite` holds the complete Krohnkite KWin tiling script (29 files: `contents/code/script.js`, `contents/config/main.xml`, `contents/ui/`, locales, and icons). It is its own optional component in the installer, listed after **SDDM Login Theme**.
 
-- Select it with `Space` in the TUI, `A` to select all, or pass `--include-krohnkite` in CLI mode. It is **off by default**.
+- Select it with `Space` in the TUI, `A` to select all, or pass `--include-krohnkite` in CLI mode. It is **off by default** and listed after **GRUB Boot Theme** in the TUI.
 - The installer copies it to `~/.local/share/kwin/scripts/krohnkite` (backed up first if it already exists).
 - After installing, enable it in **System Settings → Window Management → KWin Scripts → Krohnkite**, then log out or restart KWin.
 - `fish sync-dots` copies the directory back to `$REPO/local/share/kwin/scripts/krohnkite` for version control.
