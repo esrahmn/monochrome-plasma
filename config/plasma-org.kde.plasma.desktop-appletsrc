@@ -18,6 +18,7 @@ wallpaperplugin=org.kde.image
 
 [Containments][75][Wallpaper][org.kde.image][General]
 DynamicMode=2
+Image=file://__MONOCHROME_HOME__/.local/share/monochrome-plasma/wallpaper.png
 SlidePaths=/usr/share/wallpapers/
 
 [Containments][76]
@@ -56,6 +57,7 @@ DialogWidth=810
 [Containments][76][Applets][77][Configuration][General]
 favoritesPortedToKAstats=true
 highlightNewlyInstalledApps=false
+icon=__MONOCHROME_HOME__/.local/share/monochrome-plasma/launcher-icon.png
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
 
 [Containments][76][Applets][77][Configuration][Shortcuts]

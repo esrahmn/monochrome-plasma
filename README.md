@@ -16,19 +16,9 @@ For the complete walkthrough—including prerequisites, installer modes, optiona
 
 ## Requirements
 
-Install the desktop packages before applying their configurations:
+None beyond a fresh **CachyOS / Arch Linux** installation with `sudo`, `git`, and network access. `./install.sh` installs every required package itself (official repositories via `pacman`, AUR via `paru`/`yay`, bootstrapping `paru` if no helper is present), including **Klassy**, **Darkly**, **Bibata-Modern-Classic** cursor, **Inter**, and **JetBrainsMono Nerd Font**. The **Monochrome Plasma** GTK theme is bundled in `local/share/themes/MonoPlasma` and installed by `./install.sh`; no separate GTK theme build is required.
 
-```bash
-# Official repositories
-sudo pacman -S --needed python plasma-desktop konsole fish starship fastfetch cava qt6-shadertools milou
-
-# AUR packages (window style & cursor)
-paru -S --needed klassy darkly-bin bibata-cursor-theme-bin
-```
-
-The **Monochrome Plasma** GTK theme is bundled in `local/share/themes/MonoPlasma` and installed by `./install.sh`; no separate GTK theme build is required.
-
-The configs use **Inter** and **JetBrainsMono Nerd Font**; install those fonts if you want the same typography. The installer uses Python's built-in `curses` module, so it needs no PySide6 or Qt GUI dependency.
+The installer uses Python's built-in `curses` module, so it needs no PySide6 or Qt GUI dependency. Python itself is installed by the installer if it is missing.
 
 ## Installation
 
@@ -38,9 +28,9 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. Pass `--include-layout`, `--include-sddm`, or `--include-krohnkite` to pre-select those optional components in the TUI (or include them in CLI mode).
+In an interactive terminal, `./install.sh` opens the curses TUI installer where you can move with `↑/↓`, toggle components with `Space`, switch **Dry run** (`D`) or **Verbose** (`V`), and press `Enter` to apply. Use `./install.sh --cli` for plain terminal output, or `./install.sh --dry-run` for a non-interactive simulation. When run without an interactive terminal (for example through a pipe), the installer automatically stays in dry-run mode; add `--cli` to apply changes non-interactively. Pass `--include-layout`, `--include-sddm`, or `--include-krohnkite` to pre-select those optional components in the TUI (or include them in CLI mode).
 
-The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It no longer points to the repository owner's wallpaper or custom icon; wallpaper and icon choices remain under the user's control.
+The desktop layout is a separate optional choice because it replaces the current panel, widgets, and application favorites. It is not included in the general Plasma/GTK selection. The layout preview config was made at 1536×864, so users with a different screen size may need to adjust panel positions. It now ships the owner's wallpaper and launcher icon inside the repo (`local/share/monochrome-plasma/`), and the installer writes them to `~/.local/share/monochrome-plasma/` with the correct home path, so the layout looks identical after a fresh install.
 
 Existing user configs selected for replacement are backed up to `~/.backup-monochrome-plasma-<timestamp>/` before installation. If the optional SDDM component replaces system files, their backups are stored under the same folder's `system/` subdirectory. The SDDM component installs the complete MacSDDM theme before enabling it, so the login screen never points at a missing theme. GRUB settings and the `outer-wilds-grub-theme` files are included for manual use only; the installer never edits `/etc/default/grub`, regenerates `grub.cfg`, or touches the bootloader.
 
@@ -63,7 +53,7 @@ Dry run does not create backups, call `sudo`, write configuration files, or rest
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, and Cava configs
-- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, and the Krohnkite KWin script
+- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, the Krohnkite KWin script, and the bundled wallpaper + launcher icon
 - `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Curses TUI & CLI installer

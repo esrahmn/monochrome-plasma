@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 USE_CLI=false
+CLI_FORCE=false
 for arg in "$@"; do
     case "$arg" in
         -h|--help)
@@ -35,16 +36,27 @@ TUI keys:
 USAGE
             exit 0
             ;;
-        --dry-run|--cli)
+        --dry-run)
             USE_CLI=true
+            ;;
+        --cli)
+            USE_CLI=true
+            CLI_FORCE=true
             ;;
     esac
 done
 
 # Fall back to plain CLI when there is no usable interactive terminal.
+# Without an explicit --cli flag this stays in dry-run mode so piping the
+# installer into another command can never change the system by accident.
+AUTO_DRY_RUN=false
 if [ "$USE_CLI" = false ]; then
     if [ ! -t 0 ] || [ ! -t 1 ] || [ -z "${TERM:-}" ] || [ "${TERM:-}" = "dumb" ]; then
         USE_CLI=true
+        if [ "$CLI_FORCE" = false ]; then
+            AUTO_DRY_RUN=true
+            echo "No interactive terminal detected: running dry-run. Use --cli for a live install." >&2
+        fi
     fi
 fi
 
@@ -57,11 +69,34 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import textwrap
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Tuple
+
+
+OFFICIAL_PACKAGES = [
+    "python",
+    "plasma-desktop",
+    "konsole",
+    "fish",
+    "starship",
+    "fastfetch",
+    "cava",
+    "milou",
+    "qt6-shadertools",
+    "inter-font",
+    "ttf-jetbrains-mono-nerd",
+]
+
+# Each entry lists acceptable package names; the first missing one is installed.
+AUR_PACKAGE_GROUPS = [
+    ["klassy"],
+    ["darkly", "darkly-bin"],
+    ["bibata-cursor-theme-bin"],
+]
 
 
 @dataclass
@@ -82,6 +117,127 @@ class ComponentGroup:
     default_selected: bool
     requires_sudo: bool = False
     targets: List[TargetItem] = field(default_factory=list)
+
+
+def _package_installed(name: str) -> bool:
+    return (
+        subprocess.run(
+            ["pacman", "-Qq", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
+def _aur_helper() -> Optional[str]:
+    for helper in ("paru", "yay"):
+        if shutil.which(helper):
+            return helper
+    return None
+
+
+def missing_dependencies() -> Tuple[List[str], List[str]]:
+    missing_official = [p for p in OFFICIAL_PACKAGES if not _package_installed(p)]
+    missing_aur = [
+        group[0]
+        for group in AUR_PACKAGE_GROUPS
+        if not any(_package_installed(name) for name in group)
+    ]
+    return missing_official, missing_aur
+
+
+def _bootstrap_aur_helper(emit) -> Optional[str]:
+    helper = _aur_helper()
+    if helper:
+        return helper
+
+    if not shutil.which("makepkg"):
+        emit("[DEPS] installing base-devel and git for AUR builds")
+        subprocess.run(
+            ["sudo", "pacman", "-S", "--needed", "--noconfirm", "base-devel", "git"],
+            check=False,
+        )
+
+    build_dir = Path(tempfile.mkdtemp(prefix="monochrome-paru-"))
+    try:
+        emit("[DEPS] bootstrapping paru-bin from AUR")
+        clone = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth=1",
+                "https://aur.archlinux.org/paru-bin.git",
+                str(build_dir / "paru-bin"),
+            ],
+            check=False,
+        )
+        if clone.returncode == 0:
+            subprocess.run(
+                ["makepkg", "-si", "--noconfirm"],
+                cwd=build_dir / "paru-bin",
+                check=False,
+            )
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+    helper = _aur_helper()
+    if helper is None:
+        emit("[DEPS] paru bootstrap failed; install paru/yay manually")
+    return helper
+
+
+def ensure_dependencies(dry_run: bool, emit) -> None:
+    if not shutil.which("pacman"):
+        emit("[DEPS] pacman not found; install packages manually")
+        return
+
+    missing_official, missing_aur = missing_dependencies()
+    if not missing_official and not missing_aur:
+        emit("[DEPS] all required packages are installed")
+        return
+
+    if missing_official:
+        if dry_run:
+            emit("[DEPS] would install via pacman: " + " ".join(missing_official))
+        else:
+            emit("[DEPS] installing via pacman: " + " ".join(missing_official))
+            subprocess.run(
+                ["sudo", "pacman", "-S", "--needed", "--noconfirm", *missing_official],
+                check=False,
+            )
+
+    if not missing_aur:
+        return
+
+    if dry_run:
+        helper = _aur_helper() or "paru (bootstrap)"
+        emit(f"[DEPS] would install via {helper} (AUR): " + " ".join(missing_aur))
+        return
+
+    helper = _bootstrap_aur_helper(emit)
+    if helper is None:
+        emit("\n[DEPS] AUR helper unavailable; packages skipped: " + " ".join(missing_aur))
+        return
+
+    for name in missing_aur:
+        group = next(
+            (g for g in AUR_PACKAGE_GROUPS if g[0] == name), [name]
+        )
+        for candidate in group:
+            emit(f"[DEPS] installing {candidate} from AUR via {helper}")
+            result = subprocess.run(
+                [helper, "-S", "--needed", "--noconfirm", candidate],
+                check=False,
+            )
+            if result.returncode == 0:
+                break
+        else:
+            emit(
+                f"[DEPS] could not install {'/'.join(group)}; "
+                f"run: {helper} -S {' '.join(group)}"
+            )
 
 
 def build_groups(repo_dir: Path) -> List[ComponentGroup]:
@@ -144,6 +300,13 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         for sub in theme_subpaths
         if (repo_dir / "local/share" / sub).exists()
     ]
+    if (repo_dir / "local/share/monochrome-plasma").exists():
+        theme_targets.append(
+            TargetItem(
+                "local/share/monochrome-plasma",
+                home / ".local/share/monochrome-plasma",
+            )
+        )
 
     cli_targets = []
     for item in ["fish", "starship.toml", "fastfetch", "cava", "konsolerc"]:
@@ -377,16 +540,25 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     else:
         shutil.copy2(src, dst)
 
+    home_json = json.dumps(str(Path.home()))[1:-1]
+
+    def substitute_home(path: Path) -> None:
+        if not path.is_file():
+            return
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            return
+        if "__MONOCHROME_HOME__" in content:
+            path.write_text(
+                content.replace("__MONOCHROME_HOME__", home_json),
+                encoding="utf-8",
+            )
+
     if src_rel == "config/fastfetch":
-        fastfetch_cfg = dst / "config.jsonc"
-        if fastfetch_cfg.is_file():
-            home_json = json.dumps(str(Path.home()))[1:-1]
-            content = fastfetch_cfg.read_text(encoding="utf-8")
-            if "__MONOCHROME_HOME__" in content:
-                fastfetch_cfg.write_text(
-                    content.replace("__MONOCHROME_HOME__", home_json),
-                    encoding="utf-8",
-                )
+        substitute_home(dst / "config.jsonc")
+    elif src_rel == "config/plasma-org.kde.plasma.desktop-appletsrc":
+        substitute_home(dst)
 
 
 def run_cli_mode(repo_dir: Path, args: set) -> int:
@@ -412,6 +584,12 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
 
     print(f"\033[1;37mMONOCHROME-PLASMA\033[0m  \033[90m//\033[0m  CLI Installer [\033[1m{mode_tag}\033[0m]")
     print("\033[90m" + "─" * 64 + "\033[0m")
+
+    def dep_emit(message: str) -> None:
+        if verbose or "would install" in message or "installing" in message or "could not" in message:
+            print(f"  \033[90m{message}\033[0m")
+
+    ensure_dependencies(dry_run, dep_emit)
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
         subprocess.run(["sudo", "-v"], check=True)
@@ -772,6 +950,24 @@ class TuiInstaller:
         self.log.append(f"[{mode_txt}] Starting installation...")
         self.draw()
 
+        if self.dry_run:
+            ensure_dependencies(True, lambda message: self.log.append(message))
+            self.draw()
+        else:
+            self.log.append("[DEPS] Checking packages (pacman + AUR helper)...")
+            self.draw()
+            curses.def_prog_mode()
+            curses.endwin()
+            ensure_dependencies(False, print)
+            print("\nPress Enter to continue...", end="", flush=True)
+            try:
+                input()
+            except EOFError:
+                pass
+            self.stdscr.refresh()
+            self.stdscr.clear()
+            self.draw()
+
         if not self.dry_run and any(group.requires_sudo for group in groups):
             if not self.authenticate_sudo():
                 self.log.append("[ERROR] sudo authentication failed or was cancelled.")
@@ -941,6 +1137,14 @@ if __name__ == "__main__":
     sys.exit(rc)
 PYEOF
 
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "python3 is required by the installer; installing python..." >&2
+    sudo pacman -S --needed --noconfirm python
+fi
+
 CLI_FLAG=0
 [ "$USE_CLI" = true ] && CLI_FLAG=1
+if [ "$AUTO_DRY_RUN" = true ]; then
+    set -- "$@" --dry-run
+fi
 exec python3 /dev/fd/3 "$REPO_DIR" "$CLI_FLAG" "$@"
