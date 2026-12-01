@@ -61,7 +61,7 @@ Dry run does not create backups, call `sudo`, write configuration files, or rest
 ## Components
 
 - `config/` — KDE Plasma, KWin, Klassy, GTK, Konsole, Fish, Starship, Fastfetch, Cava, and KWin window rules configs
-- `local/share/` — Monochrome Plasma lockscreen and logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, the Krohnkite KWin script, and the bundled wallpaper + launcher icon
+- `local/share/` — lockscreen/logout QML, icons, GTK theme, color schemes, Plasma themes, Konsole profiles, Krohnkite script, bundled wallpaper + launcher icon
 - `system/` — complete MacSDDM login theme, `outer-wilds-grub-theme`, and reference configurations (GRUB is applied by the optional installer group)
 - `screenshots/` — Desktop, fullscreen, lockscreen, and logout previews
 - `install.sh` — Curses TUI & CLI installer
