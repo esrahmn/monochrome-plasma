@@ -530,7 +530,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="lockscreen",
             title="Monochrome Plasma Lockscreen",
-            subtitle="Custom QML lockscreen override + logout prompt",
+            subtitle="Custom QML lockscreen + logout prompt",
             note="Links shared Plasma shell files from /usr/share and copies the tracked lockscreen and logout QML.",
             scope_label="~/.local/share/plasma/shells/org.kde.plasma.desktop",
             default_selected=True,
