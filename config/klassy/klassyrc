@@ -86,7 +86,7 @@ ColorizeWindowOutlineWithButton=false
 DrawTitleBarSeparator=false
 IconSize=IconSmall
 MatchTitleBarToApplicationColor=true
-WindowCornerRadius=13
+WindowCornerRadius=11.5
 
 [Windeco Exception 0]
 BorderSize=0
