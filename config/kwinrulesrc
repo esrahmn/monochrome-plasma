@@ -1,35 +1,12 @@
-[0e4e82b2-a4aa-4617-9086-32f949566f7f]
-Description=sky cotl
-clientmachine=localhost
-desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
-desktopsrule=2
-opacityactiverule=2
-opacityinactiverule=2
-wmclass=wine64-preloader steam_app_2325290
-wmclasscomplete=true
-wmclassmatch=1
-
-[36f38324-6d67-4eef-b611-019381546b52]
-Description=re 3 remake
-clientmachine=localhost
-desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
-desktopsrule=2
-opacityactiverule=2
-opacityinactiverule=2
-wmclass=steam_app_952060 steam_app_952060
-wmclasscomplete=true
-wmclassmatch=1
-
 [570f1177-64d7-4c1c-95c9-8587f3d97e9e]
-Description=steam
-clientmachine=localhost
+Description=steam & games
 desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
 desktopsrule=2
 opacityactiverule=2
 opacityinactiverule=2
-wmclass=steamwebhelper steam
+wmclass=(steamwebhelper steam|.*steam_app_.*)
 wmclasscomplete=true
-wmclassmatch=1
+wmclassmatch=3
 
 [5bed632b-076a-4f80-8381-e120b8d6180a]
 Description=discord
@@ -73,35 +50,12 @@ wmclasscomplete=true
 wmclassmatch=3
 
 [General]
-Order=74ecc5cc-97e7-49d2-9dfc-5a890a871280,8344939f-5828-4300-9ee9-cfe9051adc99,5bed632b-076a-4f80-8381-e120b8d6180a,36f38324-6d67-4eef-b611-019381546b52,0e4e82b2-a4aa-4617-9086-32f949566f7f,cd066182-1d67-4621-8e4a-2fc0665cd135,cc2e7068-bc2a-4737-b16e-de5407cee0d1,570f1177-64d7-4c1c-95c9-8587f3d97e9e,b2ea6bee-789a-451f-8aa9-7ce60535be45,6c198a06-228c-41b6-a7ba-b6d4a01f0ea5,89879ccc-6847-4adf-924e-6cd569d0ed1a
+Order=74ecc5cc-97e7-49d2-9dfc-5a890a871280,8344939f-5828-4300-9ee9-cfe9051adc99,5bed632b-076a-4f80-8381-e120b8d6180a,570f1177-64d7-4c1c-95c9-8587f3d97e9e,b2ea6bee-789a-451f-8aa9-7ce60535be45,6c198a06-228c-41b6-a7ba-b6d4a01f0ea5,89879ccc-6847-4adf-924e-6cd569d0ed1a
 
 [b2ea6bee-789a-451f-8aa9-7ce60535be45]
 Description=music
-clientmachine=localhost
 desktops=f5e6fdc1-a238-4780-b222-54b790dcb1fd
 desktopsrule=2
 wmclass=spotify Spotify
-wmclasscomplete=true
-wmclassmatch=1
-
-[cc2e7068-bc2a-4737-b16e-de5407cee0d1]
-Description=gta v
-clientmachine=localhost
-desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
-desktopsrule=2
-opacityactiverule=2
-opacityinactiverule=2
-wmclass=steam_app_271590 steam_app_271590
-wmclasscomplete=true
-wmclassmatch=1
-
-[cd066182-1d67-4621-8e4a-2fc0665cd135]
-Description=ets2
-clientmachine=localhost
-desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
-desktopsrule=2
-opacityactiverule=2
-opacityinactiverule=2
-wmclass=steam_app_227300 steam_app_227300
 wmclasscomplete=true
 wmclassmatch=1
