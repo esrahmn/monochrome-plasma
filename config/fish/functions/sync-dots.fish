@@ -48,9 +48,6 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     if test -f "$REPO/config/kwinrc"
         sed -i -e '/^\[Script-polonium\]/,/^$/d' -e '/^poloniumEnabled=/d' -e '/^\[Tiling\]\[/,/^$/d' -e '/^\[Xwayland\]/,/^$/d' "$REPO/config/kwinrc"
     end
-    if test -f "$REPO/config/kdeglobals"
-        sed -i '/^BrowserApplication=/d' "$REPO/config/kdeglobals"
-    end
     __copy_file "$HOME/.config/kwinrulesrc" "$REPO/config/kwinrulesrc"
     __copy_dir "$HOME/.config/klassy" "$REPO/config/klassy"
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"
@@ -86,6 +83,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"
     __copy_dir "$HOME/.local/share/kwin/scripts/krohnkite" "$REPO/local/share/kwin/scripts/krohnkite"
     __copy_dir "$HOME/.local/share/monochrome-plasma" "$REPO/local/share/monochrome-plasma"
+    __copy_file "$HOME/.local/share/applications/com.anthropic.Claude.desktop" "$REPO/local/share/applications/com.anthropic.Claude.desktop"
 
     # 4. SDDM & GRUB configs (when readable without root).
     __copy_dir "/etc/sddm.conf.d" "$REPO/system/sddm/sddm.conf.d"

@@ -101,6 +101,17 @@ AUR_PACKAGE_GROUPS = [
     ["bibata-cursor-theme-bin"],
 ]
 
+# Apps pinned in the taskbar of the Desktop Layout. They are only installed when
+# that component is selected, so the launcher never shows dead icons. Repo
+# packages this system's repos do not offer (steam without multilib,
+# claude-desktop outside CachyOS) are skipped with a message, not an error.
+APP_PACKAGES = ["dolphin", "discord", "steam", "claude-desktop"]
+APP_AUR_PACKAGE_GROUPS = [
+    ["google-chrome"],
+    ["spotify"],
+    ["visual-studio-code-bin"],
+]
+
 
 @dataclass
 class TargetItem:
@@ -134,6 +145,18 @@ def _package_installed(name: str) -> bool:
     )
 
 
+def _repo_has(name: str) -> bool:
+    return (
+        subprocess.run(
+            ["pacman", "-Si", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
 def _aur_helper() -> Optional[str]:
     for helper in ("paru", "yay"):
         if shutil.which(helper):
@@ -141,14 +164,27 @@ def _aur_helper() -> Optional[str]:
     return None
 
 
-def missing_dependencies() -> Tuple[List[str], List[str]]:
+def missing_dependencies(
+    with_apps: bool = False,
+) -> Tuple[List[str], List[str], List[str]]:
+    """Return (pacman packages to install, AUR groups to install, apps no repo offers)."""
     missing_official = [p for p in OFFICIAL_PACKAGES if not _package_installed(p)]
+    aur_groups = AUR_PACKAGE_GROUPS + (APP_AUR_PACKAGE_GROUPS if with_apps else [])
     missing_aur = [
         group[0]
-        for group in AUR_PACKAGE_GROUPS
+        for group in aur_groups
         if not any(_package_installed(name) for name in group)
     ]
-    return missing_official, missing_aur
+    skipped: List[str] = []
+    if with_apps:
+        for name in APP_PACKAGES:
+            if _package_installed(name):
+                continue
+            if _repo_has(name):
+                missing_official.append(name)
+            else:
+                skipped.append(name)
+    return missing_official, missing_aur, skipped
 
 
 def _bootstrap_aur_helper(emit) -> Optional[str]:
@@ -191,12 +227,14 @@ def _bootstrap_aur_helper(emit) -> Optional[str]:
     return helper
 
 
-def ensure_dependencies(dry_run: bool, emit) -> None:
+def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> None:
     if not shutil.which("pacman"):
         emit("[DEPS] pacman not found; install packages manually")
         return
 
-    missing_official, missing_aur = missing_dependencies()
+    missing_official, missing_aur, skipped = missing_dependencies(with_apps)
+    if skipped:
+        emit("[DEPS] not offered by your repos, skipped: " + " ".join(skipped))
     if not missing_official and not missing_aur:
         emit("[DEPS] all required packages are installed")
         return
@@ -226,7 +264,8 @@ def ensure_dependencies(dry_run: bool, emit) -> None:
 
     for name in missing_aur:
         group = next(
-            (g for g in AUR_PACKAGE_GROUPS if g[0] == name), [name]
+            (g for g in AUR_PACKAGE_GROUPS + APP_AUR_PACKAGE_GROUPS if g[0] == name),
+            [name],
         )
         for candidate in group:
             emit(f"[DEPS] installing {candidate} from AUR via {helper}")
@@ -373,6 +412,16 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             )
         )
 
+    claude_entry = "local/share/applications/com.anthropic.Claude.desktop"
+    if layout_targets and (repo_dir / claude_entry).exists():
+        # The taskbar pins this launcher; the app only writes it after first run.
+        layout_targets.append(
+            TargetItem(
+                claude_entry,
+                home / ".local/share/applications/com.anthropic.Claude.desktop",
+            )
+        )
+
     lockscreen_targets = []
     if (repo_dir / "local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen").exists():
         lockscreen_targets.append(
@@ -459,7 +508,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="desktop_layout",
             title="Desktop Layout",
             subtitle="Replaces panels, docks & launcher favorites",
-            note="CAUTION: Replaces plasma-org.kde.plasma.desktop-appletsrc (panels & pinned apps).",
+            note="CAUTION: Replaces plasma-org.kde.plasma.desktop-appletsrc (panels & pinned apps) and installs the pinned apps: Chrome, Spotify, VS Code, Discord, Steam, Claude, Dolphin.",
             scope_label="~/.config/ (Plasma applets & panel layout)",
             default_selected=True,
             targets=layout_targets,
@@ -746,10 +795,14 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     print("\033[90m" + "─" * 64 + "\033[0m")
 
     def dep_emit(message: str) -> None:
-        if verbose or "would install" in message or "installing" in message or "could not" in message:
+        if verbose or "would install" in message or "installing" in message or "could not" in message or "skipped" in message:
             print(f"  \033[90m{message}\033[0m")
 
-    ensure_dependencies(dry_run, dep_emit)
+    ensure_dependencies(
+        dry_run,
+        dep_emit,
+        any(g.key == "desktop_layout" for g in selected_groups),
+    )
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
         subprocess.run(["sudo", "-v"], check=True)
@@ -1121,15 +1174,16 @@ class TuiInstaller:
         self.log.append(f"[{mode_txt}] Starting installation...")
         self.draw()
 
+        with_apps = any(group.key == "desktop_layout" for group in groups)
         if self.dry_run:
-            ensure_dependencies(True, lambda message: self.log.append(message))
+            ensure_dependencies(True, lambda message: self.log.append(message), with_apps)
             self.draw()
         else:
             self.log.append("[DEPS] Checking packages (pacman + AUR helper)...")
             self.draw()
             curses.def_prog_mode()
             curses.endwin()
-            ensure_dependencies(False, print)
+            ensure_dependencies(False, print, with_apps)
             print("\nPress Enter to continue...", end="", flush=True)
             try:
                 input()
