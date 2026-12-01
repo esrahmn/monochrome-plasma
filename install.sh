@@ -1217,6 +1217,7 @@ class TuiInstaller:
     def _setup_colors(self) -> None:
         self.color_text = 0
         self.color_dim = curses.A_DIM
+        self.color_bg = 0
         self.color_border = self.color_dim
         self.color_water = self.color_dim
         self.color_highlight = curses.A_REVERSE
@@ -1225,9 +1226,9 @@ class TuiInstaller:
                 curses.start_color()
                 curses.use_default_colors()
                 if curses.COLORS >= 256:
-                    curses.init_pair(1, 252, -1)
-                    curses.init_pair(2, 244, -1)
-                    curses.init_pair(3, 240, -1)
+                    curses.init_pair(1, 255, -1)
+                    curses.init_pair(2, 250, -1)
+                    curses.init_pair(3, 244, -1)
                     self.color_text = curses.color_pair(1)
                     self.color_dim = curses.color_pair(2)
                     self.color_border = curses.color_pair(2)
@@ -1235,11 +1236,13 @@ class TuiInstaller:
                     # highlight: white on dark gray bg
                     curses.init_pair(4, 232, 252)
                     self.color_highlight = curses.color_pair(4)
+                    curses.init_pair(5, -1, 235)
+                    self.color_bg = curses.color_pair(5)
         except Exception:
             pass
         # set background
         try:
-            self.stdscr.bkgd(" ", self.color_dim)
+            self.stdscr.bkgd(" ", self.color_bg if self.color_bg else 0)
         except Exception:
             pass
 
