@@ -1216,10 +1216,10 @@ class TuiInstaller:
 
     def _setup_colors(self) -> None:
         self.color_text = 0
-        self.color_dim = self.color_dim
+        self.color_dim = curses.A_DIM
         self.color_border = self.color_dim
         self.color_water = self.color_dim
-        self.color_highlight = self.color_highlight
+        self.color_highlight = curses.A_REVERSE
         try:
             if curses.has_colors():
                 curses.start_color()
