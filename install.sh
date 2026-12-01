@@ -25,6 +25,7 @@ Options:
   --include-krohnkite Select Krohnkite tiling script
   --include-grub      Select GRUB boot theme (backs up bootloader files)
   --wallpaper-classic Use the original wallpaper instead of the new default
+  --reload           Restart KWin + plasmashell after a successful install
   -h, --help         Show this help message
 
 TUI keys:
@@ -34,6 +35,7 @@ TUI keys:
   D                 Toggle dry run
   V                 Toggle verbose
   Enter             Apply (or confirm)
+  R                 Reload KWin/Plasma after the install
   Q / Esc           Quit
 USAGE
             exit 0
@@ -699,6 +701,37 @@ def apply_gtk_gsettings() -> None:
     )
 
 
+def reload_plasma_session(emit=print) -> bool:
+    """Reconfigure KWin and restart plasmashell so new settings take effect."""
+    ok = True
+    if shutil.which("qdbus6"):
+        result = subprocess.run(
+            ["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        ok = ok and result.returncode == 0
+    else:
+        ok = False
+    if shutil.which("systemctl"):
+        result = subprocess.run(
+            ["systemctl", "--user", "restart", "plasma-plasmashell.service"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        ok = ok and result.returncode == 0
+    else:
+        ok = False
+    emit(
+        "[RELOAD] KWin & Plasma reloaded"
+        if ok
+        else "[RELOAD] reload failed; reboot or log out instead"
+    )
+    return ok
+
+
 def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
     sys_shell = Path("/usr/share/plasma/shells/org.kde.plasma.desktop")
     contents_dir = dst_shell / "contents"
@@ -938,6 +971,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     inc_sddm = "--include-sddm" in args
     inc_krohnkite = "--include-krohnkite" in args
     inc_grub = "--include-grub" in args
+    reload_requested = "--reload" in args
 
     groups = build_groups(repo_dir)
     include_flags = {
@@ -1054,9 +1088,14 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         else:
             print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         apply_gtk_gsettings()
-        print("Reboot now (recommended), so plasmashell cannot overwrite the new layout on exit.")
         if total_backed > 0:
-            print(f"Backup saved to: {short_path(backup_dir)}\n")
+            print(f"Backup saved to: {short_path(backup_dir)}")
+        if failed:
+            print("Skipping the Plasma reload because the install reported errors.")
+        elif reload_requested:
+            reload_plasma_session()
+            print("If GTK apps or the login screen look unchanged, log out or reboot.")
+        print("When convenient, log out or reboot so plasmashell cannot overwrite the new layout on exit.\n")
     return 1 if failed else 0
 
 
@@ -1103,6 +1142,7 @@ class TuiInstaller:
         self.dry_run = "--dry-run" in args
         self.verbose = "--verbose" in args
         self.status = ""
+        self.current_label = ""
         self.mode = "select"
         self.show_help = False
         self._oy = 0
@@ -1112,6 +1152,7 @@ class TuiInstaller:
         self.progress = 0.0
         self.applied = 0
         self.backed = 0
+        self.total_targets = 1
         self.last_was_live = False
         self.finished = False
         self.failed = False
@@ -1189,6 +1230,7 @@ class TuiInstaller:
             "  V               - toggle verbose",
             "  ?               - toggle this help",
             "  Enter           - apply",
+            "  R               - reload KWin/Plasma after install",
             "  Q / Esc         - quit",
             "",
             "Press any key to close help.",
@@ -1328,36 +1370,55 @@ class TuiInstaller:
             self.add(y0 + 1 + index, x0 + 2, line[: box_w - 4], attr)
 
     def draw_exec(self, h: int, w: int) -> None:
-        if h < 12 or w < 50:
-            self.add(3, 1, "Terminal too small for the installer log.", curses.A_BOLD)
+        if h < 10 or w < 50:
+            self.add(2, 1, "Terminal too small for the installer log.", curses.A_BOLD)
             return
 
-        if self.finished:
-            title = "FAILED" if self.failed else ("COMPLETE*" if self.had_errors else "COMPLETE")
-        else:
-            title = "DRY RUN" if self.dry_run else "INSTALLING"
-        self.add(0, 0, f"MONOCHROME-PLASMA // {title}", self.color_text)
-        self.add(1, 0, "─" * (w - 1), self.color_dim)
+        # Same header, border and spacing as the selection page.
+        self.draw_header(h, w)
 
-        bar_w = max(10, min(50, w - 20))
         progress = max(0.0, min(1.0, self.progress))
-        filled = int(bar_w * progress)
-        bar = "#" * filled + "-" * (bar_w - filled)
-        self.add(3, 0, f"[{bar}] {int(progress * 100):3d}%", self.color_text)
+        bar_w = max(16, min(96, w - 4))
+        exact = progress * bar_w
+        full = min(bar_w, int(exact))
+        partial = ""
+        if full < bar_w and exact - full > 0:
+            partial = "▏▎▍▌▋▊▉"[min(6, int((exact - full) * 8))]
+        used = full + (1 if partial else 0)
+        empty = max(0, bar_w - used)
+
+        percent = f"{int(round(progress * 100)):3d}%"
+        counter = f"{self.applied}/{self.total_targets}"
+        self.add(2, 0, "PROGRESS", self.color_dim)
+        self.add(2, max(0, w - len(counter) - len(percent) - 3), counter, self.color_dim)
+        self.add(2, max(0, w - len(percent) - 1), percent, self.color_text)
+
+        self.add(3, 0, "█" * full, self.color_text)
+        if partial:
+            self.add(3, full, partial, self.color_bright)
+        if empty:
+            self.add(3, used, "░" * empty, self.color_dim)
 
         if self.finished:
-            status = "failed" if self.failed else (
-                "applied with errors" if self.had_errors else ("applied" if self.last_was_live else "simulated")
-            )
-            self.add(
-                5,
-                0,
-                f"{self.applied} targets {status}; {self.backed} backed up.",
-                0,
-            )
-            self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], self.color_dim)
+            if self.failed:
+                status = f"✗ Failed after {self.applied} targets; backups are kept."
+            elif self.had_errors:
+                status = f"! Completed with errors: {self.applied} targets applied, {self.backed} backed up."
+            elif self.dry_run:
+                status = f"✓ Dry run complete: {self.applied} targets simulated, {self.backed} backed up."
+            else:
+                status = f"✓ Complete: {self.applied} targets applied, {self.backed} backed up."
+        elif self.current_label:
+            verb = "Simulating" if self.dry_run else "Installing"
+            spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[self.applied % 10]
+            status = f"{spinner} {verb}: {self.current_label}"
+        else:
+            status = "Preparing installation..."
+        self.add(5, 0, status[: w - 1], self.color_text)
+        self.add(6, 0, f"Backup: {short_path(self.backup_dir)}"[: w - 1], self.color_dim)
 
-        log_top = 8
+        self.add(8, 0, "LOG", self.color_dim)
+        log_top = 9
         available = h - log_top - 2
         if available > 0:
             for line in self.log[-available:]:
@@ -1365,11 +1426,12 @@ class TuiInstaller:
                 log_top += 1
 
         if self.finished:
-            hint = " [Enter] Back   [R] Reload KWin/Plasma   [Q] Quit"
-            if self.failed:
-                hint = " [Enter] Back   [Q] Quit"
+            if self.last_was_live:
+                hint = "[Enter] Back   [R] Reload   [Q] Quit"
+            else:
+                hint = "[Enter] Back   [Q] Quit"
         else:
-            hint = " Working... please wait"
+            hint = "Working... please wait"
         self.add(h - 1, 0, hint[: w - 1], self.color_highlight)
 
     def _setup_colors(self) -> None:
@@ -1377,6 +1439,7 @@ class TuiInstaller:
         self.color_dim = curses.A_DIM
         self.color_border = curses.A_DIM
         self.color_water = curses.A_DIM
+        self.color_bright = curses.A_BOLD
         self.color_highlight = curses.A_REVERSE
         self.color_bg = 0
         try:
@@ -1387,24 +1450,24 @@ class TuiInstaller:
                     curses.init_pair(1, 252, -1)   # soft white text
                     curses.init_pair(2, 244, -1)   # dim gray
                     curses.init_pair(3, 240, -1)   # watermark
+                    curses.init_pair(4, 255, -1)   # bright progress edge
                     self.color_text = curses.color_pair(1)
                     self.color_dim = curses.color_pair(2)
                     self.color_border = curses.color_pair(2)
                     self.color_water = curses.color_pair(3)
+                    self.color_bright = curses.color_pair(4)
         except Exception:
             pass
 
     def draw(self) -> None:
         self.stdscr.erase()
         h, w = self.stdscr.getmaxyx()
-        if self.mode == "exec":
-            self.draw_exec(h, w)
-            self.stdscr.refresh()
-            return
         # outer border (raw coordinates)
         self._draw_border(h, w)
         self._oy, self._ox = 1, 1
-        if self.show_help:
+        if self.mode == "exec":
+            self.draw_exec(h - 2, w - 2)
+        elif self.show_help:
             self.draw_header(h - 2, w - 2)
             self.draw_help(h - 2, w - 2)
             self.draw_footer(h - 2, w - 2)
@@ -1436,20 +1499,10 @@ class TuiInstaller:
     def reload_plasma(self) -> None:
         self.log.append("Reloading KWin & Plasma...")
         self.draw()
-        subprocess.run(
-            ["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        subprocess.run(
-            ["systemctl", "--user", "restart", "plasma-plasmashell.service"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        self.log.append("KWin & Plasma reloaded.")
+        reload_plasma_session(lambda message: self.log.append(message))
         self.draw()
+
+
 
     def apply(self) -> None:
         global WALLPAPER_NAME
@@ -1466,6 +1519,7 @@ class TuiInstaller:
         self.finished = False
         self.failed = False
         self.had_errors = False
+        self.current_label = ""
         self.log = []
         self.progress = 0.0
         self.applied = 0
@@ -1505,11 +1559,13 @@ class TuiInstaller:
                 return
 
         total = max(sum(len(group.targets) for group in groups), 1)
+        self.total_targets = total
         step = 0
 
         for group in groups:
             group_applied = 0
             group_backed = 0
+            self.current_label = group.title
             self.log.append(f"[RUNNING] {group.title}")
             self.draw()
             try:
@@ -1589,7 +1645,7 @@ class TuiInstaller:
             self.log.append(f"[COMPLETE] Dry run: {self.applied} targets simulated.")
         else:
             self.log.append(
-                f"[COMPLETE] {self.applied} targets applied. Reboot now (recommended)."
+                f"[COMPLETE] {self.applied} targets applied. Log out or reboot when convenient."
             )
         self.draw()
 
