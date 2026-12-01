@@ -520,7 +520,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ),
         ComponentGroup(
             key="wallpaper_classic",
-            title="Wallpaper: Classic",
+            title="Wallpaper: Use classic",
             subtitle="Use the original wallpaper instead of the new default",
             note="Toggle only: no files are copied. Changes which bundled wallpaper the Desktop Layout points to. Requires Desktop Layout to be selected.",
             scope_label="~/.local/share/monochrome-plasma/",
@@ -946,6 +946,7 @@ class TuiInstaller:
         self.verbose = "--verbose" in args
         self.status = ""
         self.mode = "select"
+        self.show_help = False
         self.confirm = False
         self.log: List[str] = []
         self.progress = 0.0
@@ -988,11 +989,45 @@ class TuiInstaller:
         verb = "ON" if self.verbose else "OFF"
         hint = (
             f"[D] Dry:{dry}  [V] Verbose:{verb}  "
-            "[Space] Toggle  [A] All  [Enter] Apply  [Q] Quit"
+            "[Space] Toggle  [A] All  [?] Help  [Enter] Apply  [Q] Quit"
         )
         if self.status:
             self.add(h - 2, 0, self.status[: w - 1], curses.A_DIM)
         self.add(h - 1, 0, hint[: w - 1], curses.A_REVERSE)
+
+    def draw_help(self, h: int, w: int) -> None:
+        lines = [
+            "Help",
+            "",
+            "Components:",
+            "  Plasma + KWin + GTK + Klassy  - color schemes, window styles, GTK, shortcuts",
+            "  Desktop Layout                - panels, docks, pinned apps, wallpaper",
+            "  Wallpaper: Use classic        - toggle to use the original wallpaper",
+            "  Monochrome Plasma Lockscreen  - custom QML lockscreen + logout",
+            "  Icons + GTK + Colors + Themes - icons, GTK theme, color schemes",
+            "  Terminal & CLI                - Konsole, Fish, Starship, Fastfetch, Cava",
+            "  SDDM Login Theme              - MacSDDM (needs sudo)",
+            "  GRUB Boot Theme               - Outer Wilds (needs sudo)",
+            "  Krohnkite Tiling              - KWin tiling script",
+            "",
+            "Keys:",
+            "  Up/Down or j/k  - move",
+            "  Space           - toggle selected component",
+            "  A               - toggle all",
+            "  D               - toggle dry run",
+            "  V               - toggle verbose",
+            "  ?               - toggle this help",
+            "  Enter           - apply",
+            "  Q / Esc         - quit",
+            "",
+            "Press any key to close help.",
+        ]
+        y = 3
+        for text in lines:
+            if y >= h - 3:
+                break
+            self.add(y, 2, text[: w - 4])
+            y += 1
 
     def draw_select(self, h: int, w: int) -> None:
         if h < 18 or w < 70:
@@ -1015,18 +1050,25 @@ class TuiInstaller:
             active = index == self.current
             mark = "[x]" if self.selected[index] else "[ ]"
             line1 = f"{mark} {group.title}"
-            line2 = f"    {group.subtitle}"
             attr = curses.A_REVERSE if active else 0
             if self.selected[index] and not active:
                 attr |= curses.A_BOLD
+            if active:
+                attr |= curses.A_BOLD
             self.add(row, 0, line1[: left_w - 1].ljust(left_w - 1), attr)
-            self.add(
-                row + 1,
-                0,
-                line2[: left_w - 1].ljust(left_w - 1),
-                attr if active else curses.A_DIM,
-            )
-            row += 2
+            row += 1
+            sub_lines = _wrap_text(group.subtitle, left_w - 4) or [""]
+            sub_lines = sub_lines[:2]
+            for sub in sub_lines:
+                if row >= bottom:
+                    break
+                self.add(
+                    row,
+                    0,
+                    ("    " + sub)[: left_w - 1].ljust(left_w - 1),
+                    attr if active else curses.A_DIM,
+                )
+                row += 1
 
         x = left_w + 2
         width = w - x - 1
@@ -1059,7 +1101,7 @@ class TuiInstaller:
                 y += 1
 
         summary = (
-            f"{self.selected_count}/{len(self.groups)} groups selected"
+            f"{self.selected_count} of {len(self.groups)} components selected"
             f"  |  backup: {short_path(self.backup_dir)}"
         )
         self.add(bottom, 0, summary[: w - 1], curses.A_DIM)
@@ -1139,6 +1181,10 @@ class TuiInstaller:
         h, w = self.stdscr.getmaxyx()
         if self.mode == "exec":
             self.draw_exec(h, w)
+        elif self.show_help:
+            self.draw_header(h, w)
+            self.draw_help(h, w)
+            self.draw_footer(h, w)
         else:
             self.draw_header(h, w)
             self.draw_select(h, w)
@@ -1325,6 +1371,10 @@ class TuiInstaller:
 
             if ch == curses.KEY_RESIZE:
                 continue
+            if self.show_help:
+                if ch not in (ord("?"), ord("q"), ord("Q"), 27):
+                    self.show_help = False
+                    continue
 
             if self.mode == "exec":
                 if self.finished:
@@ -1354,7 +1404,15 @@ class TuiInstaller:
                 self.current = (self.current + 1) % len(self.groups)
                 self.status = ""
             elif ch == ord(" "):
+                if self.groups[self.current].key == "wallpaper_classic":
+                    layout_idx = next((i for i, g in enumerate(self.groups) if g.key == "desktop_layout"), None)
+                    if layout_idx is not None and not self.selected[layout_idx]:
+                        self.status = "Select Desktop Layout first."
+                        continue
                 self.selected[self.current] = not self.selected[self.current]
+                self.status = ""
+            elif ch == ord("?"):
+                self.show_help = not self.show_help
                 self.status = ""
             elif ch in (ord("a"), ord("A")):
                 target = not all(self.selected)
