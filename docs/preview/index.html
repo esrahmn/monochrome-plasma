@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Desktop Preview — Monochrome Plasma</title>
+  <meta name="description" content="Fullscreen desktop preview for the Monochrome Plasma KDE Plasma 6 dotfiles." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#0a0a0a",
+            panel: "#111111",
+            line: "#262626",
+            muted: "#a1a1aa",
+          },
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { background: #0a0a0a; }
+    .card { transition: border-color 0.2s ease, transform 0.2s ease; }
+    .card:hover { border-color: #52525b; transform: translateY(-2px); }
+  </style>
+</head>
+<body class="font-sans text-gray-100 antialiased">
+  <header class="sticky top-0 z-30 border-b border-line bg-ink/85 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+      <a href="../index.html" class="text-base font-semibold tracking-tight text-white">
+        monochrome-plasma
+      </a>
+      <nav class="flex items-center gap-5 text-sm text-muted">
+        <a href="../features/" class="hidden transition hover:text-white md:inline">Features</a>
+        <a href="../install/" class="hidden transition hover:text-white md:inline">Install</a>
+        <a href="../packages/" class="hidden transition hover:text-white md:inline">Packages</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="hidden rounded-full border border-line bg-panel px-4 py-2 text-white transition hover:border-gray-500 md:inline-flex">
+          GitHub
+        </a>
+        <button id="menu-toggle" type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-panel text-white transition hover:border-gray-500 md:hidden" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mobile-menu">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+    <div id="mobile-menu" class="hidden border-t border-line bg-ink/95 backdrop-blur md:hidden">
+      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4 text-sm">
+        <a href="../features/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Features</a>
+        <a href="../install/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Install</a>
+        <a href="../packages/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Packages</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="mobile-link rounded-lg px-3 py-2 text-white transition hover:bg-panel">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-5 py-16">
+        <div class="mb-10 max-w-2xl">
+          <h1 class="text-3xl font-bold tracking-tight text-white md:text-5xl">Desktop preview</h1>
+          <p class="mt-3 text-gray-300">
+            Fullscreen preview of the Monochrome Plasma desktop. Return to the
+            <a href="../index.html" class="text-white underline decoration-line underline-offset-4 hover:decoration-white">home page</a>
+            for the full setup guide.
+          </p>
+        </div>
+        <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
+          <img src="../screenshots/fullscreenpreview.jpg" alt="Monochrome Plasma fullscreen desktop preview" class="h-auto w-full" loading="eager" />
+          <figcaption class="px-5 py-4 text-sm text-muted">fullscreenpreview.jpg</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="border-b border-line">
+      <div class="mx-auto max-w-6xl px-5 py-16">
+        <div class="mb-10 max-w-2xl">
+          <h2 class="text-2xl font-bold tracking-tight text-white md:text-3xl">More previews</h2>
+          <p class="mt-3 text-gray-300">Desktop, lockscreen, and logout screens.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
+            <img src="../screenshots/desktop.png" alt="Desktop" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
+            <figcaption class="px-5 py-4 text-sm text-muted">Desktop</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
+            <img src="../screenshots/lockscreen-preview.png" alt="Lockscreen" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
+            <figcaption class="px-5 py-4 text-sm text-muted">Lockscreen</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
+            <img src="../screenshots/logout.png" alt="Logout" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
+            <figcaption class="px-5 py-4 text-sm text-muted">Logout</figcaption>
+          </figure>
+          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
+            <img src="../screenshots/fullscreenpreview.jpg" alt="Fullscreen preview" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
+            <figcaption class="px-5 py-4 text-sm text-muted">Fullscreen preview</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p class="font-medium text-white">monochrome-plasma</p>
+      <p>
+        Maintained by
+        <a href="https://github.com/esrahmn" target="_blank" rel="noreferrer" class="text-white transition hover:underline">esrahmn</a>
+        ·
+        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="text-white transition hover:underline">Repository</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const menuToggle = document.getElementById("menu-toggle");
+    const mobileMenu = document.getElementById("mobile-menu");
+    if (menuToggle && mobileMenu) {
+      menuToggle.addEventListener("click", () => {
+        const isHidden = mobileMenu.classList.toggle("hidden");
+        menuToggle.setAttribute("aria-expanded", String(!isHidden));
+      });
+      mobileMenu.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          mobileMenu.classList.add("hidden");
+          menuToggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+  </script>
+</body>
+</html>
