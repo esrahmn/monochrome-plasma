@@ -1,6 +1,8 @@
-# Monochrome Plasma
+# Monochrome Plasma — KDE Plasma 6 Dotfiles
 
 Minimalist monochrome **KDE Plasma 6** dotfiles for **CachyOS / Arch Linux** featuring a custom **Monochrome Plasma** lockscreen and logout screen (Liquid Glass style), **Klassy**, **Darkly**, **Monochrome Plasma** icons, **Bibata-Modern-Classic** cursor, and a **Fish + Starship + Fastfetch + Cava** terminal setup.
+
+**Keywords:** KDE Plasma 6, dotfiles, Arch Linux, CachyOS, monochrome theme, KWin, Klassy, Darkly, SDDM theme, GRUB theme, Fish, Starship, Fastfetch, Cava.
 
 ## Online Installation Guide
 
