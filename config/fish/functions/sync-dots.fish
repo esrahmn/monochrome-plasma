@@ -39,6 +39,18 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc konsolerc starship.toml
         __copy_file "$HOME/.config/$f" "$REPO/config/$f"
     end
+
+    # Strip entries that only make sense on this machine, or belong to tiling
+    # scripts that are no longer used, so a sync never re-adds them.
+    if test -f "$REPO/config/kglobalshortcutsrc"
+        sed -i -e '/^Polonium/d' -e '/^activate widget [0-9]*=/d' -e '/^switch-to-activity-/d' "$REPO/config/kglobalshortcutsrc"
+    end
+    if test -f "$REPO/config/kwinrc"
+        sed -i -e '/^\[Script-polonium\]/,/^$/d' -e '/^poloniumEnabled=/d' -e '/^\[Tiling\]\[/,/^$/d' -e '/^\[Xwayland\]/,/^$/d' "$REPO/config/kwinrc"
+    end
+    if test -f "$REPO/config/kdeglobals"
+        sed -i '/^BrowserApplication=/d' "$REPO/config/kdeglobals"
+    end
     __copy_file "$HOME/.config/kwinrulesrc" "$REPO/config/kwinrulesrc"
     __copy_dir "$HOME/.config/klassy" "$REPO/config/klassy"
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"
@@ -47,10 +59,13 @@ function sync-dots --description "Sync portable KDE Plasma settings to ~/monochr
     __copy_file "$HOME/.config/gtk-4.0/settings.ini" "$REPO/config/gtk-4.0/settings.ini"
     __copy_file "$HOME/.config/gtk-4.0/gtk.css" "$REPO/config/gtk-4.0/gtk.css"
     __copy_dir "$HOME/.config/gtk-4.0/assets" "$REPO/config/gtk-4.0/assets"
+    sed -i '/^gtk-xft-dpi=/d' "$REPO/config/gtk-3.0/settings.ini" "$REPO/config/gtk-4.0/settings.ini" 2>/dev/null
 
     # 2. Terminal & CLI. Store the Fastfetch path as a portable template.
     __copy_file "$HOME/.config/fish/config.fish" "$REPO/config/fish/config.fish"
     __copy_dir "$HOME/.config/fish/functions" "$REPO/config/fish/functions"
+    # Personal helpers (GitHub account switchers) stay local and never go in the repo.
+    rm -f "$REPO/config/fish/functions/gh-kampus.fish" "$REPO/config/fish/functions/gh-me.fish"
     __copy_dir "$HOME/.config/fastfetch" "$REPO/config/fastfetch"
     set -l fastfetch_config "$REPO/config/fastfetch/config.jsonc"
     if test -f "$fastfetch_config"

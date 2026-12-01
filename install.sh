@@ -20,10 +20,10 @@ Options:
   --dry-run          Run simulation directly in terminal (no files modified)
   --cli              Force plain terminal mode instead of TUI
   --verbose          Start with per-file paths and metadata
-  --include-layout   Pre-select Desktop Layout in TUI/CLI mode
-  --include-sddm     Pre-select SDDM login theme + config in TUI/CLI mode
-  --include-krohnkite Pre-select Krohnkite tiling script in TUI/CLI mode
-  --include-grub      Pre-select GRUB boot theme in TUI/CLI mode
+  --include-layout    Select Desktop Layout (already on by default)
+  --include-sddm      Select SDDM login theme + config
+  --include-krohnkite Select Krohnkite tiling script
+  --include-grub      Select GRUB boot theme (backs up bootloader files)
   -h, --help         Show this help message
 
 TUI keys:
@@ -65,6 +65,7 @@ exec 3<< 'PYEOF'
 import curses
 import json
 import os
+import re
 import shlex
 import shutil
 import socket
@@ -81,6 +82,7 @@ from typing import List, Optional, Tuple
 OFFICIAL_PACKAGES = [
     "python",
     "plasma-desktop",
+    "kde-gtk-config",
     "konsole",
     "fish",
     "starship",
@@ -252,17 +254,17 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
         emit("[GRUB] source files missing; skipping")
         return
 
+    if not shutil.which("grub-mkconfig"):
+        emit("[GRUB] grub-mkconfig not found (GRUB not installed?); skipping")
+        return
+
     if dry_run:
         emit("[GRUB] would copy theme to /boot/grub/themes/outer-wilds-grub-theme")
         emit("[GRUB] would merge GRUB_THEME into /etc/default/grub")
         emit("[GRUB] would run: grub-mkconfig -o /boot/grub/grub.cfg")
         return
 
-    if not shutil.which("grub-mkconfig"):
-        emit("[GRUB] grub-mkconfig not found; skipping")
-        return
-
-    for target in (grub_default, grub_cfg):
+    for target in (grub_default, grub_cfg, theme_dst):
         backup_path(target, backup_dir, elevate_cmd="sudo")
 
     emit("[GRUB] copying theme to /boot/grub/themes/outer-wilds-grub-theme")
@@ -294,6 +296,10 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> None:
             if key in merge_keys and key in ref_values:
                 output_lines.append(ref_values[key])
                 seen.add(key)
+                continue
+            if stripped.replace('"', "").replace("'", "") == "GRUB_TERMINAL_OUTPUT=console":
+                # A console-only terminal would hide the graphical theme.
+                output_lines.append("#" + line)
                 continue
         output_lines.append(line)
     for key, value in ref_values.items():
@@ -640,6 +646,38 @@ def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
         shutil.copytree(logout_source, dst_logout)
 
 
+def current_activity_id() -> str:
+    """Return this machine's Plasma activity id, or "" when it cannot be found.
+
+    The layout points at an activity by UUID and every install gets its own,
+    so the id is filled in at install time instead of being stored in the repo.
+    """
+    uuid_re = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+    if shutil.which("qdbus6"):
+        result = subprocess.run(
+            ["qdbus6", "org.kde.ActivityManager", "/ActivityManager/Activities", "CurrentActivity"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        value = result.stdout.strip()
+        if result.returncode == 0 and uuid_re.match(value):
+            return value
+    try:
+        in_activities = False
+        for line in (Path.home() / ".config/kactivitymanagerdrc").read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                in_activities = line == "[activities]"
+            elif in_activities and "=" in line:
+                key = line.split("=", 1)[0].strip()
+                if uuid_re.match(key):
+                    return key
+    except OSError:
+        pass
+    return ""
+
+
 def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists() or dst.is_symlink():
@@ -652,25 +690,34 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     else:
         shutil.copy2(src, dst)
 
-    home_json = json.dumps(str(Path.home()))[1:-1]
-
-    def substitute_home(path: Path) -> None:
+    def substitute(path: Path, replacements: dict) -> None:
         if not path.is_file():
             return
         try:
             content = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             return
-        if "__MONOCHROME_HOME__" in content:
-            path.write_text(
-                content.replace("__MONOCHROME_HOME__", home_json),
-                encoding="utf-8",
-            )
+        updated = content
+        for token, value in replacements.items():
+            updated = updated.replace(token, value)
+        if updated != content:
+            path.write_text(updated, encoding="utf-8")
 
+    home = str(Path.home())
     if src_rel == "config/fastfetch":
-        substitute_home(dst / "config.jsonc")
+        # config.jsonc is JSON, so the path has to be JSON-escaped.
+        substitute(
+            dst / "config.jsonc",
+            {"__MONOCHROME_HOME__": json.dumps(home, ensure_ascii=False)[1:-1]},
+        )
     elif src_rel == "config/plasma-org.kde.plasma.desktop-appletsrc":
-        substitute_home(dst)
+        substitute(
+            dst,
+            {
+                "__MONOCHROME_HOME__": home,
+                "__MONOCHROME_ACTIVITY__": current_activity_id(),
+            },
+        )
 
 
 def run_cli_mode(repo_dir: Path, args: set) -> int:
@@ -682,17 +729,15 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     inc_grub = "--include-grub" in args
 
     groups = build_groups(repo_dir)
-    selected_groups = []
-    for g in groups:
-        if g.key == "desktop_layout" and not inc_layout:
-            continue
-        if g.key == "sddm" and not inc_sddm:
-            continue
-        if g.key == "krohnkite" and not inc_krohnkite:
-            continue
-        if g.key == "grub" and not inc_grub:
-            continue
-        selected_groups.append(g)
+    include_flags = {
+        "desktop_layout": inc_layout,
+        "sddm": inc_sddm,
+        "krohnkite": inc_krohnkite,
+        "grub": inc_grub,
+    }
+    selected_groups = [
+        g for g in groups if g.default_selected or include_flags.get(g.key, False)
+    ]
 
     backup_dir = Path.home() / f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     mode_tag = "DRY-RUN" if dry_run else "LIVE"
@@ -774,6 +819,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     else:
         print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         apply_gtk_gsettings()
+        print("Log out and back in (or reboot) so Plasma and KWin pick up the new config.")
         if total_backed > 0:
             print(f"Backup saved to: {short_path(backup_dir)}\n")
     return 0

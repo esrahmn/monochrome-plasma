@@ -1,7 +1,3 @@
-[ActivityManager]
-_k_friendly_name=Activity Manager
-switch-to-activity-2c796d0e-4ddf-4dd7-9696-a6cd9f9c27af=none,none,Switch to activity "Default"
-
 [KDE Keyboard Layout Switcher]
 Switch to Last-Used Keyboard Layout=Meta+Alt+L,Meta+Alt+L,Switch to Last-Used Keyboard Layout
 Switch to Next Keyboard Layout=Meta+Alt+K,Meta+Alt+K,Switch to Next Keyboard Layout
@@ -104,28 +100,6 @@ MoveZoomLeft=none,none,Move Zoomed Area to Left
 MoveZoomRight=none,none,Move Zoomed Area to Right
 MoveZoomUp=none,none,Move Zoomed Area Upwards
 Overview=Meta+Tab,Meta+W,Toggle Overview
-PoloniumActivateAbove=none,none,Polonium: Activate Above
-PoloniumActivateBelow=none,none,Polonium: Activate Below
-PoloniumActivateLeft=none,none,Polonium: Activate Left
-PoloniumActivateRight=none,none,Polonium: Activate Right
-PoloniumCycleEngine=none,none,Polonium: Cycle Engine
-PoloniumPlaceAbove=none,none,Polonium: Place Window Above
-PoloniumPlaceBelow=none,none,Polonium: Place Window Below
-PoloniumPlaceLeft=none,none,Polonium: Place Window Left
-PoloniumPlaceRight=none,none,Polonium: Place Window Right
-PoloniumResizeDown=none,none,Polonium: Resize Tile Down
-PoloniumResizeLeft=none,none,Polonium: Resize Tile Left
-PoloniumResizeRight=none,none,Polonium: Resize Tile Right
-PoloniumResizeUp=none,none,Polonium: Resize Tile Up
-PoloniumSetEngineBTree=none,none,Polonium: Use Binary Tree Engine
-PoloniumSetEngineHalf=none,none,Polonium: Use Half Engine
-PoloniumSetEngineKWin=none,none,Polonium: Use KWin Engine
-PoloniumSetEnginePager=none,none,Polonium: Use Pager Engine
-PoloniumSetEnginePillars=none,none,Polonium: Use Pillars Engine
-PoloniumSetEngineThreeColumn=none,none,Polonium: Use Three Column Engine
-PoloniumToggleActiveTiling=none,none,Polonium: Toggle Tiling on Active Window
-PoloniumToggleAllTiling=none,none,Polonium: Toggle Tiling on All Windows on Active Display
-PoloniumToggleSettingsMenu=none,none,Polonium: Toggle Settings Menu
 Setup Window Shortcut=none,none,Setup Window Shortcut
 Show Desktop=none,Meta+D,Peek at Desktop
 Switch One Desktop Down=Meta+Ctrl+Down,Meta+Ctrl+Down,Switch One Desktop Down
@@ -354,8 +328,6 @@ activate task manager entry 6=none,Meta+6,Activate Task Manager Entry 6
 activate task manager entry 7=none,Meta+7,Activate Task Manager Entry 7
 activate task manager entry 8=none,Meta+8,Activate Task Manager Entry 8
 activate task manager entry 9=none,Meta+9,Activate Task Manager Entry 9
-activate widget 47=Alt+F1,none,Activate Application Launcher Widget
-activate widget 77=Alt+F1,none,Activate Application Launcher Widget
 clear history=none,none,Clear Notification History
 clear-history=none,none,Clear Clipboard History
 clipboard_action=none,none,Toggle Automatic Popping Up of Action Menu

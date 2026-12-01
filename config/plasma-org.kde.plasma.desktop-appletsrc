@@ -6,9 +6,7 @@ RightButton;NoModifier=org.kde.contextmenu
 RightButton;NoModifier=org.kde.contextmenu
 
 [Containments][75]
-ItemGeometries-1536x864=
-ItemGeometriesHorizontal=
-activityId=2c796d0e-4ddf-4dd7-9696-a6cd9f9c27af
+activityId=__MONOCHROME_ACTIVITY__
 formfactor=0
 immutability=1
 lastScreen=0
