@@ -85,6 +85,12 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     __copy_dir "$HOME/.config/gtk-3.0/assets" "$REPO/config/gtk-3.0/assets"; or set failed 1
     __copy_file "$HOME/.config/gtk-4.0/settings.ini" "$REPO/config/gtk-4.0/settings.ini"; or set failed 1
     __copy_file "$HOME/.config/gtk-4.0/gtk.css" "$REPO/config/gtk-4.0/gtk.css"; or set failed 1
+    # GTK requires @import to be the first statement; normalize the order after sync.
+    set -l gtk4_css "$REPO/config/gtk-4.0/gtk.css"
+    if test -f "$gtk4_css"; and grep -q "@import 'colors.css'" "$gtk4_css"
+        sed -i "/@import 'colors.css';/d" "$gtk4_css"; or set failed 1
+        sed -i "1i @import 'colors.css';" "$gtk4_css"; or set failed 1
+    end
     __copy_file "$HOME/.config/gtk-4.0/gtk-dark.css" "$REPO/config/gtk-4.0/gtk-dark.css"; or set failed 1
     __copy_file "$HOME/.config/gtk-4.0/colors.css" "$REPO/config/gtk-4.0/colors.css"; or set failed 1
     __copy_dir "$HOME/.config/gtk-4.0/assets" "$REPO/config/gtk-4.0/assets"; or set failed 1
