@@ -35,7 +35,7 @@ CommandAll3=Resize
 CommandAllKey=Meta
 
 [Plugins]
-blurEnabled=false
+blurEnabled=true
 contrastEnabled=false
 cubeEnabled=true
 krohnkiteEnabled=true

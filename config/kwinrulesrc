@@ -1,9 +1,12 @@
 [570f1177-64d7-4c1c-95c9-8587f3d97e9e]
 Description=steam & games
+adaptivesyncrule=2
 desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
 desktopsrule=2
 opacityactiverule=2
 opacityinactiverule=2
+tearing=false
+tearingrule=2
 wmclass=(steamwebhelper steam|.*steam_app_.*)
 wmclasscomplete=true
 wmclassmatch=3

@@ -14,13 +14,13 @@ RandomHueRange=360
 RandomSaturationRange=100
 
 [Color0]
-Color=50,50,52
+Color=77,77,80
 
 [Color0Faint]
-Color=50,50,52
+Color=86,86,89
 
 [Color0Intense]
-Color=59,59,60
+Color=94,94,96
 
 [Color1]
 Color=242,119,122
@@ -86,17 +86,17 @@ Color=190,190,192
 Color=220,220,222
 
 [Foreground]
-Color=186,186,186
+Color=219,219,219
 RandomHueRange=360
 RandomSaturationRange=100
 
 [ForegroundFaint]
-Color=223,223,225
+Color=237,237,239
 RandomHueRange=360
 RandomSaturationRange=100
 
 [ForegroundIntense]
-Color=176,176,177
+Color=208,208,209
 RandomHueRange=360
 RandomSaturationRange=100
 
