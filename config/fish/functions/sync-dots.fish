@@ -122,6 +122,13 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     __merge_dir "$HOME/.local/share/color-schemes" "$REPO/local/share/color-schemes"; or set failed 1
     __copy_dir "$HOME/.local/share/konsole" "$REPO/local/share/konsole"; or set failed 1
     __copy_dir "$HOME/.local/share/kxmlgui5/konsole" "$REPO/local/share/kxmlgui5/konsole"; or set failed 1
+    # Keep the local Konsole menu override active across Konsole releases: KXMLGUI
+    # only honors an override whose version is not older than the built-in one.
+    for f in "$REPO/local/share/kxmlgui5/konsole/konsoleui.rc" "$REPO/local/share/kxmlgui5/konsole/sessionui.rc"
+        if test -f "$f"
+            sed -i -E 's/(<gui name="(konsole|session)" version=")[0-9]+(")/\19999\3/' "$f"; or set failed 1
+        end
+    end
     __copy_dir "$HOME/.local/share/kwin/scripts/krohnkite" "$REPO/local/share/kwin/scripts/krohnkite"; or set failed 1
     __merge_dir "$HOME/.local/share/monochrome-plasma" "$REPO/local/share/monochrome-plasma"; or set failed 1
     __copy_file "$HOME/.local/share/applications/com.anthropic.Claude.desktop" "$REPO/local/share/applications/com.anthropic.Claude.desktop"; or set failed 1
