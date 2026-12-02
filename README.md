@@ -1,6 +1,12 @@
 # Monochrome Plasma — KDE Plasma 6 Dotfiles
 
-![CI](https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg)
+<p align="center">
+  <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/esrahmn/monochrome-plasma" alt="License"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/commits/master"><img src="https://img.shields.io/github/last-commit/esrahmn/monochrome-plasma" alt="Last commit"></a>
+  <img src="https://img.shields.io/badge/platform-Arch%20%2F%20CachyOS-1793d1?logo=archlinux&logoColor=white" alt="Platform">
+</p>
 
 Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screens, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
 
