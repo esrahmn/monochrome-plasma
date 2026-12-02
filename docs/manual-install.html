@@ -3,31 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Manual installation instructions for Monochrome Plasma KDE Plasma 6 dotfiles on CachyOS and Arch Linux, without running install.sh.">
+  <meta name="description" content="Practical manual installation steps for Monochrome Plasma on CachyOS and Arch Linux, without running install.sh.">
   <meta name="theme-color" content="#090909">
   <title>Manual Installation — Monochrome Plasma</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--bg:#090909;--panel:#111;--line:#292929;--text:#f5f5f5;--muted:#a1a1aa;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Inter",ui-sans-serif,system-ui,sans-serif;font-family:var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:80px}
-    *{box-sizing:border-box}body{margin:0;min-width:320px;line-height:1.7}a{color:inherit}.wrap{width:min(900px,calc(100% - 40px));margin:auto}.mono,code,pre{font-family:var(--mono)}
-    header{position:sticky;top:0;z-index:5;border-bottom:1px solid #ffffff12;background:#090909df;backdrop-filter:blur(16px)}.nav{height:64px;display:flex;align-items:center;justify-content:space-between}.brand{text-decoration:none;font-weight:600;font-size:13px}.back{color:var(--muted);font-size:12px;text-decoration:none}.back:hover{color:white}
-    main{padding:55px 0 80px}.eyebrow{color:#999;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase}h1{margin:12px 0;font-size:clamp(34px,6vw,54px);line-height:1.08;letter-spacing:-.06em}h2{margin:0 0 10px;font-size:21px;letter-spacing:-.04em}h3{margin:20px 0 6px;font-size:14px}.lead,.muted{color:var(--muted)}.lead{max-width:700px;font-size:14px}.callout{margin:24px 0;padding:16px 18px;border:1px solid #48402d;border-radius:10px;background:#171510;color:#ded5c2;font-size:12px}.toc,.step{margin-top:24px;padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.toc ul{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:12px}.toc a{color:var(--soft,#ddd);text-decoration:none}.step-num{color:#888;font:10px var(--mono);letter-spacing:.08em}.step h2{margin-top:5px}.step p,.step li{color:var(--muted);font-size:12px}.step ul{padding-left:20px}.step li+li{margin-top:6px}code{padding:2px 5px;border:1px solid #303030;border-radius:5px;background:#090909;color:#eee;font-size:10px;overflow-wrap:anywhere}pre{overflow-x:auto;margin:13px 0;padding:14px;border:1px solid #292929;border-radius:8px;background:#090909;color:#e5e5e5;font-size:10px;line-height:1.9;white-space:pre}.label{display:inline-block;margin-top:8px;color:#ddd;font-size:11px;font-weight:600}.path-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.path-list code{display:block;padding:8px}.danger{color:#e8c1b6}.button{display:inline-flex;margin-top:20px;padding:10px 14px;border:1px solid #393939;border-radius:8px;text-decoration:none;font-size:12px}.button:hover{border-color:#777;background:#151515}footer{padding:20px 0;border-top:1px solid var(--line);color:#888;font-size:10px}
-    @media(max-width:600px){.wrap{width:calc(100% - 30px)}main{padding-top:38px}.step,.toc{padding:17px}.path-list{grid-template-columns:1fr}pre{font-size:9px}}
+    :root{color-scheme:dark;--bg:#090909;--panel:#111;--line:#292929;--text:#f5f5f5;--muted:#a1a1aa;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Inter",ui-sans-serif,system-ui,sans-serif;font-family:var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:75px}
+    *{box-sizing:border-box}body{margin:0;min-width:320px;line-height:1.65}a{color:inherit}.wrap{width:min(860px,calc(100% - 40px));margin:auto}code,pre{font-family:var(--mono)}
+    header{position:sticky;top:0;z-index:5;border-bottom:1px solid #ffffff12;background:#090909df;backdrop-filter:blur(16px)}.nav{height:62px;display:flex;align-items:center;justify-content:space-between}.brand{text-decoration:none;font-size:13px;font-weight:600}.back{color:var(--muted);font-size:11px;text-decoration:none}.back:hover{color:white}
+    main{padding:46px 0 70px}.eyebrow,.step-num{color:#999;font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}.eyebrow{display:flex;align-items:center;gap:8px}.dot{width:6px;height:6px;border-radius:50%;background:#ddd}h1{margin:12px 0 8px;font-size:clamp(34px,6vw,52px);line-height:1.08;letter-spacing:-.06em}h2{margin:5px 0 8px;font-size:19px;letter-spacing:-.04em}.lead{max-width:680px;margin:0;color:var(--muted);font-size:13px}.notice{margin:20px 0;padding:13px 15px;border:1px solid #51452d;border-radius:9px;background:#17140f;color:#ddd1b8;font-size:11px}.step{margin-top:13px;padding:18px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}.step p,.step li{color:var(--muted);font-size:11px}.step p{margin:8px 0}.step ul{margin:8px 0;padding-left:19px}.step li+li{margin-top:5px}code{padding:2px 4px;border:1px solid #303030;border-radius:4px;background:#090909;color:#eee;font-size:9px;overflow-wrap:anywhere}pre{overflow-x:auto;margin:10px 0;padding:12px;border:1px solid #292929;border-radius:8px;background:#090909;color:#e5e5e5;font-size:9px;line-height:1.8;white-space:pre}.subhead{margin:14px 0 5px;color:#ddd;font-size:11px;font-weight:600}.muted{color:#888}.danger{color:#e5bcb0!important}.button{display:inline-flex;margin-top:8px;padding:9px 12px;border:1px solid #393939;border-radius:7px;text-decoration:none;font-size:11px}.button:hover{border-color:#777;background:#151515}footer{padding:18px 0;border-top:1px solid var(--line);color:#888;font-size:10px}
+    @media(max-width:600px){.wrap{width:calc(100% - 30px)}main{padding-top:34px}.step{padding:15px}pre{font-size:8px}}
     @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
   </style>
 </head>
 <body>
-  <header><div class="wrap nav"><a class="brand" href="./index.html">Monochrome Plasma</a><a class="back" href="./index.html">← Back to website</a></div></header>
+  <header><div class="wrap nav"><a class="brand" href="./index.html">Monochrome Plasma</a><a class="back" href="./index.html">← Website</a></div></header>
   <main class="wrap">
-    <span class="eyebrow">KDE PLASMA 6 · CACHYOS / ARCH LINUX</span>
+    <span class="eyebrow"><i class="dot"></i> KDE PLASMA 6 · CACHYOS / ARCH</span>
     <h1>Manual installation</h1>
-    <p class="lead">This guide installs the repository’s dotfiles by hand. It does <strong>not</strong> run <code>install.sh</code>. You choose what to copy, install packages yourself, and apply Plasma settings deliberately.</p>
-    <div class="callout"><strong>Important:</strong> The shipped Plasma layout targets 1536×864 and includes machine-specific panel/activity settings. Back up your files, review diffs, and do not blindly replace your whole <code>~/.config</code>. GRUB and SDDM are intentionally not covered as copy-and-paste steps; mistakes can affect boot or login.</div>
-    <nav class="toc" aria-label="Guide contents"><strong>On this page</strong><ul><li><a href="#prepare">Prepare</a></li><li><a href="#packages">Packages</a></li><li><a href="#user-files">Copy user files</a></li><li><a href="#plasma">Plasma settings</a></li><li><a href="#optional">Optional components</a></li><li><a href="#finish">Finish and rollback</a></li></ul></nav>
+    <p class="lead">Clone the repo, install dependencies yourself, then copy only the configs and themes you want. This guide never runs <code>install.sh</code>.</p>
+    <div class="notice"><strong>Before copying:</strong> back up your existing settings. Do not copy the full Plasma layout unless you want to replace your panels; it targets 1536×864 and contains activity-specific values. SDDM and GRUB are intentionally excluded from these quick steps.</div>
 
-    <section class="step" id="prepare"><span class="step-num">STEP 01</span><h2>Clone and back up</h2><p>Open a terminal in your Plasma session. These commands create a timestamped backup of the specific user paths used below.</p><pre>git clone https://github.com/esrahmn/monochrome-plasma.git
+    <section class="step" id="clone"><span class="step-num">01 · CLONE & BACK UP</span><h2>Get the files and save current settings</h2><pre>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 
 backup="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
@@ -35,7 +34,6 @@ mkdir -p "$backup"
 for path in .config/fish .config/starship.toml .config/fastfetch .config/cava \
   .config/konsolerc .config/kdeglobals .config/kwinrc .config/kwinrulesrc \
   .config/kglobalshortcutsrc .config/kcminputrc .config/plasmashellrc \
-  .config/plasma-org.kde.plasma.desktop-appletsrc .config/kscreenlockerrc \
   .local/share/icons/MonoPlasma .local/share/themes/MonoPlasma \
   .local/share/color-schemes .local/share/plasma .local/share/konsole \
   .local/share/kxmlgui5/konsole .local/share/monochrome-plasma; do
@@ -44,37 +42,48 @@ for path in .config/fish .config/starship.toml .config/fastfetch .config/cava \
     cp -a "$HOME/$path" "$backup/$path"
   fi
 done
-printf 'Backup saved at %s\n' "$backup"</pre><p>Keep this path for rollback. Review your current configuration and make a separate backup of anything else you plan to edit.</p></section>
+echo "Backup: $backup"</pre><p>Keep the printed backup path so you can restore files if needed.</p></section>
 
-    <section class="step" id="packages"><span class="step-num">STEP 02</span><h2>Install prerequisites and theme dependencies</h2><p>Manually install KDE Plasma 6 and the tools you want using your package manager and trusted upstream/AUR sources. The installer normally handles official/AUR packages and may bootstrap <code>paru</code>; this manual guide does not.</p><ul><li>Start with a working Plasma 6 session, <code>git</code>, and the tools you personally want (for example Fish, Starship, Fastfetch, Cava, and Konsole).</li><li>Install Klassy, Darkly, Bibata cursor, GTK theme, and icon/theme dependencies from their respective upstream or trusted Arch/AUR sources.</li><li>Check each package’s current installation instructions and compatibility before installing it; package names and availability can change.</li><li>Only copy theme assets after installing any required dependencies. The repository includes MonoPlasma icon/GTK assets and Plasma themes, plus color schemes.</li></ul></section>
+    <section class="step" id="packages"><span class="step-num">02 · INSTALL PACKAGES</span><h2>Install dependencies with pacman</h2><p>For the core desktop and included terminal configs, install the packages used by the project:</p><pre>sudo pacman -Syu
+sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config \
+  konsole fish starship fastfetch cava milou qt6-shadertools \
+  inter-font ttf-jetbrains-mono-nerd</pre><p>Install the AUR helper <code>paru</code> if you do not already have <code>paru</code> or <code>yay</code>:</p><pre>sudo pacman -S --needed base-devel git
+ git clone https://aur.archlinux.org/paru-bin.git
+cd paru-bin
+makepkg -si
+cd ..
+rm -rf paru-bin</pre><p class="muted">The leading space before <code>git clone</code> is optional; remove it if your shell treats leading spaces specially.</p><p>Install the theme dependencies from AUR. Darkly is available under either package name—install one:</p><pre>paru -S --needed klassy bibata-cursor-theme-bin
+paru -S --needed darkly
+# If the darkly package is unavailable in your AUR helper:
+paru -S --needed darkly-bin</pre><p class="muted">Optional apps pinned in the supplied layout: <code>dolphin</code>, <code>discord</code>, and <code>steam</code> from repos when available; <code>google-chrome</code>, <code>spotify</code>, and <code>visual-studio-code-bin</code> from AUR. You do not need these to install the themes.</p></section>
 
-    <section class="step" id="user-files"><span class="step-num">STEP 03</span><h2>Copy selected user files</h2><p>From the cloned repository root, copy only the pieces you want. This mirrors portable settings and theme assets; it does not install packages.</p><pre>mkdir -p ~/.config ~/.local/share
+    <section class="step" id="copy"><span class="step-num">03 · COPY USER FILES</span><h2>Copy only the parts you use</h2><p>Run from the cloned repository root. Existing same-named files are replaced, so do this after making the backup above.</p><pre>mkdir -p ~/.config ~/.local/share
 
-# Shell and CLI configuration (copy only if you use these tools)
+# Optional shell and CLI config; install the matching packages first
 [ ! -d config/fish ] || cp -a config/fish ~/.config/
 [ ! -f config/starship.toml ] || cp -a config/starship.toml ~/.config/
 [ ! -d config/fastfetch ] || cp -a config/fastfetch ~/.config/
 [ ! -d config/cava ] || cp -a config/cava ~/.config/
 [ ! -f config/konsolerc ] || cp -a config/konsolerc ~/.config/
 
-# Konsole profile, colors, and UI settings
+# Konsole profile and color schemes
 [ ! -d local/share/konsole ] || cp -a local/share/konsole ~/.local/share/
-[ ! -d local/share/kxmlgui5/konsole ] || cp -a local/share/kxmlgui5/konsole ~/.local/share/kxmlgui5/
 
-# Theme assets
+# Icon, GTK, Plasma themes, color schemes, wallpaper and launcher icon
 [ ! -d local/share/icons/MonoPlasma ] || cp -a local/share/icons/MonoPlasma ~/.local/share/icons/
 [ ! -d local/share/themes/MonoPlasma ] || cp -a local/share/themes/MonoPlasma ~/.local/share/themes/
 [ ! -d local/share/color-schemes ] || cp -a local/share/color-schemes ~/.local/share/
 [ ! -d local/share/plasma/desktoptheme ] || cp -a local/share/plasma/desktoptheme ~/.local/share/plasma/
 [ ! -d local/share/plasma/look-and-feel ] || cp -a local/share/plasma/look-and-feel ~/.local/share/plasma/
-[ ! -d local/share/monochrome-plasma ] || cp -a local/share/monochrome-plasma ~/.local/share/</pre><p>To copy one of the individual KDE config files, compare it with your existing file first. These files can contain local choices and shortcuts:</p><div class="path-list"><code>config/kdeglobals</code><code>config/kwinrc</code><code>config/kwinrulesrc</code><code>config/kglobalshortcutsrc</code><code>config/kcminputrc</code><code>config/plasmashellrc</code></div><p>Use a diff before replacing any of those, and merge settings selectively if you already have custom configuration.</p></section>
+[ ! -d local/share/monochrome-plasma ] || cp -a local/share/monochrome-plasma ~/.local/share/</pre><p>These commands do not copy the desktop layout or overwrite your general KDE configuration.</p></section>
 
-    <section class="step" id="plasma"><span class="step-num">STEP 04</span><h2>Apply Plasma settings from System Settings</h2><ul><li>Choose the installed icon theme, cursor, GTK theme, color scheme, Plasma desktop theme, and Look-and-Feel in Plasma System Settings.</li><li>Configure Klassy and Darkly in the relevant Appearance/Window Decorations settings after installing them.</li><li>Set the wallpaper from <code>~/.local/share/monochrome-plasma/wallpaper.jpg</code> (or the bundled <code>wallpaper.png</code>) using Desktop and Wallpaper settings.</li><li>Set up the Konsole profile from Konsole’s profile settings. Select Fish as the shell only if Fish is installed.</li><li>For the custom lockscreen/logout shell override, review the repository’s <code>local/share/plasma/shells/org.kde.plasma.desktop</code> and the installer’s shell-linking behavior. Do not copy it as an ordinary folder: the installer links Plasma’s base shell files and replaces only lockscreen/logout content.</li></ul><p class="muted">The Plasma desktop layout file is <code>config/plasma-org.kde.plasma.desktop-appletsrc</code>. It may replace your panels and desktop layout, contains machine-specific activity data, and targets 1536×864. Skip it unless you have reviewed and adapted it.</p></section>
+    <section class="step" id="settings"><span class="step-num">04 · APPLY IN PLASMA</span><h2>Select the installed themes</h2><ul><li>Open <strong>System Settings → Appearance</strong> and choose the MonoPlasma icon/GTK themes and color scheme.</li><li>Choose the Plasma desktop theme and Look-and-Feel package from the corresponding Appearance pages.</li><li>In <strong>System Settings → Colors &amp; Themes → Cursors</strong>, choose Bibata after installing its package.</li><li>Set the wallpaper from <code>~/.local/share/monochrome-plasma/wallpaper.jpg</code> in Desktop and Wallpaper settings.</li><li>In Konsole, select the Monochrome profile. Set Fish as the shell only if you installed it.</li></ul></section>
 
-    <section class="step" id="optional"><span class="step-num">STEP 05</span><h2>Optional components: handle separately</h2><ul><li><strong>Krohnkite:</strong> the script is under <code>local/share/kwin/scripts/krohnkite</code>. Copy it to <code>~/.local/share/kwin/scripts/krohnkite</code>, then enable it in System Settings → Window Management → KWin Scripts.</li><li><strong>SDDM:</strong> requires a working SDDM installation and system-level changes. The files are under <code>system/sddm</code>; inspect the theme’s upstream instructions and review the config before enabling.</li><li><strong>GRUB:</strong> files are under <code>system/grub</code>. This changes bootloader configuration. Read and adapt the files, back up <code>/etc/default/grub</code> and the active GRUB theme, and regenerate configuration only using your distribution’s documented procedure.</li></ul><p class="danger"><strong>Do not blindly copy system/ files.</strong> SDDM can prevent graphical login; GRUB misconfiguration can make a system unbootable.</p></section>
+    <section class="step" id="optional"><span class="step-num">05 · OPTIONAL</span><h2>Krohnkite, lockscreen, SDDM and GRUB</h2><p><strong>Krohnkite:</strong> copy the repository directory to its user scripts folder, then enable it in System Settings → Window Management → KWin Scripts:</p><pre>mkdir -p ~/.local/share/kwin/scripts
+cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/</pre><p>The custom lockscreen needs a Plasma shell override; the installer links shared Plasma files and copies only lockscreen/logout QML. It is not a plain directory copy, so skip it unless you are comfortable following and adapting <code>install.sh</code>.</p><p class="danger"><strong>SDDM and GRUB require system-level edits.</strong> Their files are under <code>system/sddm</code> and <code>system/grub</code>. Do not copy them blindly: follow upstream/distribution instructions, back up configs, and verify recovery access before changing login or boot configuration.</p></section>
 
-    <section class="step" id="finish"><span class="step-num">STEP 06</span><h2>Review, restart, and roll back</h2><ul><li>Check copied files and ownership. Files copied as your user should remain owned by you.</li><li>Log out and back in, or reboot, so Plasma reloads the settings and saves the desktop layout.</li><li>If something breaks, restore only the paths you changed from the timestamped backup; avoid restoring unrelated settings over newer work.</li><li>The repository’s <code>sync-dots</code> command is for syncing portable settings back into a repo, not for manual installation.</li></ul><a class="button" href="./index.html">← Back to Monochrome Plasma</a></section>
+    <section class="step" id="finish"><span class="step-num">06 · FINISH</span><h2>Log out and verify</h2><p>Log out and back in (or reboot) to reload Plasma. If something is wrong, restore only the paths you changed from the backup folder created in step 01. Skip <code>config/plasma-org.kde.plasma.desktop-appletsrc</code> unless you explicitly want the supplied panels and layout.</p><a class="button" href="./index.html">← Back to website</a></section>
   </main>
-  <footer><div class="wrap">Manual setup guide · Monochrome Plasma · <a href="https://github.com/esrahmn/monochrome-plasma">Repository</a></div></footer>
+  <footer><div class="wrap">Manual installation · Monochrome Plasma · <a href="https://github.com/esrahmn/monochrome-plasma">Repository</a></div></footer>
 </body>
 </html>
