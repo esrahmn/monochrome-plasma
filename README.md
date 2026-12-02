@@ -4,6 +4,7 @@
   <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/graphs/contributors"><img src="https://img.shields.io/github/contributors/esrahmn/monochrome-plasma" alt="Contributors"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/commits/master"><img src="https://img.shields.io/github/last-commit/esrahmn/monochrome-plasma" alt="Last commit"></a>
   <img src="https://img.shields.io/badge/platform-Arch%20%2F%20CachyOS-1793d1?logo=archlinux&logoColor=white" alt="Platform">
 </p>
@@ -88,3 +89,7 @@ Review `git status` and the diff before committing.
 - **MonoPlasma** Plasma style is a monochrome fork of [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) by Vince Liuice, GPLv3.
 - **MacSDDM** login theme by Magenta, MIT, from [MagentaFNS/MacSDDM](https://github.com/MagentaFNS/MacSDDM).
 - **Outer Wilds GRUB theme** by [Terofale](https://github.com/Terofale/outer-wilds-grub-theme); upstream declares no license.
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=esrahmn/monochrome-plasma&type=Date)](https://star-history.com/#esrahmn/monochrome-plasma&Date)
