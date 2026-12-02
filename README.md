@@ -103,10 +103,18 @@ Review `git status` and the diff before committing.
 
 ## Credits
 
-- **DedSec** splash screen by [Aida Jelly](https://github.com/Mortal-Jelly/DedSec_Splash), GPLv3.
-- **MonoPlasma** Plasma style is a monochrome fork of [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) by Vince Liuice, GPLv3.
-- **MacSDDM** login theme by Magenta, MIT, from [MagentaFNS/MacSDDM](https://github.com/MagentaFNS/MacSDDM).
-- **Outer Wilds GRUB theme** by [Terofale](https://github.com/Terofale/outer-wilds-grub-theme); upstream declares no license.
+| Project | Author | License | Link |
+| --- | --- | --- | --- |
+| DedSec splash | [Aida Jelly](https://github.com/Mortal-Jelly) <img src="https://github.com/Mortal-Jelly.png?size=32" width="20" alt="Aida Jelly"> | GPLv3 | [DedSec_Splash](https://github.com/Mortal-Jelly/DedSec_Splash) |
+| MonoPlasma (WhiteSur-kde fork) | [Vince Liuice](https://github.com/vinceliuice) <img src="https://github.com/vinceliuice.png?size=32" width="20" alt="Vince Liuice"> | GPLv3 | [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) |
+| MacSDDM login theme | [MagentaFNS](https://github.com/MagentaFNS) <img src="https://github.com/MagentaFNS.png?size=32" width="20" alt="MagentaFNS"> | MIT | [MacSDDM](https://github.com/MagentaFNS/MacSDDM) |
+| Outer Wilds GRUB theme | [Terofale](https://github.com/Terofale) <img src="https://github.com/Terofale.png?size=32" width="20" alt="Terofale"> | No license declared | [outer-wilds-grub-theme](https://github.com/Terofale/outer-wilds-grub-theme) |
+
+### Contributors
+
+<a href="https://github.com/esrahmn/monochrome-plasma/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=esrahmn/monochrome-plasma" alt="Contributors" />
+</a>
 
 ## Star History
 
