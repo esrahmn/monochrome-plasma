@@ -108,7 +108,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .row, .row.two { grid-template-columns: 1fr; }
   .state { text-align: left; }
   .shots { grid-template-columns: 1fr; }
-  pre { font-size: 13px; }
+  pre { padding-right: 18px; font-size: 13px; }
+  .copy { position: static; display: block; margin: 0 0 6px auto; }
   .site-header nav a { margin-left: 14px; }
 }
 
