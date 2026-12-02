@@ -1,5 +1,7 @@
 # Monochrome Plasma — KDE Plasma 6 Dotfiles
 
+![CI](https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg)
+
 Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screens, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
 
 | Lockscreen | Logout |
