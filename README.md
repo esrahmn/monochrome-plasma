@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/graphs/contributors"><img src="https://img.shields.io/github/contributors/esrahmn/monochrome-plasma" alt="Contributors"></a>
 </p>
 <p align="center">
@@ -45,7 +45,9 @@ For the showcase and automatic installer guide, visit the [showcase](https://esr
 - [Notes](#notes)
 - [Syncing Updates](#syncing-updates)
 - [Credits](#credits)
-- [Star History](#star-history) To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
+- [Star History](#star-history)
+
+To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
 
 ## Installer
 

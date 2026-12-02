@@ -9,7 +9,7 @@ Thanks for helping improve Monochrome Plasma.
 
 ## Before you PR
 - Keep changes focused and minimal.
-- Do not commit personal data (home paths, activity IDs, DPI, Polonium state). `sync-dots` normalizes these.
+- Do not commit personal data (home paths, activity IDs, DPI, or Polonium state). `sync-dots` removes or replaces some known machine-specific values, but it does not sanitize every file. Review all changed files for personal or machine-specific data before committing.
 - Run at least:
   - `bash -n install.sh`
   - `./install.sh --dry-run`
