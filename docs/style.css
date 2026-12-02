@@ -67,6 +67,7 @@ figure img { display: block; width: 100%; height: auto; border: 1px solid var(--
 figcaption { margin-top: 10px; color: var(--dim); font-size: 14px; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
 .shots figure:first-child { grid-column: 1 / -1; }
+.shots figure.wide { grid-column: 1 / -1; }
 
 /* code blocks */
 .code { position: relative; margin: 16px 0 20px; }
