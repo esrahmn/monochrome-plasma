@@ -18,7 +18,7 @@ cd monochrome-plasma
 
 A fresh CachyOS / Arch install with `sudo`, `git` and network access is enough. The installer adds the required packages from the official repos and AUR (bootstrapping `paru` when needed), uses Python's built-in `curses`, and needs no Qt/PySide dependency.
 
-For the showcase and automatic installer guide, visit the [Monochrome Plasma website](https://esrahmn.github.io/monochrome-plasma/). To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
+For the showcase and automatic installer guide, visit the [showcase](https://esrahmn.github.io/monochrome-plasma/). To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
 
 ## Installer
 
