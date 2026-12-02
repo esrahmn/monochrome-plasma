@@ -1169,6 +1169,10 @@ class TuiInstaller:
         self.repo_dir = repo_dir
         self.groups = build_groups(repo_dir)
         self.selected = [g.default_selected for g in self.groups]
+        if "--all" in args:
+            self.selected = [
+                group.key != "wallpaper_classic" for group in self.groups
+            ]
         if "--include-layout" in args:
             for index, group in enumerate(self.groups):
                 if group.key == "desktop_layout":

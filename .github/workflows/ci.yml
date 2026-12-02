@@ -57,6 +57,17 @@ jobs:
           spec = importlib.util.spec_from_file_location("installer", "/tmp/installer.py")
           installer = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(installer)
+
+          class FakeScreen:
+              def keypad(self, enabled):
+                  pass
+
+          tui = installer.TuiInstaller(FakeScreen(), repo, {"--all"})
+          for group, selected in zip(tui.groups, tui.selected):
+              expected = group.key != "wallpaper_classic"
+              if selected != expected:
+                  problems.append(f"TUI --all selection mismatch for {group.key}")
+
           for group in installer.build_groups(repo):
               for item in group.targets:
                   if not (repo / item.src_rel).exists():
