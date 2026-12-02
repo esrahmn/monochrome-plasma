@@ -5,8 +5,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/graphs/contributors"><img src="https://img.shields.io/github/contributors/esrahmn/monochrome-plasma" alt="Contributors"></a>
+</p>
+<p align="center">
   <a href="https://github.com/esrahmn/monochrome-plasma/commits/master"><img src="https://img.shields.io/github/last-commit/esrahmn/monochrome-plasma" alt="Last commit"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma" alt="Repo size"></a>
+  <img src="https://img.shields.io/badge/Maintenance-active-brightgreen" alt="Maintenance">
+  <a href="https://github.com/esrahmn/monochrome-plasma/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome"></a>
+</p>
+<p align="center">
   <img src="https://img.shields.io/badge/platform-Arch%20%2F%20CachyOS-1793d1?logo=archlinux&logoColor=white" alt="Platform">
+  <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6">
 </p>
 
 Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screens, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
@@ -27,7 +35,17 @@ cd monochrome-plasma
 
 A fresh CachyOS / Arch install with `sudo`, `git` and network access is enough. The installer adds the required packages from the official repos and AUR (bootstrapping `paru` when needed), uses Python's built-in `curses`, and needs no Qt/PySide dependency.
 
-For the showcase and automatic installer guide, visit the [showcase](https://esrahmn.github.io/monochrome-plasma/). To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
+For the showcase and automatic installer guide, visit the [showcase](https://esrahmn.github.io/monochrome-plasma/).
+
+## Contents
+
+- [Install](#install)
+- [Installer](#installer)
+- [Components](#components)
+- [Notes](#notes)
+- [Syncing Updates](#syncing-updates)
+- [Credits](#credits)
+- [Star History](#star-history) To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
 
 ## Installer
 
