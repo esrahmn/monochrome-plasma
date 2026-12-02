@@ -4,12 +4,7 @@
   <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/esrahmn/monochrome-plasma/commits/master"><img src="https://img.shields.io/github/last-commit/esrahmn/monochrome-plasma" alt="Last commit"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma" alt="Repo size"></a>
-  <img src="https://img.shields.io/badge/Maintenance-active-brightgreen" alt="Maintenance">
-  <a href="https://github.com/esrahmn/monochrome-plasma/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome"></a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Arch%20%2F%20CachyOS-1793d1?logo=archlinux&logoColor=white" alt="Platform">
