@@ -1,338 +1,258 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Minimal monochrome KDE Plasma 6 dotfiles for CachyOS and Arch Linux, with a careful installer, custom themes, and a polished desktop setup.">
+  <meta name="theme-color" content="#090909">
   <title>Monochrome Plasma — KDE Plasma 6 Dotfiles</title>
-  <meta name="description" content="Minimal monochrome KDE Plasma 6 dotfiles for CachyOS / Arch Linux, with Klassy, Darkly, Krohnkite, and a Fish + Starship + Fastfetch terminal." />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink: "#0a0a0a",
-            panel: "#111111",
-            line: "#262626",
-            muted: "#a1a1aa",
-          },
-          fontFamily: {
-            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
-          },
-        },
-      },
-    };
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { background: #0a0a0a; }
-    .hero-glow {
-      background:
-        radial-gradient(900px circle at 15% 0%, rgba(255, 255, 255, 0.10), transparent 45%),
-        radial-gradient(700px circle at 85% 20%, rgba(255, 255, 255, 0.05), transparent 40%);
+    :root {
+      color-scheme: dark;
+      --bg: #090909;
+      --surface: #111;
+      --surface-raised: #171717;
+      --line: #292929;
+      --text: #f5f5f5;
+      --muted: #a1a1aa;
+      --soft: #d4d4d8;
+      --mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+      --sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      scroll-behavior: smooth;
+      scroll-padding-top: 6rem;
     }
-    .card {
-      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); line-height: 1.65; }
+    a { color: inherit; }
+    img { display: block; max-width: 100%; }
+    button { font: inherit; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+    .mono { font-family: var(--mono); }
+    .eyebrow { color: var(--muted); font: 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+    .topbar { position: sticky; z-index: 5; top: 0; border-bottom: 1px solid rgb(255 255 255 / 8%); background: rgb(9 9 9 / 86%); backdrop-filter: blur(16px); }
+    .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-size: 14px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid #444; border-radius: 8px; background: linear-gradient(145deg, #303030, #101010); font: 12px var(--mono); }
+    .nav-links { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 13px; }
+    .nav-links a { text-decoration: none; transition: color .18s ease; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--text); }
+    .nav-links .nav-cta { padding: 9px 15px; border: 1px solid #3c3c3c; border-radius: 999px; color: var(--text); }
+    .menu-button { display: none; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
+    .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .hero::before { position: absolute; inset: -220px -100px auto; height: 650px; background: radial-gradient(ellipse at 28% 42%, rgb(255 255 255 / 10%), transparent 58%), radial-gradient(ellipse at 78% 24%, rgb(255 255 255 / 5%), transparent 42%); content: ""; pointer-events: none; }
+    .hero-grid { position: relative; display: grid; grid-template-columns: .9fr 1.1fr; align-items: center; gap: 64px; padding-block: 84px 76px; }
+    .badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgb(17 17 17 / 82%); color: var(--soft); font: 11px var(--mono); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #e5e5e5; box-shadow: 0 0 12px rgb(255 255 255 / 50%); }
+    h1 { max-width: 620px; margin: 23px 0 16px; font-size: clamp(46px, 6vw, 76px); line-height: .99; letter-spacing: -.075em; }
+    .hero-copy { max-width: 490px; margin: 0; color: var(--soft); font-size: 16px; line-height: 1.8; }
+    .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 29px; }
+    .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 700; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    .button:hover { transform: translateY(-2px); border-color: #666; }
+    .button.primary { border-color: #f5f5f5; background: #f5f5f5; color: #090909; }
+    .button.primary:hover { background: white; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; }
+    .pill { padding: 5px 9px; border: 1px solid #292929; border-radius: 999px; color: var(--muted); font: 10px var(--mono); }
+    .hero-image { position: relative; }
+    .hero-image::before { position: absolute; inset: 12% 8%; z-index: -1; border-radius: 50%; background: rgb(255 255 255 / 9%); filter: blur(75px); content: ""; }
+    .hero-image img { width: 100%; border: 1px solid #393939; border-radius: 18px; box-shadow: 0 32px 100px rgb(0 0 0 / 65%); }
+    .image-caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font: 10px var(--mono); }
+    .section { padding-block: 82px; border-bottom: 1px solid var(--line); }
+    .section-heading { max-width: 620px; margin-bottom: 31px; }
+    h2 { margin: 8px 0 10px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -.055em; }
+    .section-heading p, .subtle { color: var(--muted); font-size: 14px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .card { min-height: 190px; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(150deg, #141414, #101010); transition: transform .2s ease, border-color .2s ease; }
+    .card:hover { transform: translateY(-3px); border-color: #4a4a4a; }
+    .card-icon { width: 35px; height: 35px; display: grid; place-items: center; margin-bottom: 19px; border: 1px solid #333; border-radius: 10px; color: #e5e5e5; font: 13px var(--mono); }
+    h3 { margin: 0; font-size: 14px; letter-spacing: -.02em; }
+    .card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .install-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; align-items: stretch; }
+    .terminal, .info-panel { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .terminal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 17px; border-bottom: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
+    .dots { display: flex; gap: 5px; }
+    .dots span { width: 7px; height: 7px; border-radius: 50%; background: #4a4a4a; }
+    .terminal-body { position: relative; padding: 23px 19px; }
+    pre { overflow-x: auto; margin: 0; color: #e4e4e7; font: 12px/2 var(--mono); white-space: pre; }
+    .prompt { color: #858585; }
+    .copy { position: absolute; top: 14px; right: 14px; padding: 7px 10px; border: 1px solid #363636; border-radius: 8px; background: #191919; color: var(--soft); font: 10px var(--mono); cursor: pointer; }
+    .info-panel { padding: 22px; }
+    .info-panel h3 { margin-bottom: 13px; }
+    .check-list, .flag-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12px; }
+    .check-list li { display: flex; gap: 9px; }
+    .check-list li::before { color: #e5e5e5; content: "✓"; }
+    code { padding: 2px 5px; border: 1px solid #282828; border-radius: 5px; background: #0b0b0b; color: #e4e4e7; font: 10px var(--mono); }
+    .flag-list li { display: flex; justify-content: space-between; gap: 14px; }
+    .flag-list span { text-align: right; }
+    .warning { margin-top: 14px; padding: 12px 14px; border: 1px solid #39352d; border-radius: 10px; background: #171510; color: #c9c1b1; font-size: 11px; line-height: 1.7; }
+    .package-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .package-card { padding: 21px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .package-card ul { display: flex; flex-wrap: wrap; gap: 7px; margin: 15px 0 0; padding: 0; list-style: none; }
+    .package-card li { padding: 5px 8px; border: 1px solid #292929; border-radius: 6px; color: var(--soft); font: 10px var(--mono); }
+    .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+    .shot { overflow: hidden; margin: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .shot img { width: 100%; height: auto; transition: transform .4s ease; }
+    .shot:hover img { transform: scale(1.025); }
+    .shot figcaption { padding: 11px 14px; border-top: 1px solid var(--line); color: var(--muted); font: 10px var(--mono); }
+    .closing { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 28px; border: 1px solid #343434; border-radius: 16px; background: radial-gradient(ellipse at top left, #1d1d1d, #101010 65%); }
+    .closing h2 { margin: 0; font-size: 25px; }
+    .closing p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    footer { padding-block: 24px; color: var(--muted); font-size: 11px; }
+    .footer-row { display: flex; justify-content: space-between; gap: 16px; }
+    footer a { color: var(--soft); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid #f5f5f5; outline-offset: 4px; }
+    @media (max-width: 850px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 38px; padding-block: 65px; }
+      .hero-copy { max-width: 620px; }
+      .hero-image { max-width: 760px; }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .install-layout { grid-template-columns: 1fr; }
     }
-    .card:hover {
-      border-color: #52525b;
-      transform: translateY(-2px);
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 32px, 1120px); }
+      .nav { min-height: 62px; }
+      .menu-button { display: inline-grid; place-items: center; }
+      .nav-links { position: absolute; top: 61px; right: 0; left: 0; display: none; align-items: stretch; gap: 0; padding: 8px 16px 16px; border-bottom: 1px solid var(--line); background: #0b0b0b; }
+      .nav-links.open { display: flex; flex-direction: column; }
+      .nav-links a { padding: 12px 8px; }
+      .nav-links .nav-cta { margin-top: 6px; text-align: center; }
+      .hero-grid { padding-block: 50px; }
+      h1 { font-size: clamp(44px, 14vw, 64px); }
+      .hero-copy { font-size: 14px; }
+      .section { padding-block: 62px; }
+      .feature-grid, .package-grid, .gallery { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+      .closing, .footer-row { align-items: flex-start; flex-direction: column; }
+      .closing { padding: 22px; }
     }
-    .code-scroll { scrollbar-width: thin; scrollbar-color: #262626 #111111; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
   </style>
 </head>
-<body class="font-sans text-gray-100 antialiased">
-  <header class="sticky top-0 z-30 border-b border-line bg-ink/85 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-      <a href="./index.html" class="text-base font-semibold tracking-tight text-white">
-        monochrome-plasma
-      </a>
-      <nav class="flex items-center gap-5 text-sm text-muted">
-        <a href="./features/" class="hidden transition hover:text-white md:inline">Features</a>
-        <a href="./install/" class="hidden transition hover:text-white md:inline">Install</a>
-        <a href="./packages/" class="hidden transition hover:text-white md:inline">Packages</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="hidden rounded-full border border-line bg-panel px-4 py-2 text-white transition hover:border-gray-500 md:inline-flex">
-          GitHub
-        </a>
-        <button id="menu-toggle" type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-panel text-white transition hover:border-gray-500 md:hidden" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mobile-menu">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="Monochrome Plasma home"><span class="brand-mark">M</span><span>MONOCHROME<span style="color:#777">/</span>PLASMA</span></a>
+      <button class="menu-button" id="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">☰</button>
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a href="#features">Features</a><a href="#install">Install</a><a href="#packages">Packages</a><a href="#screenshots">Screenshots</a>
+        <a class="nav-cta" href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a>
       </nav>
     </div>
-    <div id="mobile-menu" class="hidden border-t border-line bg-ink/95 backdrop-blur md:hidden">
-      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4 text-sm">
-        <a href="./features/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Features</a>
-        <a href="./install/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Install</a>
-        <a href="./packages/" class="mobile-link rounded-lg px-3 py-2 text-gray-200 transition hover:bg-panel">Packages</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="mobile-link rounded-lg px-3 py-2 text-white transition hover:bg-panel">GitHub</a>
-      </div>
-    </div>
   </header>
-
   <main id="top">
-    <section class="hero-glow relative overflow-hidden border-b border-line">
-      <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-[1.05fr_0.95fr] md:items-center md:py-24">
+    <section class="hero">
+      <div class="wrap hero-grid">
         <div>
-          <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted">
-            <span class="h-2 w-2 rounded-full bg-white"></span>
-            KDE Plasma 6 dotfiles for CachyOS / Arch
+          <div class="badge"><span class="status-dot"></span> DESKTOP SETUP · ARCH LINUX</div>
+          <h1>Less color.<br>More character.</h1>
+          <p class="hero-copy">A considered monochrome setup for KDE Plasma 6. Themes, a custom lockscreen, polished terminal, and a one-command installer for CachyOS and Arch Linux.</p>
+          <div class="actions">
+            <a class="button primary" href="#install">Get the setup <span aria-hidden="true">↓</span></a>
+            <a class="button" href="#screenshots">Explore the desktop <span aria-hidden="true">↗</span></a>
           </div>
-          <h1 class="text-4xl font-extrabold leading-tight tracking-tight text-white md:text-6xl">
-            Monochrome Plasma
-          </h1>
-          <p class="mt-5 max-w-xl text-base leading-7 text-gray-300 md:text-lg">
-            A clean, one-shot desktop setup with custom lockscreen and logout screens, Klassy + Darkly,
-            Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
-          </p>
-          <div class="mt-8 flex flex-wrap gap-3">
-            <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-gray-200">
-              View on GitHub
-            </a>
-            <a href="./preview/" class="rounded-full border border-line bg-panel px-6 py-3 text-sm font-semibold text-white transition hover:border-gray-500">
-              Preview desktop
-            </a>
-          </div>
-          <div class="mt-8 flex flex-wrap gap-2 text-xs text-muted">
-            <span class="rounded-full border border-line px-3 py-1.5">Arch / CachyOS</span>
-            <span class="rounded-full border border-line px-3 py-1.5">Plasma 6</span>
-            <span class="rounded-full border border-line px-3 py-1.5">One-shot installer</span>
-            <span class="rounded-full border border-line px-3 py-1.5">Backups first</span>
-          </div>
+          <div class="pills"><span class="pill">KDE PLASMA 6</span><span class="pill">CACHYOS / ARCH</span><span class="pill">BACKUPS FIRST</span></div>
         </div>
-        <div id="preview" class="relative">
-          <div class="overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl shadow-black/50">
-            <img src="./screenshots/fullscreenpreview.jpg" alt="Monochrome Plasma desktop preview" class="h-auto w-full" loading="eager" />
+        <a class="hero-image" href="#screenshots" aria-label="See all desktop screenshots"><img src="./screenshots/fullscreenpreview.jpg" alt="Monochrome Plasma desktop showing a dark monochrome KDE setup" fetchpriority="high"><span class="image-caption"><span>MONOCHROME DESKTOP</span><span>1536 × 864 · PREVIEW ↗</span></span></a>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-heading"><span class="eyebrow">01 / THE SETUP</span><h2>A complete desktop, in one install.</h2><p>Thoughtful visual details meet practical defaults. Choose the pieces you want; optional system-level themes stay opt-in.</p></div>
+        <div class="feature-grid">
+          <article class="card"><div class="card-icon">01</div><h3>Plasma, refined</h3><p>Monochrome colors, desktop theme, Look-and-Feel, window rules, panels, and docks.</p></article>
+          <article class="card"><div class="card-icon">02</div><h3>Custom shell</h3><p>Distinctive lockscreen and logout screens, plus a clean collection of matching themes and icons.</p></article>
+          <article class="card"><div class="card-icon">03</div><h3>Terminal essentials</h3><p>Fish, Starship, Fastfetch, Cava, and a ready-to-use Konsole profile.</p></article>
+          <article class="card"><div class="card-icon">04</div><h3>Make it yours</h3><p>SDDM, GRUB, and Krohnkite are optional. Existing files are backed up before replacement.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-heading"><span class="eyebrow">02 / INSTALLATION GUIDE</span><h2>One command at a time.</h2><p>Designed for a fresh CachyOS or Arch Linux install. Preview changes first, then run the installer when you’re ready.</p></div>
+        <div class="install-layout">
+          <div class="terminal">
+            <div class="terminal-head"><span><span class="dots"><span></span><span></span><span></span></span></span><span>INSTALL.SH</span><span>● READY</span></div>
+            <div class="terminal-body"><button class="copy" type="button" data-copy="git clone https://github.com/esrahmn/monochrome-plasma.git\ncd monochrome-plasma\n./install.sh">Copy</button><pre><span class="prompt">$</span> git clone https://github.com/esrahmn/monochrome-plasma.git
+<span class="prompt">$</span> cd monochrome-plasma
+<span class="prompt">$</span> ./install.sh</pre></div>
+          </div>
+          <div class="info-panel">
+            <h3>Before you begin</h3>
+            <ul class="check-list"><li>Use CachyOS or Arch Linux with <code>sudo</code>, <code>git</code>, and internet access.</li><li>Installer gets official packages and AUR packages (sets up <code>paru</code> if needed).</li><li>Existing config files are backed up under <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</li><li>Start safely with <code>./install.sh --dry-run</code>; it writes nothing and invokes no sudo.</li></ul>
+          </div>
+          <div class="info-panel">
+            <h3>Useful options</h3>
+            <ul class="flag-list"><li><code>--dry-run</code><span>Preview changes</span></li><li><code>--cli</code><span>Plain terminal mode</span></li><li><code>--all</code><span>Select all components</span></li><li><code>--include-sddm</code><span>Opt in to login theme</span></li><li><code>--include-grub</code><span>Opt in to boot theme</span></li><li><code>--include-krohnkite</code><span>Opt in to tiling script</span></li><li><code>--reload</code><span>Reload after live install</span></li></ul>
+          </div>
+          <div class="info-panel">
+            <h3>Good to know</h3>
+            <ul class="check-list"><li>Without an interactive terminal, the installer defaults to dry-run; use <code>--cli</code> for a live non-interactive install.</li><li>SDDM and GRUB are only touched when explicitly selected; neither is installed automatically.</li><li>Log out or reboot after installation so Plasma saves the new layout.</li></ul>
+            <div class="warning">GRUB changes can affect bootability. Review the dry-run output carefully before applying them.</div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="features" class="scroll-mt-24 border-b border-line">
-      <div class="mx-auto max-w-6xl px-5 py-16">
-        <div class="mb-10 max-w-2xl">
-          <h2 class="text-2xl font-bold tracking-tight text-white md:text-3xl">Rice, packaged as an installer</h2>
-          <p class="mt-3 text-gray-300">
-            Every visible piece is installed by <code class="rounded bg-panel px-1.5 py-0.5 font-mono text-sm text-white">./install.sh</code>: themes, fonts, cursor, icons, shell configs, and optional system components.
-          </p>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <article class="card rounded-2xl border border-line bg-panel p-6">
-            <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-ink text-white">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16M4 12h16M4 19h10" /></svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">KDE Plasma 6</h3>
-            <p class="mt-2 text-sm leading-6 text-gray-300">KWin rules, panels, docks, color schemes, desktop theme, and Look-and-Feel tuned for a monochrome desktop.</p>
-          </article>
-          <article class="card rounded-2xl border border-line bg-panel p-6">
-            <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-ink text-white">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /></svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">Klassy + Darkly</h3>
-            <p class="mt-2 text-sm leading-6 text-gray-300">Window decoration and application style installed from the AUR, with GTK 3/4 and kde-gtk-config included.</p>
-          </article>
-          <article class="card rounded-2xl border border-line bg-panel p-6">
-            <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-ink text-white">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h10M4 17h16" /></svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">Krohnkite tiling</h3>
-            <p class="mt-2 text-sm leading-6 text-gray-300">Optional KWin tiling script bundled in the repo and copied to <code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">~/.local/share/kwin/scripts</code>.</p>
-          </article>
-          <article class="card rounded-2xl border border-line bg-panel p-6">
-            <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-ink text-white">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 4l-4 16" /></svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">Fish + Starship + Fastfetch</h3>
-            <p class="mt-2 text-sm leading-6 text-gray-300">Terminal stack with Fish, Starship prompt, Fastfetch, Cava, Konsole profiles, and a pinned menu bar.</p>
-          </article>
+    <section class="section" id="packages">
+      <div class="wrap">
+        <div class="section-heading"><span class="eyebrow">03 / UNDER THE HOOD</span><h2>What gets installed?</h2><p>The installer sources packages from Arch’s official repositories and the AUR. Optional components are clearly separated.</p></div>
+        <div class="package-grid">
+          <article class="package-card"><h3>Desktop &amp; themes</h3><ul><li>plasma-desktop</li><li>klassy</li><li>darkly</li><li>Monochrome icons</li><li>Bibata cursor</li><li>GTK themes</li></ul></article>
+          <article class="package-card"><h3>Terminal &amp; tools</h3><ul><li>konsole</li><li>fish</li><li>starship</li><li>fastfetch</li><li>cava</li><li>JetBrains Mono</li></ul></article>
+          <article class="package-card"><h3>Optional extras</h3><ul><li>MacSDDM</li><li>Krohnkite</li><li>Outer Wilds GRUB</li><li>Classic wallpaper</li></ul></article>
         </div>
       </div>
     </section>
 
-    <section id="install" class="scroll-mt-24 border-b border-line">
-      <div class="mx-auto max-w-6xl px-5 py-16">
-        <div class="mb-10 max-w-2xl">
-          <h2 class="text-2xl font-bold tracking-tight text-white md:text-3xl">Clone, run, reboot</h2>
-          <p class="mt-3 text-gray-300">
-            The installer handles packages, fonts, themes, wallpaper, and configs. Existing files are backed up before replacement.
-          </p>
-        </div>
-        <div class="grid gap-4 lg:grid-cols-2">
-          <div class="rounded-2xl border border-line bg-panel p-5">
-            <div class="mb-3 flex items-center justify-between gap-3">
-              <h3 class="text-base font-semibold text-white">Install</h3>
-              <button data-copy-target="install-code" class="copy-btn rounded-full border border-line px-4 py-2 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
-            </div>
-            <pre id="install-code" class="code-scroll overflow-x-auto rounded-xl bg-ink p-4 font-mono text-sm leading-6 text-gray-200"><code>git clone https://github.com/esrahmn/monochrome-plasma.git
-cd monochrome-plasma
-./install.sh</code></pre>
-          </div>
-          <div class="rounded-2xl border border-line bg-panel p-5">
-            <div class="mb-3 flex items-center justify-between gap-3">
-              <h3 class="text-base font-semibold text-white">Useful flags</h3>
-              <button data-copy-target="flags-code" class="copy-btn rounded-full border border-line px-4 py-2 text-xs font-medium text-white transition hover:bg-ink">Copy</button>
-            </div>
-            <pre id="flags-code" class="code-scroll overflow-x-auto rounded-xl bg-ink p-4 font-mono text-sm leading-6 text-gray-200"><code>./install.sh --dry-run      # preview only, writes nothing
-./install.sh --all          # every component, default wallpaper
-./install.sh --reload       # reload KWin/Plasma after install</code></pre>
-          </div>
-        </div>
-        <div class="mt-6 grid gap-4 md:grid-cols-2">
-          <div class="rounded-2xl border border-line bg-panel p-6">
-            <h3 class="text-base font-semibold text-white">Optional components</h3>
-            <ul class="mt-4 space-y-2 text-sm text-gray-300">
-              <li><code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--all</code> selects everything and keeps the default wallpaper</li>
-              <li><code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--include-sddm</code> installs MacSDDM and its config</li>
-              <li><code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--include-krohnkite</code> copies the tiling script</li>
-              <li><code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--include-grub</code> applies the Outer Wilds GRUB theme</li>
-              <li><code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--wallpaper-classic</code> uses the original PNG wallpaper</li>
-            </ul>
-          </div>
-          <div class="rounded-2xl border border-line bg-panel p-6">
-            <h3 class="text-base font-semibold text-white">Safety</h3>
-            <ul class="mt-4 space-y-2 text-sm text-gray-300">
-              <li>Dry run writes nothing and calls no <code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">sudo</code></li>
-              <li>Configs are backed up to <code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">~/.backup-monochrome-plasma-&lt;timestamp&gt;</code></li>
-              <li>GRUB and SDDM stay off unless explicitly selected</li>
-              <li>Reload is opt-in with <code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">--reload</code> or <code class="rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-white">R</code> in the TUI</li>
-            </ul>
-          </div>
+    <section class="section" id="screenshots">
+      <div class="wrap">
+        <div class="section-heading"><span class="eyebrow">04 / IN THE DETAILS</span><h2>See it in its element.</h2><p>A closer look at the desktop, lockscreen, and logout experience.</p></div>
+        <div class="gallery">
+          <figure class="shot"><img src="./screenshots/desktop.png" alt="Monochrome Plasma desktop layout" loading="lazy"><figcaption>01 — DESKTOP</figcaption></figure>
+          <figure class="shot"><img src="./screenshots/lockscreen-preview.png" alt="Custom Monochrome Plasma lockscreen" loading="lazy"><figcaption>02 — LOCKSCREEN</figcaption></figure>
+          <figure class="shot"><img src="./screenshots/logout.png" alt="Custom Plasma logout screen" loading="lazy"><figcaption>03 — LOGOUT</figcaption></figure>
+          <figure class="shot"><img src="./screenshots/fullscreenpreview.jpg" alt="Full desktop preview of Monochrome Plasma" loading="lazy"><figcaption>04 — FULL DESKTOP PREVIEW</figcaption></figure>
         </div>
       </div>
     </section>
 
-    <section id="packages" class="scroll-mt-24 border-b border-line">
-      <div class="mx-auto max-w-6xl px-5 py-16">
-        <div class="mb-10 max-w-2xl">
-          <h2 class="text-2xl font-bold tracking-tight text-white md:text-3xl">Installed by the script</h2>
-          <p class="mt-3 text-gray-300">Official packages come from pacman. AUR groups use paru or yay, bootstrapping paru when needed.</p>
-        </div>
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="card rounded-2xl border border-line bg-panel p-6">
-            <h3 class="text-base font-semibold text-white">Official packages</h3>
-            <ul class="mt-4 space-y-1.5 font-mono text-xs text-gray-300">
-              <li>python</li>
-              <li>plasma-desktop</li>
-              <li>asciiquarium</li>
-              <li>kde-gtk-config</li>
-              <li>konsole</li>
-              <li>fish</li>
-              <li>starship</li>
-              <li>fastfetch</li>
-              <li>cava</li>
-              <li>milou</li>
-              <li>qt6-shadertools</li>
-              <li>inter-font</li>
-              <li>ttf-jetbrains-mono-nerd</li>
-            </ul>
-          </div>
-          <div class="card rounded-2xl border border-line bg-panel p-6">
-            <h3 class="text-base font-semibold text-white">AUR packages</h3>
-            <ul class="mt-4 space-y-1.5 font-mono text-xs text-gray-300">
-              <li>klassy</li>
-              <li>darkly / darkly-bin</li>
-              <li>bibata-cursor-theme-bin</li>
-              <li>google-chrome</li>
-              <li>spotify</li>
-              <li>visual-studio-code-bin</li>
-            </ul>
-            <p class="mt-5 text-xs text-muted">AUR helpers are detected automatically; paru is bootstrapped if neither paru nor yay exists.</p>
-          </div>
-          <div class="card rounded-2xl border border-line bg-panel p-6">
-            <h3 class="text-base font-semibold text-white">Pinned apps</h3>
-            <ul class="mt-4 space-y-1.5 font-mono text-xs text-gray-300">
-              <li>dolphin</li>
-              <li>discord</li>
-              <li>steam</li>
-              <li>claude-desktop</li>
-            </ul>
-            <p class="mt-5 text-xs text-muted">Unavailable apps are skipped with a message and their taskbar pins are removed instead of leaving dead icons.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scroll-mt-24 border-b border-line">
-      <div class="mx-auto max-w-6xl px-5 py-16">
-        <div class="mb-10 max-w-2xl">
-          <h2 class="text-2xl font-bold tracking-tight text-white md:text-3xl">Screenshots</h2>
-          <p class="mt-3 text-gray-300">Desktop, lockscreen, logout, and fullscreen preview.</p>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
-            <img src="./screenshots/desktop.png" alt="Desktop" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
-            <figcaption class="px-5 py-4 text-sm text-muted">Desktop</figcaption>
-          </figure>
-          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
-            <img src="./screenshots/lockscreen-preview.png" alt="Lockscreen" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
-            <figcaption class="px-5 py-4 text-sm text-muted">Lockscreen</figcaption>
-          </figure>
-          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
-            <img src="./screenshots/logout.png" alt="Logout" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
-            <figcaption class="px-5 py-4 text-sm text-muted">Logout</figcaption>
-          </figure>
-          <figure class="overflow-hidden rounded-3xl border border-line bg-panel">
-            <img src="./screenshots/fullscreenpreview.jpg" alt="Fullscreen preview" class="h-auto w-full transition duration-300 hover:scale-[1.02]" loading="lazy" />
-            <figcaption class="px-5 py-4 text-sm text-muted">Fullscreen preview</figcaption>
-          </figure>
-        </div>
-      </div>
+    <section class="section" style="border-bottom:0;padding-bottom:48px">
+      <div class="wrap closing"><div><span class="eyebrow">READY WHEN YOU ARE</span><h2>Make your desktop yours.</h2><p>Read the guide, review the installer, and start with a dry run.</p></div><div class="actions" style="margin:0"><a class="button primary" href="#install">Installation Guide ↓</a><a class="button" href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noopener noreferrer">Open repository ↗</a></div></div>
     </section>
   </main>
-
-  <footer class="border-t border-line">
-    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-      <p class="font-medium text-white">monochrome-plasma</p>
-      <p>
-        Maintained by
-        <a href="https://github.com/esrahmn" target="_blank" rel="noreferrer" class="text-white transition hover:underline">esrahmn</a>
-        ·
-        <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noreferrer" class="text-white transition hover:underline">Repository</a>
-      </p>
-    </div>
-  </footer>
-
+  <footer><div class="wrap footer-row"><span>© <span id="year"></span> Monochrome Plasma · Made for KDE Plasma 6</span><span>Maintained by <a href="https://github.com/esrahmn" target="_blank" rel="noopener noreferrer">esrahmn</a> · <a href="https://github.com/esrahmn/monochrome-plasma" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></span></div></footer>
   <script>
-    const menuToggle = document.getElementById("menu-toggle");
-    const mobileMenu = document.getElementById("mobile-menu");
-    if (menuToggle && mobileMenu) {
-      menuToggle.addEventListener("click", () => {
-        const isHidden = mobileMenu.classList.toggle("hidden");
-        menuToggle.setAttribute("aria-expanded", String(!isHidden));
-      });
-      mobileMenu.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => {
-          mobileMenu.classList.add("hidden");
-          menuToggle.setAttribute("aria-expanded", "false");
-        });
-      });
-    }
-
-    const buttons = document.querySelectorAll(".copy-btn");
-    buttons.forEach((button) => {
-      button.addEventListener("click", async () => {
-        const targetId = button.getAttribute("data-copy-target");
-        const text = targetId
-          ? document.getElementById(targetId).textContent.trim()
-          : button.getAttribute("data-copy");
-        const original = button.textContent;
-        try {
-          await navigator.clipboard.writeText(text);
-          button.textContent = "Copied";
-          button.classList.add("bg-white", "text-black");
-        } catch (error) {
-          button.textContent = "Failed";
-        }
-        setTimeout(() => {
-          button.textContent = original;
-          button.classList.remove("bg-white", "text-black");
-        }, 1400);
-      });
+    const menuButton = document.getElementById('menu-toggle');
+    const nav = document.getElementById('nav-links');
+    menuButton.addEventListener('click', () => {
+      const open = nav.classList.toggle('open');
+      menuButton.setAttribute('aria-expanded', String(open));
     });
+    nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+      nav.classList.remove('open');
+      menuButton.setAttribute('aria-expanded', 'false');
+    }));
+    document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+      const original = button.textContent;
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy.replaceAll('\\n', '\n'));
+        button.textContent = 'Copied!';
+      } catch {
+        button.textContent = 'Copy unavailable';
+      }
+      window.setTimeout(() => { button.textContent = original; }, 1600);
+    }));
+    document.getElementById('year').textContent = new Date().getFullYear();
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Monochrome Plasma — KDE Plasma 6 Dotfiles
 
-Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screen, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
+Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screens, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
 
 | Lockscreen | Logout |
 | :---: | :---: |
@@ -18,7 +18,7 @@ cd monochrome-plasma
 
 A fresh CachyOS / Arch install with `sudo`, `git` and network access is enough. The installer adds the required packages from the official repos and AUR (bootstrapping `paru` when needed), uses Python's built-in `curses`, and needs no Qt/PySide dependency.
 
-For the showcase and full installation guide, see [Monochrome Plasma on GitHub Pages](https://esrahmn.github.io/monochrome-plasma/).
+For the showcase and full [Installation Guide](https://esrahmn.github.io/monochrome-plasma/#install), visit the website.
 
 ## Installer
 
