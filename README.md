@@ -1,4 +1,6 @@
-# Monochrome Plasma — KDE Plasma 6 Dotfiles
+# Monochrome Plasma
+
+Black and white KDE Plasma 6 rice for CachyOS and Arch. Dark everywhere, nothing loud. Lockscreen, logout, boot menu, terminal, the whole thing.
 
 <p align="center">
   <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,15 +13,13 @@
   <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6">
 </p>
 
-Minimal monochrome **KDE Plasma 6** setup for **CachyOS / Arch Linux**: custom lockscreen and logout screens, Klassy + Darkly, Monochrome icons, Bibata cursor, and a Fish + Starship + Fastfetch + Cava terminal.
-
 | Lockscreen | Logout |
 | :---: | :---: |
 | ![Lockscreen](screenshots/lockscreen-preview.png) | ![Logout](screenshots/logout.png) |
-| **Desktop** | **Fullscreen Preview** |
-| ![Desktop](screenshots/desktop.png) | ![Fullscreen Preview](screenshots/fullscreenpreview.jpg) |
+| **Desktop** | **Fullscreen** |
+| ![Desktop](screenshots/desktop.png) | ![Fullscreen](screenshots/fullscreenpreview.jpg) |
 
-## Install
+## Quick start
 
 ```bash
 git clone https://github.com/esrahmn/monochrome-plasma.git
@@ -27,78 +27,49 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-A fresh CachyOS / Arch install with `sudo`, `git` and network access is enough. The installer adds the required packages from the official repos and AUR (bootstrapping `paru` when needed), uses Python's built-in `curses`, and needs no Qt/PySide dependency.
+You need `sudo`, `git`, and internet. The installer opens a menu where you pick what to apply. Not sure yet? Run `./install.sh --dry-run` first, it writes nothing and never calls sudo.
 
-For the showcase and automatic installer guide, visit the [showcase](https://esrahmn.github.io/monochrome-plasma/).
+Log out or reboot after installing so Plasma saves the new layout.
 
-## Contents
+Full component list and screenshots: [showcase](https://esrahmn.github.io/monochrome-plasma/). Prefer copying files by hand? The [manual guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html) has every command.
 
-- [Install](#install)
-- [Installer](#installer)
-- [Components](#components)
-- [Notes](#notes)
-- [Syncing Updates](#syncing-updates)
-- [Credits](#credits)
-- [Star History](#star-history)
+## Installer keys
 
-To copy files and install dependencies yourself without running `install.sh`, follow the [Manual Installation Guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html).
-
-## Installer
-
-In a terminal, `./install.sh` opens the TUI: `↑/↓` move, `Space` toggle, `D` dry run, `V` verbose, `A` select all, `Enter` apply, `R` reload KWin/Plasma after a live install, `Q` quit.
+`↑/↓` move, `Space` toggle, `A` select all, `D` dry run, `V` verbose, `Enter` apply, `R` reload KWin and Plasma after a live install, `Q` quit.
 
 ```bash
-./install.sh --dry-run          # preview, writes nothing
-./install.sh --cli              # plain terminal output
-./install.sh --all              # every component, default wallpaper
-./install.sh --reload           # reload after a successful live install
+./install.sh --dry-run     # preview only
+./install.sh --cli         # plain prompts, no menu
+./install.sh --all         # everything except the classic wallpaper
+./install.sh --reload      # restart KWin and Plasma when done
 ```
 
-- Optional components: `--include-sddm`, `--include-krohnkite`, `--include-grub`; the desktop layout is on by default.
-- `--wallpaper-classic` selects the original PNG; `A` and `--all` keep the newer default JPG.
-- Without an interactive terminal the installer stays in dry-run mode; add `--cli` for a non-interactive live install.
-- Dry run creates no backups, writes no files, calls no `sudo`, and does not restart Plasma. Add `--verbose` to list every target.
+Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in the menu or with `--include-sddm`, `--include-grub`, `--include-krohnkite`. `--wallpaper-classic` swaps in the original PNG.
 
-## Components
+## Before you run it
 
-| Component | What it does |
-| --- | --- |
-| **Plasma + KWin + GTK + Klassy** | Color schemes, window styles, shortcuts, cursor, GTK-3/4, Chrome as default browser |
-| **Desktop Layout** | Panels, docks, pinned apps and wallpaper; replaces your current layout (backed up first) |
-| **Lockscreen & logout** | Plasma shell override with custom QML; only the `[Greeter] Theme` key is merged into `kscreenlockerrc` |
-| **Themes** | Monochrome icons, GTK theme, color schemes, Plasma desktop theme and Look-and-Feel |
-| **Terminal & CLI** | Kitty with EseaChrome, Konsole profiles + menu bar, Fish, Starship, Fastfetch, Cava |
-| **SDDM Login Theme** (opt-in) | Complete MacSDDM theme + `/etc/sddm.conf.d`; skipped with an error if `sddm` is missing |
-| **GRUB Boot Theme** (opt-in) | MonoGrub glass theme with OS icons, `GRUB_THEME` merge, icon classes in `/etc/grub.d`, `grub-mkconfig`; skipped with an error without GRUB |
-| **Krohnkite Tiling** (opt-in) | Copies the KWin tiling script; the default Plasma + KWin config enables it. Existing user or system-wide installations are detected before the setting is disabled; enable it manually if you skip the Plasma + KWin component. |
+- **Everything gets backed up** to `~/.backup-monochrome-plasma-<timestamp>/` before it's replaced. Nothing gets deleted.
+- **GRUB can brick your boot** if something goes wrong. It's opt-in for that reason. The installer backs up `/etc/default/grub` and `grub.cfg` and restores them if the rebuild fails, but run the dry run and keep a live USB around anyway.
+- **Tuned for 1536×864.** Other screens might need panel tweaks.
+- **Pinned apps** (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude) get installed when they're available. If not, they're skipped and their pins removed.
+- **GRUB package upgrades** reset the stock `/etc/grub.d` scripts and the menu icons. Run `sudo python3 system/grub/patch-entries.py && sudo grub-mkconfig -o /boot/grub/grub.cfg` to bring them back.
 
-Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; system files go under `system/`. GRUB and SDDM are only touched when selected, and neither package is installed automatically. GRUB backs up `/etc/default/grub`, `grub.cfg` and the `/etc/grub.d` entries it patches, and restores them if patching or `grub-mkconfig` fails.
+## Keep your setup in sync
 
-## Notes
-
-- The layout targets a 1536×864 screen; other resolutions may need panel tweaks.
-- The installer fills in your home path and Plasma activity id.
-- Log out or reboot after installing so plasmashell saves the new layout instead of overwriting it on exit.
-- Pinned apps (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude) are installed when available; unavailable ones are skipped and their pins removed.
-- Review GRUB changes with a dry run first — a bad bootloader configuration can make the system unbootable.
-- A `grub` package upgrade restores the stock `/etc/grub.d` scripts and the menu icons fall back to defaults. Run `sudo python3 system/grub/patch-entries.py && sudo grub-mkconfig -o /boot/grub/grub.cfg` (or the GRUB step of the installer) to bring them back.
-
-## Syncing Updates
-
-`sync-dots` copies portable settings, including Kitty configuration, into `~/monochrome-plasma` (or `sync-dots --repo <path>` / `MONOCHROME_REPO`). It skips machine-specific panel and lockscreen state, normalizes the Fastfetch home path, and merges color schemes and Plasma themes instead of replacing them. It exits non-zero if a copy fails.
+`sync-dots` copies your portable configs back into the repo. It skips machine-specific stuff like panel layout and lockscreen state, and merges color schemes and Plasma themes instead of overwriting them. It exits non-zero if a copy fails.
 
 ```fish
 sync-dots
 cd ~/monochrome-plasma
-git status
+git status       # check the diff first
 git add .
 git commit -m "update configs"
 git push
 ```
 
-Review `git status` and the diff before committing.
-
 ## Credits
+
+Monochrome Plasma is built on top of these projects:
 
 | Project | Author | License | Link |
 | --- | --- | --- | --- |
