@@ -147,17 +147,22 @@ sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></
       <div class="callout warn">
         <p>A mistake here can leave the machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and that <code>command -v grub-mkconfig</code> prints a path. If you use systemd-boot, skip this part.</p>
       </div>
-      <div class="code"><pre><code>sudo cp -a system/grub/themes/outer-wilds-grub-theme /boot/grub/themes/
+      <div class="code"><pre><code>sudo cp -a system/grub/themes/monogrub /boot/grub/themes/
 sudo cp /etc/default/grub /etc/default/grub.bak
 sudo cp /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
 sudoedit /etc/default/grub</code></pre></div>
       <p>In the editor, set these three lines, replacing any existing ones with the same names. If a line <code>GRUB_TERMINAL_OUTPUT=console</code> exists, put a <code>#</code> in front of it, because a console-only terminal hides the theme.</p>
-      <div class="code"><pre><code>GRUB_THEME="/boot/grub/themes/outer-wilds-grub-theme/theme.txt"
+      <div class="code"><pre><code>GRUB_THEME="/boot/grub/themes/monogrub/theme.txt"
 GRUB_GFXMODE=1920x1080,auto
 GRUB_GFXPAYLOAD_LINUX=keep</code></pre></div>
-      <p>Save, then rebuild the config:</p>
+      <p>The icons for Advanced options, UEFI Firmware Settings and snapshots need a class on those menu entries. This script adds it and shortens the Windows label. It copies every file it edits to <code>/etc/monogrub-backup</code> first and is safe to run again:</p>
+      <div class="code"><pre><code>sudo python3 system/grub/patch-entries.py</code></pre></div>
+      <p>Then rebuild the config:</p>
       <div class="code"><pre><code>sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
-      <p>To undo it, copy the two <code>.bak</code> files back over their originals.</p>
+      <p>To undo it, copy the two <code>.bak</code> files back over their originals, copy the <code>*.orig</code> files in <code>/etc/monogrub-backup</code> back into <code>/etc/grub.d</code> under their names without <code>.orig</code>, and run <code>grub-mkconfig</code> again.</p>
+      <div class="callout">
+        <p>A <code>grub</code> package upgrade restores the stock <code>/etc/grub.d</code> scripts. Run the patch script and <code>grub-mkconfig</code> again afterwards to get the icons back.</p>
+      </div>
     </div>
 
     <div class="step">

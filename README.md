@@ -69,10 +69,10 @@ In a terminal, `./install.sh` opens the TUI: `↑/↓` move, `Space` toggle, `D`
 | **Themes** | Monochrome icons, GTK theme, color schemes, Plasma desktop theme and Look-and-Feel |
 | **Terminal & CLI** | Konsole profiles + menu bar, Fish, Starship, Fastfetch, Cava |
 | **SDDM Login Theme** (opt-in) | Complete MacSDDM theme + `/etc/sddm.conf.d`; skipped with an error if `sddm` is missing |
-| **GRUB Boot Theme** (opt-in) | Outer Wilds theme, `GRUB_THEME` merge, `grub-mkconfig`; skipped with an error without GRUB |
+| **GRUB Boot Theme** (opt-in) | MonoGrub glass theme with OS icons, `GRUB_THEME` merge, icon classes in `/etc/grub.d`, `grub-mkconfig`; skipped with an error without GRUB |
 | **Krohnkite Tiling** (opt-in) | KWin tiling script; enable it in System Settings → Window Management → KWin Scripts |
 
-Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; system files go under `system/`. GRUB and SDDM are only touched when selected, and neither package is installed automatically. GRUB restores its backups if `grub-mkconfig` fails.
+Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; system files go under `system/`. GRUB and SDDM are only touched when selected, and neither package is installed automatically. GRUB backs up `/etc/default/grub`, `grub.cfg` and the `/etc/grub.d` entries it patches, and restores them if patching or `grub-mkconfig` fails.
 
 ## Notes
 
@@ -81,6 +81,7 @@ Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; syst
 - Log out or reboot after installing so plasmashell saves the new layout instead of overwriting it on exit.
 - Pinned apps (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude) are installed when available; unavailable ones are skipped and their pins removed.
 - Review GRUB changes with a dry run first — a bad bootloader configuration can make the system unbootable.
+- A `grub` package upgrade restores the stock `/etc/grub.d` scripts and the menu icons fall back to defaults. Run `sudo python3 system/grub/patch-entries.py && sudo grub-mkconfig -o /boot/grub/grub.cfg` (or the GRUB step of the installer) to bring them back.
 
 ## Syncing Updates
 
@@ -104,7 +105,7 @@ Review `git status` and the diff before committing.
 | DedSec splash | [Aida Jelly](https://github.com/Mortal-Jelly) <img src="https://github.com/Mortal-Jelly.png?size=64" width="32" height="32" style="border-radius:50%" alt="Aida Jelly"> | GPLv3 | [DedSec_Splash](https://github.com/Mortal-Jelly/DedSec_Splash) |
 | MonoPlasma (WhiteSur-kde fork) | [Vince Liuice](https://github.com/vinceliuice) <img src="https://github.com/vinceliuice.png?size=64" width="32" height="32" style="border-radius:50%" alt="Vince Liuice"> | GPLv3 | [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) |
 | MacSDDM login theme | [MagentaFNS](https://github.com/MagentaFNS) <img src="https://github.com/MagentaFNS.png?size=64" width="32" height="32" style="border-radius:50%" alt="MagentaFNS"> | MIT | [MacSDDM](https://github.com/MagentaFNS/MacSDDM) |
-| Outer Wilds GRUB theme | [Terofale](https://github.com/Terofale) <img src="https://github.com/Terofale.png?size=64" width="32" height="32" style="border-radius:50%" alt="Terofale"> | No license declared | [outer-wilds-grub-theme](https://github.com/Terofale/outer-wilds-grub-theme) |
+| MonoGrub icons & layout | [rats-scamper](https://github.com/rats-scamper) <img src="https://github.com/rats-scamper.png?size=64" width="32" height="32" style="border-radius:50%" alt="rats-scamper"> | GPLv3 | [LoboGrubTheme](https://github.com/rats-scamper/LoboGrubTheme) |
 
 ### Contributors
 
