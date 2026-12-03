@@ -9,7 +9,7 @@ Thanks for helping out.
 
 ## Before you PR
 - Keep it small. One change per PR.
-- Don't commit personal stuff (home paths, activity IDs, DPI, Polonium state). `sync-dots` cleans up some known values, but not every file, so read your diff before you commit.
+- Don't commit personal stuff (home paths, activity IDs, DPI, Polonium state). `sync.sh` cleans up some known values, but not every file, so read your diff before you commit.
 - Run these at least:
   - `bash -n install.sh`
   - `./install.sh --dry-run`

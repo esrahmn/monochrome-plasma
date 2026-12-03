@@ -670,7 +670,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="terminal",
             title="Terminal & CLI",
             subtitle="Kitty, Konsole, Fish shell, Starship, Fastfetch & Cava",
-            note="Configures Kitty (with EseaChrome theme), Fish functions (including sync-dots), Starship prompt, Yeezus Fastfetch, and Konsole.",
+            note="Configures Kitty (with EseaChrome theme), Fish functions, Starship prompt, Yeezus Fastfetch, and Konsole.",
             scope_label="~/.config/, ~/.local/share/konsole, ~/.local/share/kxmlgui5/konsole",
             default_selected=True,
             targets=cli_targets,

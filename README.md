@@ -55,15 +55,22 @@ Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in t
 
 ## Keep your setup in sync
 
-`sync-dots` copies your portable configs back into the repo. It skips machine-specific stuff like panel layout and lockscreen state, and merges color schemes and Plasma themes instead of overwriting them. It exits non-zero if a copy fails.
+`sync.sh` copies your portable configs back into the repo. It skips machine-specific stuff like panel layout and lockscreen state, strips shortcuts and scripts this machine no longer uses, and merges color schemes and Plasma themes instead of overwriting them. It exits non-zero if a copy fails or a config looks like it holds a key.
 
-```fish
-sync-dots
+```bash
 cd ~/monochrome-plasma
-git status       # check the diff first
+./sync.sh --dry-run   # see what would change
+./sync.sh             # write it
+git status            # check the diff first
 git add .
 git commit -m "update configs"
 git push
+```
+
+`./sync.sh --check` runs the sync twice and fails if the second pass still moves a file, which is how you know the cleanup rules are settled. The script is plain bash, so it works on a fresh machine before fish is installed. Linking it keeps the old command around:
+
+```bash
+ln -s ~/monochrome-plasma/sync.sh ~/.local/bin/sync-dots
 ```
 
 ## Credits
