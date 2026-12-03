@@ -24,7 +24,7 @@ desktop-color: "#000000"
   left = 620
   top = 415
   width = 680
-  height = 380
+  height = 400
   item_font = "runde Regular 28"
   item_color = "#9c9c9c"
   selected_item_font = "rundebold Regular 28"
