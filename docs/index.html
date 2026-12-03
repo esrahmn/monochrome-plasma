@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Monochrome Plasma: a black and white KDE Plasma 6 setup</title>
-  <meta name="description" content="A black and white KDE Plasma 6 setup for CachyOS and Arch Linux. Theme, lockscreen, logout screen, terminal config, and an installer that backs up what it replaces.">
+  <title>Monochrome Plasma: a black and white KDE Plasma 6 rice</title>
+  <meta name="description" content="A black and white KDE Plasma 6 rice for CachyOS and Arch Linux. Desktop theme, lockscreen, logout screen, terminal config, and an installer that backs up what it replaces.">
   <meta name="theme-color" content="#0a0a0a">
   <meta property="og:title" content="Monochrome Plasma">
   <meta property="og:description" content="A black and white KDE Plasma 6 setup for CachyOS and Arch Linux.">
@@ -34,7 +34,7 @@
     <div class="hero" id="top">
       <div class="wrap">
         <h1>Monochrome Plasma</h1>
-        <p class="lead">A black and white KDE Plasma 6 setup for CachyOS and Arch Linux. It restyles the desktop, lockscreen, logout screen and terminal, and the installer backs up everything it replaces.</p>
+        <p class="lead">A black and white KDE Plasma 6 rice for CachyOS and Arch. Desktop, lockscreen, logout screen and terminal all get the same look, and the installer backs up whatever it replaces.</p>
         <div class="actions">
           <a class="btn solid" href="#install">Install</a>
           <a class="btn" href="https://github.com/esrahmn/monochrome-plasma">Source on GitHub</a>
@@ -48,44 +48,44 @@
     <section id="install">
       <div class="wrap narrow">
         <h2>Install</h2>
-        <p>You need CachyOS or Arch Linux, with git and sudo. The installer opens a menu in your terminal where you pick which parts to apply.</p>
+        <p>You need CachyOS or Arch, plus git and sudo. The installer opens a menu in your terminal and you pick what you want.</p>
         <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-        <p>Want to look first? Run <code>./install.sh --dry-run</code>. It summarizes planned changes by component; add <code>--verbose</code> to see each target path. It writes nothing and never calls sudo.</p>
+        <p>Wanna peek first? Run <code>./install.sh --dry-run</code>. It shows what would change per component, and <code>--verbose</code> lists every path. Nothing gets written and sudo never runs.</p>
 
         <h3>What the installer does</h3>
         <ol class="plain">
-          <li>Installs missing packages with pacman and an AUR helper. If you have neither paru nor yay, it builds paru-bin first.</li>
-          <li>Saves the old version of every file it is about to replace in <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</li>
-          <li>Copies each component you selected into your home folder, or into <code>/usr</code>, <code>/etc</code> and <code>/boot</code> for SDDM and GRUB.</li>
-          <li>Leaves the reload to you. Log out or reboot so Plasma saves the new layout, or pass <code>--reload</code> to restart KWin and plasmashell.</li>
+          <li>Installs whatever packages you're missing with pacman and an AUR helper. No paru or yay? It builds paru-bin first.</li>
+          <li>Backs up every file it's about to replace to <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</li>
+          <li>Copies the components you picked into your home folder. SDDM and GRUB go to <code>/usr</code>, <code>/etc</code> and <code>/boot</code> instead.</li>
+          <li>Doesn't reload anything by itself. Log out or reboot so Plasma saves the new layout, or pass <code>--reload</code> to restart KWin and plasmashell.</li>
         </ol>
-        <p>In the menu, <kbd>Space</kbd> toggles a component, <kbd>A</kbd> toggles all, <kbd>D</kbd> toggles dry run, <kbd>V</kbd> shows file paths, <kbd>Enter</kbd> applies and <kbd>Q</kbd> quits.</p>
-        <p>Prefer to copy the files yourself? The <a href="./manual-install.html">manual guide</a> has every command.</p>
+        <p>Menu keys: <kbd>Space</kbd> toggles a component, <kbd>A</kbd> picks everything, <kbd>D</kbd> flips dry run, <kbd>V</kbd> shows file paths, <kbd>Enter</kbd> applies, <kbd>Q</kbd> quits.</p>
+        <p>Rather do it by hand? The <a href="./manual-install.html">manual guide</a> has every command.</p>
       </div>
     </section>
 
     <section id="components">
       <div class="wrap narrow">
         <h2>Components</h2>
-        <p>Five components are selected by default. The other four are opt-in.</p>
+        <p>Five components are on by default. The other four are opt-in.</p>
         <div class="rows">
-          <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>The MonoPlasma color scheme, Darkly widget style, Klassy window borders, shortcuts, cursor, and GTK 3 and 4 settings.</p><span class="state">default</span></div>
-          <div class="row"><h3>Desktop layout</h3><p>Replaces your panels and pinned apps, and installs those apps.</p><span class="state">default</span></div>
+          <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>MonoPlasma colors, Darkly widget style, Klassy window borders, shortcuts, cursor, and GTK 3/4 settings.</p><span class="state">default</span></div>
+          <div class="row"><h3>Desktop layout</h3><p>Replaces your panels and pinned apps, and installs the apps it pins.</p><span class="state">default</span></div>
           <div class="row"><h3>Lockscreen and logout</h3><p>Custom QML for the lockscreen and the logout prompt.</p><span class="state">default</span></div>
-          <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons and GTK theme, the Plasma desktop theme, color schemes, and the Monochrome Plasma look-and-feel.</p><span class="state">default</span></div>
-          <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, and a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
+          <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons, GTK theme, Plasma desktop theme, color schemes and the Monochrome Plasma look-and-feel.</p><span class="state">default</span></div>
+          <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, plus a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
           <div class="row"><h3>SDDM theme</h3><p>MacSDDM, written to <code>/usr/share/sddm/themes</code> and <code>/etc/sddm.conf.d</code>. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Edits <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>Krohnkite</h3><p>Selecting it copies the script; the default Plasma + KWin component enables it. If that component is unselected, enable Krohnkite manually. When Krohnkite is unselected, existing user or system-wide scripts are detected before the KWin setting is disabled.</p><span class="state">opt-in</span></div>
+          <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Touches <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
+          <div class="row"><h3>Krohnkite</h3><p>Copies the tiling script. The default Plasma + KWin component is what turns it on, so if you skip that one, enable Krohnkite yourself. If you don't pick Krohnkite, the installer first checks for a copy you already have (user or system-wide) before switching the setting off.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>Classic wallpaper</h3><p>Points the desktop layout at the original wallpaper instead of the new one.</p><span class="state">opt-in</span></div>
         </div>
         <div class="callout warn">
-          <p>The desktop layout is selected by default and replaces your panels. Untick it in the menu if you want to keep yours.</p>
+          <p>Desktop layout is on by default and it replaces your panels. Untick it in the menu if you wanna keep yours.</p>
         </div>
         <div class="callout warn">
-          <p>GRUB edits can stop a machine from booting. The installer restores its backup if grub-mkconfig fails, and it skips the theme on systemd-boot, but run the dry run first.</p>
+          <p>GRUB edits can stop your machine from booting. The installer restores its backup if grub-mkconfig fails, and it skips the theme on systemd-boot, but do the dry run first anyway.</p>
         </div>
 
         <h3>Command-line options</h3>
@@ -98,14 +98,14 @@ cd monochrome-plasma
           <dl class="row two"><dt>--reload</dt><dd>Restart KWin and plasmashell when the install finishes.</dd></dl>
           <dl class="row two"><dt>--verbose</dt><dd>Show per-file paths in the menu.</dd></dl>
         </div>
-        <p class="dim">Without an interactive terminal, for example in a pipe, the installer runs as a dry run. Add <code>--cli</code> to force a real install there.</p>
+        <p class="dim">No interactive terminal (like in a pipe)? It runs as a dry run. Add <code>--cli</code> to force a real install.</p>
 
         <h3>Packages</h3>
         <p>From the official repos:</p>
         <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
 fastfetch cava milou qt6-shadertools inter-font ttf-jetbrains-mono-nerd</code></pre></div>
         <p>From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>.</p>
-        <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs the multilib repo and Claude Desktop comes from CachyOS, so the installer skips whichever your repos lack and says so.</p>
+        <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs multilib and Claude Desktop comes from CachyOS, so anything your repos don't have gets skipped, and the installer tells you.</p>
       </div>
     </section>
 

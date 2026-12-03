@@ -1,22 +1,22 @@
 # Contributing
 
-Thanks for helping improve Monochrome Plasma.
+Thanks for helping out.
 
 ## Good first issues
-- Typos and wording in docs
-- New wallpapers / screenshots
-- Small config tweaks that stay portable (no machine-specific paths or IDs)
+- Typos and wording in the docs
+- New wallpapers or screenshots
+- Small config tweaks that still work on someone else's machine (no personal paths or IDs)
 
 ## Before you PR
-- Keep changes focused and minimal.
-- Do not commit personal data (home paths, activity IDs, DPI, or Polonium state). `sync-dots` removes or replaces some known machine-specific values, but it does not sanitize every file. Review all changed files for personal or machine-specific data before committing.
-- Run at least:
+- Keep it small. One change per PR.
+- Don't commit personal stuff (home paths, activity IDs, DPI, Polonium state). `sync-dots` cleans up some known values, but not every file, so read your diff before you commit.
+- Run these at least:
   - `bash -n install.sh`
   - `./install.sh --dry-run`
 
 ## Style
-- Match existing file structure and naming.
-- Prefer editing existing files over adding new ones.
+- Follow the file structure and naming that's already there.
+- Edit existing files instead of adding new ones.
 
 ## Reporting issues
-Include your distro, Plasma version, and the relevant log/output. For installer issues, run with `--verbose --dry-run` and paste the output.
+Include your distro, Plasma version and the output or log you're seeing. Installer acting up? Run it with `--verbose --dry-run` and paste that.

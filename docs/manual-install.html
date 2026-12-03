@@ -26,13 +26,13 @@
 
   <main id="main" class="wrap narrow" style="padding-top:56px;padding-bottom:72px">
     <h1>Manual installation</h1>
-    <p class="lead">These are the steps <code>install.sh</code> runs, written as commands you paste yourself. Go in order. Steps 1 to 5 give you the theme, terminal, lockscreen and logout screen. Step 6 is optional.</p>
+    <p class="lead">Same steps <code>install.sh</code> runs, just as commands you paste yourself. Go in order. Steps 1 to 5 get you the theme, terminal, lockscreen and logout screen. Step 6 is optional.</p>
 
     <div class="callout warn">
-      <p><strong>Switch to bash first.</strong> CachyOS uses fish as its login shell, and these commands are written for bash. Type <code>bash</code>, then paste the blocks. Stay in that terminal, because later steps use the folder you enter in step 1.</p>
+      <p><strong>Switch to bash first.</strong> CachyOS runs fish by default, and these commands are written for bash. Type <code>bash</code>, then paste the blocks. Stay in that terminal, since later steps use the folder you enter in step 1.</p>
     </div>
     <div class="callout">
-      <p><strong>Not covered here: the desktop layout.</strong> It needs your Plasma activity ID filled in and drops pinned apps you don't have, and only the installer does both. To get it, run <code>./install.sh</code> and untick everything except Desktop layout.</p>
+      <p><strong>Desktop layout isn't in this guide.</strong> It needs your Plasma activity ID filled in and drops pinned apps you don't have, and only the installer does both. Want it? Run <code>./install.sh</code> and untick everything except Desktop layout.</p>
     </div>
 
     <div class="step">
@@ -54,24 +54,24 @@ for p in .config/kitty .config/fish .config/fastfetch .config/cava .config/stars
   cp -a "$HOME/$p" "$backup/$p"
 done
 echo "Backup saved to $backup"</code></pre></div>
-      <p>Write down the path it prints. To undo a step later, copy the matching file or folder from the backup back into your home folder.</p>
+      <p>Note the path it prints. To undo a step later, copy the matching file or folder from the backup back into your home folder.</p>
     </div>
 
     <div class="step">
       <h2><span class="n">2</span>Install packages</h2>
-      <p>First the official repo packages:</p>
+      <p>Official repo packages first:</p>
       <div class="code"><pre><code>sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config kitty \
   konsole fish starship fastfetch cava milou qt6-shadertools \
   inter-font ttf-jetbrains-mono-nerd</code></pre></div>
-      <p>The rest comes from the AUR, so you need an AUR helper. Check with <code>command -v paru yay</code>. If it prints nothing, build paru:</p>
+      <p>The rest comes from the AUR, so you need an AUR helper. Check with <code>command -v paru yay</code>. Nothing printed? Build paru:</p>
       <div class="code"><pre><code>sudo pacman -S --needed base-devel git
 git clone https://aur.archlinux.org/paru-bin.git /tmp/paru-bin
 cd /tmp/paru-bin &amp;&amp; makepkg -si
 cd - &amp;&amp; rm -rf /tmp/paru-bin</code></pre></div>
-      <p>Then install the AUR packages. Use <code>yay</code> in place of <code>paru</code> if that is the helper you have.</p>
+      <p>Then the AUR packages. Swap <code>paru</code> for <code>yay</code> if that's what you've got.</p>
       <div class="code"><pre><code>paru -S --needed klassy bibata-cursor-theme-bin
 paru -S --needed darkly || paru -S --needed darkly-bin</code></pre></div>
-      <p class="dim">The apps pinned in the desktop layout are not needed for this guide.</p>
+      <p class="dim">You don't need the apps pinned in the desktop layout for this guide.</p>
     </div>
 
     <div class="step">
@@ -82,12 +82,12 @@ cp -a local/share/themes/MonoPlasma ~/.local/share/themes/
 cp -a local/share/color-schemes ~/.local/share/
 cp -a local/share/plasma/desktoptheme local/share/plasma/look-and-feel ~/.local/share/plasma/
 cp -a local/share/monochrome-plasma ~/.local/share/</code></pre></div>
-      <p>Now switch to the theme:</p>
+      <p>Now apply the theme:</p>
       <div class="code"><pre><code>plasma-apply-lookandfeel -a com.esra.monochrome-plasma
 plasma-apply-cursortheme Bibata-Modern-Classic
 gsettings set org.gnome.desktop.interface gtk-theme MonoPlasma
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark</code></pre></div>
-      <p>The first command applies the Monochrome Plasma global theme. That sets the MonoPlasma color scheme, icons and Plasma style, the Darkly widget style, Klassy window borders and the DedSec splash screen. It does not touch your panels. The cursor and GTK apps have no part in the global theme, so they get the other three commands.</p>
+      <p>The first command applies the Monochrome Plasma global theme: MonoPlasma colors, icons and Plasma style, Darkly widget style, Klassy window borders and the DedSec splash. It doesn't touch your panels. The cursor and GTK apps aren't part of the global theme, so they get the other three commands.</p>
     </div>
 
     <div class="step">
@@ -97,8 +97,8 @@ cp -a config/starship.toml config/konsolerc ~/.config/
 cp -a local/share/konsole ~/.local/share/
 cp -a local/share/kxmlgui5/konsole ~/.local/share/kxmlgui5/
 sed -i "s|__MONOCHROME_HOME__|$HOME|g" ~/.config/fastfetch/config.jsonc</code></pre></div>
-      <p>Don't skip the <code>sed</code> line. The Fastfetch config stores your home folder as a placeholder, and without the replacement it looks for its logo in the wrong place. Kitty loads its bundled EseaChrome theme from the copied folder. The copy merges into your existing fish config and overwrites files with the same name.</p>
-      <p>Fish is already your shell on CachyOS. On plain Arch, run <code>chsh -s /usr/bin/fish</code>. Open a new Konsole window to load the <code>monoplasma</code> profile.</p>
+      <p>Don't skip the <code>sed</code> line. The Fastfetch config has your home folder as a placeholder, and without the swap it looks for its logo in the wrong place. Kitty loads its EseaChrome theme from the copied folder. The copy merges into your existing fish config and overwrites files with the same name.</p>
+      <p>Fish is already the default on CachyOS. On plain Arch, run <code>chsh -s /usr/bin/fish</code>. Open a new Konsole window to load the <code>monoplasma</code> profile.</p>
     </div>
 
     <div class="step">
@@ -115,24 +115,24 @@ rm -rf "$dst/contents/lockscreen" "$dst/contents/logout"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen "$dst/contents/"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/logout "$dst/contents/"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.desktop</code></pre></div>
-      <p>A shell package in your home folder overrides the system one. The links keep everything except the lockscreen and logout folders pointing at the system copy, and the two <code>cp</code> lines swap in this repo's QML for those folders. If a Plasma update adds files to the system shell, run this step again so they get linked.</p>
+      <p>A shell package in your home folder overrides the system one. The links keep everything except the lockscreen and logout folders pointing at the system copy, and the two <code>cp</code> lines drop in this repo's QML for those two. If a Plasma update adds files to the system shell, run this step again so they get linked.</p>
     </div>
 
     <div class="step">
       <h2><span class="n">6</span>Optional extras</h2>
 
       <h3>The rest of the Plasma config</h3>
-      <p>This copies shortcuts, KWin settings, window rules and GTK settings. It replaces yours, so skip it if you only want the look.</p>
+      <p>This copies shortcuts, KWin settings, window rules and GTK settings over yours, so skip it if you only want the look.</p>
       <div class="code"><pre><code>for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc kwinrulesrc; do
   cp -a "config/$f" ~/.config/
 done
 cp -a config/klassy config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
       <div class="callout">
-        <p>This <code>kwinrc</code> enables Krohnkite. Make sure its script is installed using the steps below or is already available system-wide; otherwise turn the setting off with <code>kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false</code>.</p>
+        <p>This <code>kwinrc</code> turns Krohnkite on. Install its script with the steps below (or make sure it's already installed system-wide), or turn the setting off with <code>kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false</code>.</p>
       </div>
 
       <h3>Krohnkite tiling</h3>
-      <p>These commands are for a manual install. If Krohnkite is already installed in a user or system-wide KDE data directory, skip the first two copy commands.</p>
+      <p>If Krohnkite is already installed in a user or system-wide KDE data directory, skip the first two copy commands.</p>
       <div class="code"><pre><code>mkdir -p ~/.local/share/kwin/scripts
 cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/
 kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled true
@@ -146,36 +146,36 @@ sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></
 
       <h3>GRUB boot theme</h3>
       <div class="callout warn">
-        <p>A mistake here can leave the machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and that <code>command -v grub-mkconfig</code> prints a path. If you use systemd-boot, skip this part.</p>
+        <p>A mistake here can leave your machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and <code>command -v grub-mkconfig</code> prints a path. On systemd-boot, skip this part.</p>
       </div>
       <div class="code"><pre><code>sudo mkdir -p /boot/grub/themes
 sudo cp -a system/grub/themes/monogrub /boot/grub/themes/
 sudo cp /etc/default/grub /etc/default/grub.bak
 sudo cp /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
 sudoedit /etc/default/grub</code></pre></div>
-      <p>In the editor, set these three lines, replacing any existing ones with the same names. If a line <code>GRUB_TERMINAL_OUTPUT=console</code> exists, put a <code>#</code> in front of it, because a console-only terminal hides the theme.</p>
+      <p>In the editor, set these three lines and replace any existing ones with the same names. If <code>GRUB_TERMINAL_OUTPUT=console</code> is there, comment it out with a <code>#</code>, since a console-only terminal hides the theme.</p>
       <div class="code"><pre><code>GRUB_THEME="/boot/grub/themes/monogrub/theme.txt"
 GRUB_GFXMODE=1920x1080,auto
 GRUB_GFXPAYLOAD_LINUX=keep</code></pre></div>
-      <p>The icons for Advanced options, UEFI Firmware Settings and snapshots need a class on those menu entries. This script adds it and shortens the Windows label. It copies every file it edits to <code>/etc/monogrub-backup</code> first and is safe to run again:</p>
+      <p>The icons for Advanced options, UEFI Firmware Settings and snapshots need a class on those menu entries. This script adds it and shortens the Windows label. It copies every file it edits to <code>/etc/monogrub-backup</code> first, and it's safe to run again:</p>
       <div class="code"><pre><code>sudo python3 system/grub/patch-entries.py</code></pre></div>
       <p>Then rebuild the config:</p>
       <div class="code"><pre><code>sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
-      <p>To undo it, copy the two <code>.bak</code> files back over their originals, copy the <code>*.orig</code> files in <code>/etc/monogrub-backup</code> back into <code>/etc/grub.d</code> under their names without <code>.orig</code>, and run <code>grub-mkconfig</code> again.</p>
+      <p>To undo it, copy the two <code>.bak</code> files back over their originals, put the <code>*.orig</code> files from <code>/etc/monogrub-backup</code> back in <code>/etc/grub.d</code> without the <code>.orig</code> suffix, then run <code>grub-mkconfig</code> again.</p>
       <div class="callout">
-        <p>A <code>grub</code> package upgrade restores the stock <code>/etc/grub.d</code> scripts. Run the patch script and <code>grub-mkconfig</code> again afterwards to get the icons back.</p>
+        <p>A <code>grub</code> package upgrade puts the stock <code>/etc/grub.d</code> scripts back. Run the patch script and <code>grub-mkconfig</code> again to get the icons back.</p>
       </div>
     </div>
 
     <div class="step">
       <h2><span class="n">7</span>Log out and check</h2>
-      <p>Log out and back in, or reboot, so Plasma saves the new settings. Then check:</p>
+      <p>Log out and back in (or reboot) so Plasma saves the new settings. Then check:</p>
       <ol class="plain">
         <li>Press <kbd>Meta</kbd> + <kbd>L</kbd>. You should see the custom lockscreen.</li>
         <li>Open Konsole and run <code>fastfetch</code>. The logo should draw without errors.</li>
         <li>Open the logout dialog from the application menu to see the custom logout screen.</li>
       </ol>
-      <p>If something looks wrong, restore the file from the backup folder you wrote down in step 1.</p>
+      <p>If something looks off, restore the file from the backup folder you noted in step 1.</p>
     </div>
   </main>
 

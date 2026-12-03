@@ -10,6 +10,6 @@
 
 ## Checklist
 - [ ] `bash -n install.sh` passes
-- [ ] `./install.sh --dry-run` passes (if installer touched)
-- [ ] No personal paths / machine-specific state added
-- [ ] Screenshots updated if visuals changed
+- [ ] `./install.sh --dry-run` passes (if you touched the installer)
+- [ ] No personal paths or machine-specific state in the diff
+- [ ] Screenshots updated if the look changed
