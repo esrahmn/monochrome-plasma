@@ -50,7 +50,6 @@ Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in t
 
 - **Everything gets backed up** to `~/.backup-monochrome-plasma-<timestamp>/` before it's replaced. Nothing gets deleted.
 - **GRUB can brick your boot** if something goes wrong. It's opt-in for that reason. The installer backs up `/etc/default/grub` and `grub.cfg` and restores them if the rebuild fails, but run the dry run and keep a live USB around anyway.
-- **Tuned for 1536×864.** Other screens might need panel tweaks.
 - **Pinned apps** (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude) get installed when they're available. If not, they're skipped and their pins removed.
 - **GRUB package upgrades** reset the stock `/etc/grub.d` scripts and the menu icons. Run `sudo python3 system/grub/patch-entries.py && sudo grub-mkconfig -o /boot/grub/grub.cfg` to bring them back.
 
@@ -71,11 +70,36 @@ git push
 
 Monochrome Plasma is built on top of these projects:
 
-| Project | Author | License | Link |
-| --- | --- | --- | --- |
-| DedSec splash | [Aida Jelly](https://github.com/Mortal-Jelly) <img src="https://github.com/Mortal-Jelly.png?size=64" width="32" height="32" style="border-radius:50%" alt="Aida Jelly"> | GPLv3 | [DedSec_Splash](https://github.com/Mortal-Jelly/DedSec_Splash) |
-| MonoPlasma (WhiteSur-kde fork) | [Vince Liuice](https://github.com/vinceliuice) <img src="https://github.com/vinceliuice.png?size=64" width="32" height="32" style="border-radius:50%" alt="Vince Liuice"> | GPLv3 | [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) |
-| MacSDDM login theme | [MagentaFNS](https://github.com/MagentaFNS) <img src="https://github.com/MagentaFNS.png?size=64" width="32" height="32" style="border-radius:50%" alt="MagentaFNS"> | MIT | [MacSDDM](https://github.com/MagentaFNS/MacSDDM) |
+<table width="100%">
+  <thead>
+    <tr>
+      <th align="left">Project</th>
+      <th align="left">Author</th>
+      <th align="left">License</th>
+      <th align="left">Link</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>DedSec splash</td>
+      <td><img src="https://github.com/Mortal-Jelly.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> Aida Jelly</td>
+      <td>GPLv3</td>
+      <td><a href="https://github.com/Mortal-Jelly/DedSec_Splash">DedSec_Splash</a></td>
+    </tr>
+    <tr>
+      <td>MonoPlasma (WhiteSur-kde fork)</td>
+      <td><img src="https://github.com/vinceliuice.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> Vince Liuice</td>
+      <td>GPLv3</td>
+      <td><a href="https://github.com/vinceliuice/WhiteSur-kde">WhiteSur-kde</a></td>
+    </tr>
+    <tr>
+      <td>MacSDDM login theme</td>
+      <td><img src="https://github.com/MagentaFNS.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> MagentaFNS</td>
+      <td>MIT</td>
+      <td><a href="https://github.com/MagentaFNS/MacSDDM">MacSDDM</a></td>
+    </tr>
+  </tbody>
+</table>
 
 ### Contributors
 
