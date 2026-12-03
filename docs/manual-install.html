@@ -42,7 +42,7 @@ cd monochrome-plasma
 
 backup="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup"
-for p in .config/fish .config/fastfetch .config/cava .config/starship.toml .config/konsolerc \
+for p in .config/kitty .config/fish .config/fastfetch .config/cava .config/starship.toml .config/konsolerc \
   .config/kdeglobals .config/kwinrc .config/kwinrulesrc .config/kglobalshortcutsrc \
   .config/kcminputrc .config/plasmashellrc .config/darklyrc .config/klassy \
   .config/gtk-3.0 .config/gtk-4.0 .config/kscreenlockerrc \
@@ -60,7 +60,7 @@ echo "Backup saved to $backup"</code></pre></div>
     <div class="step">
       <h2><span class="n">2</span>Install packages</h2>
       <p>First the official repo packages:</p>
-      <div class="code"><pre><code>sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config \
+      <div class="code"><pre><code>sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config kitty \
   konsole fish starship fastfetch cava milou qt6-shadertools \
   inter-font ttf-jetbrains-mono-nerd</code></pre></div>
       <p>The rest comes from the AUR, so you need an AUR helper. Check with <code>command -v paru yay</code>. If it prints nothing, build paru:</p>
@@ -92,12 +92,12 @@ gsettings set org.gnome.desktop.interface color-scheme prefer-dark</code></pre><
 
     <div class="step">
       <h2><span class="n">4</span>Set up the terminal</h2>
-      <div class="code"><pre><code>cp -a config/fish config/fastfetch config/cava ~/.config/
+      <div class="code"><pre><code>cp -a config/kitty config/fish config/fastfetch config/cava ~/.config/
 cp -a config/starship.toml config/konsolerc ~/.config/
 cp -a local/share/konsole ~/.local/share/
 cp -a local/share/kxmlgui5/konsole ~/.local/share/kxmlgui5/
 sed -i "s|__MONOCHROME_HOME__|$HOME|g" ~/.config/fastfetch/config.jsonc</code></pre></div>
-      <p>Don't skip the <code>sed</code> line. The Fastfetch config stores your home folder as a placeholder, and without the replacement it looks for its logo in the wrong place. The copy merges into your existing fish config and overwrites files with the same name.</p>
+      <p>Don't skip the <code>sed</code> line. The Fastfetch config stores your home folder as a placeholder, and without the replacement it looks for its logo in the wrong place. Kitty loads its bundled EseaChrome theme from the copied folder. The copy merges into your existing fish config and overwrites files with the same name.</p>
       <p>Fish is already your shell on CachyOS. On plain Arch, run <code>chsh -s /usr/bin/fish</code>. Open a new Konsole window to load the <code>monoplasma</code> profile.</p>
     </div>
 
@@ -128,10 +128,11 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.
 done
 cp -a config/klassy config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
       <div class="callout">
-        <p>This <code>kwinrc</code> turns Krohnkite on. Either install Krohnkite below, or turn it off with <code>kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false</code>.</p>
+        <p>This <code>kwinrc</code> enables Krohnkite. Make sure its script is installed using the steps below or is already available system-wide; otherwise turn the setting off with <code>kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false</code>.</p>
       </div>
 
       <h3>Krohnkite tiling</h3>
+      <p>These commands are for a manual install. If Krohnkite is already installed in a user or system-wide KDE data directory, skip the first two copy commands.</p>
       <div class="code"><pre><code>mkdir -p ~/.local/share/kwin/scripts
 cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/
 kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled true
@@ -147,7 +148,8 @@ sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></
       <div class="callout warn">
         <p>A mistake here can leave the machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and that <code>command -v grub-mkconfig</code> prints a path. If you use systemd-boot, skip this part.</p>
       </div>
-      <div class="code"><pre><code>sudo cp -a system/grub/themes/monogrub /boot/grub/themes/
+      <div class="code"><pre><code>sudo mkdir -p /boot/grub/themes
+sudo cp -a system/grub/themes/monogrub /boot/grub/themes/
 sudo cp /etc/default/grub /etc/default/grub.bak
 sudo cp /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
 sudoedit /etc/default/grub</code></pre></div>

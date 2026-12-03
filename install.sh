@@ -699,7 +699,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             key="krohnkite",
             title="Krohnkite Tiling",
             subtitle="KWin tiling script & layout config (optional)",
-            note="Copies the Krohnkite KWin effect script to ~/.local/share/kwin/scripts/krohnkite. Enable it afterwards in System Settings > Window Management > KWin Scripts.",
+            note="Copies the Krohnkite KWin effect script to ~/.local/share/kwin/scripts/krohnkite. The default Plasma + KWin component enables it in kwinrc; if that component is unselected, enable Krohnkite manually. When this component is unselected, existing user or system-wide installations are detected before the KWin setting is disabled.",
             scope_label="~/.local/share/kwin/scripts/krohnkite",
             default_selected=False,
             targets=krohnkite_targets,
@@ -1006,8 +1006,18 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
             {"__MONOCHROME_HOME__": json.dumps(home, ensure_ascii=False)[1:-1]},
         )
     elif src_rel == "config/kwinrc":
-        krohnkite_dir = Path.home() / ".local/share/kwin/scripts/krohnkite"
-        if not KROHNKITE_SELECTED and not krohnkite_dir.exists():
+        xdg_data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+        krohnkite_data_dirs = [Path.home() / ".local/share"]
+        krohnkite_data_dirs.extend(
+            Path(data_dir)
+            for data_dir in xdg_data_dirs.split(os.pathsep)
+            if data_dir
+        )
+        krohnkite_installed = any(
+            (data_dir / "kwin/scripts/krohnkite").is_dir()
+            for data_dir in krohnkite_data_dirs
+        )
+        if not KROHNKITE_SELECTED and not krohnkite_installed:
             substitute(dst, {"krohnkiteEnabled=true": "krohnkiteEnabled=false"})
     elif src_rel == "config/plasma-org.kde.plasma.desktop-appletsrc":
         substitute(

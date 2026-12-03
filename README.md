@@ -67,10 +67,10 @@ In a terminal, `./install.sh` opens the TUI: `↑/↓` move, `Space` toggle, `D`
 | **Desktop Layout** | Panels, docks, pinned apps and wallpaper; replaces your current layout (backed up first) |
 | **Lockscreen & logout** | Plasma shell override with custom QML; only the `[Greeter] Theme` key is merged into `kscreenlockerrc` |
 | **Themes** | Monochrome icons, GTK theme, color schemes, Plasma desktop theme and Look-and-Feel |
-| **Terminal & CLI** | Konsole profiles + menu bar, Fish, Starship, Fastfetch, Cava |
+| **Terminal & CLI** | Kitty with EseaChrome, Konsole profiles + menu bar, Fish, Starship, Fastfetch, Cava |
 | **SDDM Login Theme** (opt-in) | Complete MacSDDM theme + `/etc/sddm.conf.d`; skipped with an error if `sddm` is missing |
 | **GRUB Boot Theme** (opt-in) | MonoGrub glass theme with OS icons, `GRUB_THEME` merge, icon classes in `/etc/grub.d`, `grub-mkconfig`; skipped with an error without GRUB |
-| **Krohnkite Tiling** (opt-in) | KWin tiling script; enable it in System Settings → Window Management → KWin Scripts |
+| **Krohnkite Tiling** (opt-in) | Copies the KWin tiling script; the default Plasma + KWin config enables it. Existing user or system-wide installations are detected before the setting is disabled; enable it manually if you skip the Plasma + KWin component. |
 
 Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; system files go under `system/`. GRUB and SDDM are only touched when selected, and neither package is installed automatically. GRUB backs up `/etc/default/grub`, `grub.cfg` and the `/etc/grub.d` entries it patches, and restores them if patching or `grub-mkconfig` fails.
 
@@ -85,7 +85,7 @@ Existing files are backed up to `~/.backup-monochrome-plasma-<timestamp>/`; syst
 
 ## Syncing Updates
 
-`sync-dots` copies portable settings into `~/monochrome-plasma` (or `sync-dots --repo <path>` / `MONOCHROME_REPO`). It skips machine-specific panel and lockscreen state, normalizes the Fastfetch home path, and merges color schemes and Plasma themes instead of replacing them. It exits non-zero if a copy fails.
+`sync-dots` copies portable settings, including Kitty configuration, into `~/monochrome-plasma` (or `sync-dots --repo <path>` / `MONOCHROME_REPO`). It skips machine-specific panel and lockscreen state, normalizes the Fastfetch home path, and merges color schemes and Plasma themes instead of replacing them. It exits non-zero if a copy fails.
 
 ```fish
 sync-dots

@@ -52,7 +52,7 @@
         <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-        <p>Want to look first? Run <code>./install.sh --dry-run</code>. It lists every file it would touch, writes nothing and never calls sudo.</p>
+        <p>Want to look first? Run <code>./install.sh --dry-run</code>. It summarizes planned changes by component; add <code>--verbose</code> to see each target path. It writes nothing and never calls sudo.</p>
 
         <h3>What the installer does</h3>
         <ol class="plain">
@@ -75,10 +75,10 @@ cd monochrome-plasma
           <div class="row"><h3>Desktop layout</h3><p>Replaces your panels and pinned apps, and installs those apps.</p><span class="state">default</span></div>
           <div class="row"><h3>Lockscreen and logout</h3><p>Custom QML for the lockscreen and the logout prompt.</p><span class="state">default</span></div>
           <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons and GTK theme, the Plasma desktop theme, color schemes, and the Monochrome Plasma look-and-feel.</p><span class="state">default</span></div>
-          <div class="row"><h3>Terminal</h3><p>Fish, Starship, Fastfetch, Cava, and a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
+          <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, and a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
           <div class="row"><h3>SDDM theme</h3><p>MacSDDM, written to <code>/usr/share/sddm/themes</code> and <code>/etc/sddm.conf.d</code>. Needs sudo.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Edits <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>Krohnkite</h3><p>A KWin tiling script. Selecting it also turns it on. Without it, the installer leaves Krohnkite off.</p><span class="state">opt-in</span></div>
+          <div class="row"><h3>Krohnkite</h3><p>Selecting it copies the script; the default Plasma + KWin component enables it. If that component is unselected, enable Krohnkite manually. When Krohnkite is unselected, existing user or system-wide scripts are detected before the KWin setting is disabled.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>Classic wallpaper</h3><p>Points the desktop layout at the original wallpaper instead of the new one.</p><span class="state">opt-in</span></div>
         </div>
         <div class="callout warn">
@@ -102,7 +102,7 @@ cd monochrome-plasma
 
         <h3>Packages</h3>
         <p>From the official repos:</p>
-        <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config konsole fish starship
+        <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
 fastfetch cava milou qt6-shadertools inter-font ttf-jetbrains-mono-nerd</code></pre></div>
         <p>From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>.</p>
         <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs the multilib repo and Claude Desktop comes from CachyOS, so the installer skips whichever your repos lack and says so.</p>

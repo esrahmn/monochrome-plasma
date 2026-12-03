@@ -45,8 +45,12 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
         end
         mv "$stage/content" "$argv[2]"
         or begin
-            if test -e "$stage/previous"
+            if test -e "$stage/previous"; or test -L "$stage/previous"
                 mv "$stage/previous" "$argv[2]"
+                or begin
+                    echo "error: could not restore $argv[2]; previous copy remains at $stage/previous" >&2
+                    return 1
+                end
             end
             rm -rf "$stage"
             return 1
@@ -63,7 +67,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
 
     # 1. Display settings. The panel layout and lockscreen are excluded because they
     #    often contain machine-specific wallpaper paths, resolutions, and widgets.
-    for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc konsolerc starship.toml
+    for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc
         __copy_file "$HOME/.config/$f" "$REPO/config/$f"; or set failed 1
     end
 
@@ -101,6 +105,9 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     end
 
     # 2. Terminal & CLI. Store the Fastfetch path as a portable template.
+    __copy_dir "$HOME/.config/kitty" "$REPO/config/kitty"; or set failed 1
+    __copy_file "$HOME/.config/konsolerc" "$REPO/config/konsolerc"; or set failed 1
+    __copy_file "$HOME/.config/starship.toml" "$REPO/config/starship.toml"; or set failed 1
     __copy_file "$HOME/.config/fish/config.fish" "$REPO/config/fish/config.fish"; or set failed 1
     __copy_dir "$HOME/.config/fish/functions" "$REPO/config/fish/functions"; or set failed 1
     # Personal helpers (GitHub account switchers) stay local and never go in the repo.
@@ -108,10 +115,23 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     __copy_dir "$HOME/.config/fastfetch" "$REPO/config/fastfetch"; or set failed 1
     set -l fastfetch_config "$REPO/config/fastfetch/config.jsonc"
     if test -f "$fastfetch_config"
-        set -l temp_config "$fastfetch_config.tmp"
-        string replace -a -- "$HOME" "__MONOCHROME_HOME__" < "$fastfetch_config" > "$temp_config"
-        or set failed 1
-        mv "$temp_config" "$fastfetch_config"; or set failed 1
+        grep -Fq -- "$HOME" "$fastfetch_config"
+        set -l home_path_match_status $status
+        if test $home_path_match_status -eq 0
+            set -l temp_config "$fastfetch_config.tmp"
+            if string replace -a -- "$HOME" "__MONOCHROME_HOME__" < "$fastfetch_config" > "$temp_config"
+                mv "$temp_config" "$fastfetch_config"
+                or begin
+                    rm -f "$temp_config"
+                    set failed 1
+                end
+            else
+                rm -f "$temp_config"
+                set failed 1
+            end
+        else if test $home_path_match_status -gt 1
+            set failed 1
+        end
     end
     __copy_dir "$HOME/.config/cava" "$REPO/config/cava"; or set failed 1
 
