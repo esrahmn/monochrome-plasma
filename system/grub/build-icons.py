@@ -11,7 +11,6 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 THEME = HERE / "themes" / "monogrub"
 OUT = THEME / "icons"
-# Source icons: https://github.com/rats-scamper/LoboGrubTheme (GPLv3), cloned to ~/LoboGrubTheme
 LOBO = Path.home() / "LoboGrubTheme" / "lobocorp" / "icons"
 CACHY = Path("/usr/share/grub/themes/cachyos/icons/cachyos.png")  # official CachyOS logo
 PENTAGRAM = HERE / "assets" / "pentagram.png"

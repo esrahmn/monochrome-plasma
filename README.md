@@ -105,7 +105,6 @@ Review `git status` and the diff before committing.
 | DedSec splash | [Aida Jelly](https://github.com/Mortal-Jelly) <img src="https://github.com/Mortal-Jelly.png?size=64" width="32" height="32" style="border-radius:50%" alt="Aida Jelly"> | GPLv3 | [DedSec_Splash](https://github.com/Mortal-Jelly/DedSec_Splash) |
 | MonoPlasma (WhiteSur-kde fork) | [Vince Liuice](https://github.com/vinceliuice) <img src="https://github.com/vinceliuice.png?size=64" width="32" height="32" style="border-radius:50%" alt="Vince Liuice"> | GPLv3 | [WhiteSur-kde](https://github.com/vinceliuice/WhiteSur-kde) |
 | MacSDDM login theme | [MagentaFNS](https://github.com/MagentaFNS) <img src="https://github.com/MagentaFNS.png?size=64" width="32" height="32" style="border-radius:50%" alt="MagentaFNS"> | MIT | [MacSDDM](https://github.com/MagentaFNS/MacSDDM) |
-| MonoGrub icons & layout | [rats-scamper](https://github.com/rats-scamper) <img src="https://github.com/rats-scamper.png?size=64" width="32" height="32" style="border-radius:50%" alt="rats-scamper"> | GPLv3 | [LoboGrubTheme](https://github.com/rats-scamper/LoboGrubTheme) |
 
 ### Contributors
 
