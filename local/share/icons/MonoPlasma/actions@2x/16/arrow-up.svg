@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <defs id="defs3051">
-    <style type="text/css" id="current-color-scheme">
-      .ColorScheme-Text {
-        color:#dedede;
-      }
-      </style>
-  </defs>
- <path style="fill:currentColor;fill-opacity:1;stroke:none" 
-     d="m8 4l-6 6.251.719.749 4.125-4.298 1.156-1.237 1.156 1.237 4.125 4.298.719-.749-4.125-4.298z"
-     class="ColorScheme-Text"
-     />
+  <style type="text/css" id="current-color-scheme">
+    .ColorScheme-Text { color:#dedede; }
+  </style>
+  <rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.35" x="2.5" y="3.5" width="11" height="4" rx="2"/>
+  <circle class="ColorScheme-Text" fill="currentColor" cx="11.5" cy="5.5" r="1.5"/>
+  <rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.35" x="2.5" y="8.5" width="11" height="4" rx="2"/>
+  <circle class="ColorScheme-Text" fill="currentColor" cx="4.5" cy="10.5" r="1.5"/>
 </svg>
