@@ -121,6 +121,10 @@ APP_AUR_PACKAGE_GROUPS = [
 # original PNG.
 WALLPAPER_NAME = "wallpaper.jpg"
 
+# True while the Krohnkite component is part of the current run. kwinrc ships
+# with krohnkiteEnabled=true, so without the script it has to be switched off.
+KROHNKITE_SELECTED = False
+
 
 @dataclass
 class TargetItem:
@@ -928,6 +932,10 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
             dst / "config.jsonc",
             {"__MONOCHROME_HOME__": json.dumps(home, ensure_ascii=False)[1:-1]},
         )
+    elif src_rel == "config/kwinrc":
+        krohnkite_dir = Path.home() / ".local/share/kwin/scripts/krohnkite"
+        if not KROHNKITE_SELECTED and not krohnkite_dir.exists():
+            substitute(dst, {"krohnkiteEnabled=true": "krohnkiteEnabled=false"})
     elif src_rel == "config/plasma-org.kde.plasma.desktop-appletsrc":
         substitute(
             dst,
@@ -991,7 +999,7 @@ def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
 
 
 def run_cli_mode(repo_dir: Path, args: set) -> int:
-    global WALLPAPER_NAME
+    global WALLPAPER_NAME, KROHNKITE_SELECTED
     dry_run = "--dry-run" in args
     verbose = "--verbose" in args
     all_requested = "--all" in args
@@ -1020,6 +1028,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         WALLPAPER_NAME = "wallpaper.png"
     else:
         WALLPAPER_NAME = "wallpaper.jpg"
+    KROHNKITE_SELECTED = any(g.key == "krohnkite" for g in selected_groups)
 
     backup_dir = Path.home() / f".backup-monochrome-plasma-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     mode_tag = "DRY-RUN" if dry_run else "LIVE"
@@ -1556,7 +1565,7 @@ class TuiInstaller:
 
 
     def apply(self) -> None:
-        global WALLPAPER_NAME
+        global WALLPAPER_NAME, KROHNKITE_SELECTED
         groups = self.selected_groups()
         if not groups:
             self.status = "Select at least one component first."
@@ -1565,6 +1574,7 @@ class TuiInstaller:
             WALLPAPER_NAME = "wallpaper.png"
         else:
             WALLPAPER_NAME = "wallpaper.jpg"
+        KROHNKITE_SELECTED = any(group.key == "krohnkite" for group in groups)
 
         self.mode = "exec"
         self.finished = False
