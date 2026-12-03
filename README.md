@@ -70,31 +70,31 @@ git push
 
 Monochrome Plasma is built on top of these projects:
 
-<table width="100%">
+<table>
   <thead>
     <tr>
-      <th align="left">Project</th>
-      <th align="left">Author</th>
-      <th align="left">License</th>
-      <th align="left">Link</th>
+      <th align="left" width="300">Project</th>
+      <th align="left" width="260">Author</th>
+      <th align="left" width="120">License</th>
+      <th align="left" width="240">Link</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>DedSec splash</td>
-      <td><img src="https://github.com/Mortal-Jelly.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> Aida Jelly</td>
+      <td><img src="https://github.com/Mortal-Jelly.png?size=64" width="28" height="28"> Aida Jelly</td>
       <td>GPLv3</td>
       <td><a href="https://github.com/Mortal-Jelly/DedSec_Splash">DedSec_Splash</a></td>
     </tr>
     <tr>
       <td>MonoPlasma (WhiteSur-kde fork)</td>
-      <td><img src="https://github.com/vinceliuice.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> Vince Liuice</td>
+      <td><img src="https://github.com/vinceliuice.png?size=64" width="28" height="28"> Vince Liuice</td>
       <td>GPLv3</td>
       <td><a href="https://github.com/vinceliuice/WhiteSur-kde">WhiteSur-kde</a></td>
     </tr>
     <tr>
       <td>MacSDDM login theme</td>
-      <td><img src="https://github.com/MagentaFNS.png?size=64" width="28" height="28" style="border-radius:50%;vertical-align:middle"> MagentaFNS</td>
+      <td><img src="https://github.com/MagentaFNS.png?size=64" width="28" height="28"> MagentaFNS</td>
       <td>MIT</td>
       <td><a href="https://github.com/MagentaFNS/MacSDDM">MacSDDM</a></td>
     </tr>
