@@ -82,6 +82,10 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
         or set failed 1
     end
     __copy_file "$HOME/.config/kwinrulesrc" "$REPO/config/kwinrulesrc"; or set failed 1
+    # Window rules can embed a home path in the wmclass; drop it so the repo stays portable.
+    if test -f "$REPO/config/kwinrulesrc"
+        sed -i -E 's# \(/home/[^)]*\)##' "$REPO/config/kwinrulesrc"; or set failed 1
+    end
     __copy_dir "$HOME/.config/klassy" "$REPO/config/klassy"; or set failed 1
     __copy_file "$HOME/.config/gtk-3.0/settings.ini" "$REPO/config/gtk-3.0/settings.ini"; or set failed 1
     __copy_file "$HOME/.config/gtk-3.0/gtk.css" "$REPO/config/gtk-3.0/gtk.css"; or set failed 1
@@ -94,6 +98,7 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     if test -f "$gtk4_css"; and grep -q "@import 'colors.css'" "$gtk4_css"
         sed -i "/@import 'colors.css';/d" "$gtk4_css"; or set failed 1
         sed -i "1i @import 'colors.css';" "$gtk4_css"; or set failed 1
+        sed -i '2{/^$/d}' "$gtk4_css"; or set failed 1
     end
     __copy_file "$HOME/.config/gtk-4.0/gtk-dark.css" "$REPO/config/gtk-4.0/gtk-dark.css"; or set failed 1
     __copy_file "$HOME/.config/gtk-4.0/colors.css" "$REPO/config/gtk-4.0/colors.css"; or set failed 1
