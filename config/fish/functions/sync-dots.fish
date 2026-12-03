@@ -115,8 +115,10 @@ function sync-dots --description "Sync portable KDE Plasma settings to the monoc
     __copy_file "$HOME/.config/starship.toml" "$REPO/config/starship.toml"; or set failed 1
     __copy_file "$HOME/.config/fish/config.fish" "$REPO/config/fish/config.fish"; or set failed 1
     __copy_dir "$HOME/.config/fish/functions" "$REPO/config/fish/functions"; or set failed 1
-    # Personal helpers (GitHub account switchers) stay local and never go in the repo.
-    rm -f "$REPO/config/fish/functions/gh-kampus.fish" "$REPO/config/fish/functions/gh-me.fish"
+    # Personal helpers (GitHub account switchers, local database toggles) stay
+    # local and never go in the repo.
+    rm -f "$REPO/config/fish/functions/gh-kampus.fish" "$REPO/config/fish/functions/gh-me.fish" \
+        "$REPO/config/fish/functions/db-on.fish" "$REPO/config/fish/functions/db-off.fish"
     __copy_dir "$HOME/.config/fastfetch" "$REPO/config/fastfetch"; or set failed 1
     set -l fastfetch_config "$REPO/config/fastfetch/config.jsonc"
     if test -f "$fastfetch_config"
