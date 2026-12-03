@@ -88,6 +88,7 @@ OFFICIAL_PACKAGES = [
     "plasma-desktop",
     "asciiquarium",
     "kde-gtk-config",
+    "kitty",
     "konsole",
     "fish",
     "starship",
@@ -531,7 +532,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         )
 
     cli_targets = []
-    for item in ["fish", "starship.toml", "fastfetch", "cava", "konsolerc"]:
+    for item in ["kitty", "fish", "starship.toml", "fastfetch", "cava", "konsolerc"]:
         if (repo_dir / "config" / item).exists():
             cli_targets.append(TargetItem(f"config/{item}", home / ".config" / item))
     if (repo_dir / "local/share/konsole").exists():
@@ -629,8 +630,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="terminal",
             title="Terminal & CLI",
-            subtitle="Konsole profiles, Fish shell, Starship, Fastfetch & Cava",
-            note="Configures Fish functions (including sync-dots), Starship prompt, and Yeezus Fastfetch, plus the custom Konsole menu bar.",
+            subtitle="Kitty, Konsole, Fish shell, Starship, Fastfetch & Cava",
+            note="Configures Kitty (with EsraChrome theme), Fish functions (including sync-dots), Starship prompt, Yeezus Fastfetch, and Konsole.",
             scope_label="~/.config/, ~/.local/share/konsole, ~/.local/share/kxmlgui5/konsole",
             default_selected=True,
             targets=cli_targets,
@@ -1310,7 +1311,7 @@ class TuiInstaller:
             "  Wallpaper: Use classic        - toggle to use the original wallpaper",
             "  Monochrome Plasma Lockscreen  - custom QML lockscreen + logout",
             "  Icons + GTK + Colors + Themes - icons, GTK theme, color schemes",
-            "  Terminal & CLI                - Konsole, Fish, Starship, Fastfetch, Cava",
+            "  Terminal & CLI                - Kitty, Konsole, Fish, Starship, Fastfetch, Cava",
             "  SDDM Login Theme              - MacSDDM (needs sddm + sudo)",
             "  GRUB Boot Theme               - MonoGrub glass theme (needs GRUB + sudo)",
             "  Krohnkite Tiling              - KWin tiling script",
