@@ -52,22 +52,44 @@ PATCHES = [
 
 
 def main() -> int:
-    BACKUP.mkdir(exist_ok=True)
+    updates = {}
+    patch_counts = {}
+    errors = []
+
     for name, old, new, marker in PATCHES:
         path = GD / name
         if not path.exists():
             print(f"skip   {name} (not installed)")
             continue
-        text = path.read_text()
+        text = updates[path] if path in updates else path.read_text()
         if old not in text:
             state = "already patched" if marker in text else "pattern NOT found"
             print(f"skip   {name} ({state})")
+            if marker not in text:
+                errors.append(name)
             continue
-        backup = BACKUP / f"{name}.orig"
+
+        patch_counts[path] = patch_counts.get(path, 0) + text.count(old)
+        updates[path] = text.replace(old, new)
+
+    if errors:
+        print(
+            "error  patch aborted; no GRUB scripts were modified because "
+            "expected source patterns were not found: " + ", ".join(errors)
+        )
+        return 1
+
+    if not updates:
+        return 0
+
+    BACKUP.mkdir(exist_ok=True)
+    for path, updated_text in updates.items():
+        backup = BACKUP / f"{path.name}.orig"
         if not backup.exists():  # keep the very first (pristine) copy
             shutil.copy2(path, backup)
-        path.write_text(text.replace(old, new))
-        print(f"patch  {name} ({text.count(old)}x)")
+        path.write_text(updated_text)
+        print(f"patch  {path.name} ({patch_counts[path]}x)")
+
     return 0
 
 

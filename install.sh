@@ -348,11 +348,24 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     for path in grub_d_files:
         backup_path(path, backup_dir, elevate_cmd="sudo")
 
-    def restore() -> None:
+    def restore() -> bool:
+        failures = []
         theme_backup = backup_dir / "system/boot/grub/themes/monogrub"
-        subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
+        theme_staging = theme_dst.with_name(f".{theme_dst.name}.monochrome-new")
+
+        def run_restore(label: str, command: List[str]) -> None:
+            try:
+                result = subprocess.run(command, check=False)
+            except OSError:
+                failures.append(label)
+                return
+            if result.returncode != 0:
+                failures.append(label)
+
+        run_restore("temporary theme cleanup", ["sudo", "rm", "-rf", str(theme_staging)])
+        run_restore("installed theme cleanup", ["sudo", "rm", "-rf", str(theme_dst)])
         if theme_backed_up and theme_backup.exists():
-            subprocess.run(["sudo", "cp", "-a", str(theme_backup), str(theme_dst)], check=False)
+            run_restore("previous GRUB theme", ["sudo", "cp", "-a", str(theme_backup), str(theme_dst)])
         pairs = [
             (backup_dir / "system/etc/default/grub", grub_default),
             (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
@@ -360,14 +373,40 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         pairs += [(backup_dir / "system/etc/grub.d" / path.name, path) for path in grub_d_files]
         for src_backup, dst in pairs:
             if src_backup.exists():
-                subprocess.run(["sudo", "cp", "-a", str(src_backup), str(dst)], check=False)
+                run_restore(str(dst), ["sudo", "cp", "-a", str(src_backup), str(dst)])
 
-    emit("[GRUB] copying theme to /boot/grub/themes/monogrub")
-    subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
-    subprocess.run(["sudo", "mkdir", "-p", str(theme_dst.parent)], check=True)
-    subprocess.run(
-        ["sudo", "cp", "-a", f"{theme_src}/.", str(theme_dst)], check=True
-    )
+        if failures:
+            emit("[GRUB] rollback incomplete; failed to restore: " + ", ".join(failures))
+            return False
+        emit("[GRUB] backups restored")
+        return True
+
+    theme_staging = theme_dst.with_name(f".{theme_dst.name}.monochrome-new")
+    emit("[GRUB] staging theme before replacing /boot/grub/themes/monogrub")
+    try:
+        subprocess.run(["sudo", "rm", "-rf", str(theme_staging)], check=True)
+        subprocess.run(["sudo", "mkdir", "-p", str(theme_dst.parent)], check=True)
+        subprocess.run(
+            ["sudo", "cp", "-a", f"{theme_src}/.", str(theme_staging)], check=True
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        try:
+            cleanup = subprocess.run(["sudo", "rm", "-rf", str(theme_staging)], check=False)
+            if cleanup.returncode != 0:
+                emit("[GRUB] could not remove the incomplete staged theme")
+        except OSError as cleanup_exc:
+            emit(f"[GRUB] could not remove the incomplete staged theme: {cleanup_exc}")
+        emit(f"[GRUB] theme staging failed; existing theme was left untouched: {exc}")
+        return False
+
+    try:
+        emit("[GRUB] activating staged theme")
+        subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=True)
+        subprocess.run(["sudo", "mv", str(theme_staging), str(theme_dst)], check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        emit(f"[GRUB] theme replacement failed; restoring backups: {exc}")
+        restore()
+        return False
 
     # Merge only the theme-related keys into the existing /etc/default/grub.
     merge_keys = {"GRUB_THEME", "GRUB_GFXMODE", "GRUB_GFXPAYLOAD_LINUX"}
