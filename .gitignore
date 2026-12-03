@@ -10,3 +10,7 @@
 
 # Local-only installer checks
 /tests/
+
+# Python caches and GRUB theme preview scratch files
+__pycache__/
+/system/grub/_preview_tmp.*

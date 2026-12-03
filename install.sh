@@ -304,14 +304,20 @@ def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> bool:
     return ok
 
 
+# Entries under /etc/grub.d that system/grub/patch-entries.py may edit.
+GRUB_D_SCRIPTS = ("10_linux", "30_os-prober", "30_uefi-firmware", "41_snapshots-btrfs")
+
+
 def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
-    theme_src = repo_dir / "system/grub/themes/outer-wilds-grub-theme"
+    theme_src = repo_dir / "system/grub/themes/monogrub"
     ref_grub = repo_dir / "system/grub/grub"
-    theme_dst = Path("/boot/grub/themes/outer-wilds-grub-theme")
+    patch_script = repo_dir / "system/grub/patch-entries.py"
+    theme_dst = Path("/boot/grub/themes/monogrub")
     grub_default = Path("/etc/default/grub")
     grub_cfg = Path("/boot/grub/grub.cfg")
+    grub_d = Path("/etc/grub.d")
 
-    if not theme_src.exists() or not ref_grub.exists():
+    if not (theme_src.exists() and ref_grub.exists() and patch_script.exists()):
         emit("[GRUB] source files missing; skipping")
         return False
 
@@ -328,16 +334,34 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         return False
 
     if dry_run:
-        emit("[GRUB] would copy theme to /boot/grub/themes/outer-wilds-grub-theme")
+        emit("[GRUB] would copy theme to /boot/grub/themes/monogrub")
         emit("[GRUB] would merge GRUB_THEME into /etc/default/grub")
+        emit("[GRUB] would add icon classes to the /etc/grub.d entries (backed up first)")
         emit("[GRUB] would run: grub-mkconfig -o /boot/grub/grub.cfg")
         return True
 
+    grub_d_files = [grub_d / name for name in GRUB_D_SCRIPTS if (grub_d / name).exists()]
     theme_backed_up = backup_path(theme_dst, backup_dir, elevate_cmd="sudo")
     backup_path(grub_default, backup_dir, elevate_cmd="sudo")
     backup_path(grub_cfg, backup_dir, elevate_cmd="sudo")
+    for path in grub_d_files:
+        backup_path(path, backup_dir, elevate_cmd="sudo")
 
-    emit("[GRUB] copying theme to /boot/grub/themes/outer-wilds-grub-theme")
+    def restore() -> None:
+        theme_backup = backup_dir / "system/boot/grub/themes/monogrub"
+        subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
+        if theme_backed_up and theme_backup.exists():
+            subprocess.run(["sudo", "cp", "-a", str(theme_backup), str(theme_dst)], check=False)
+        pairs = [
+            (backup_dir / "system/etc/default/grub", grub_default),
+            (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
+        ]
+        pairs += [(backup_dir / "system/etc/grub.d" / path.name, path) for path in grub_d_files]
+        for src_backup, dst in pairs:
+            if src_backup.exists():
+                subprocess.run(["sudo", "cp", "-a", str(src_backup), str(dst)], check=False)
+
+    emit("[GRUB] copying theme to /boot/grub/themes/monogrub")
     subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
     subprocess.run(["sudo", "mkdir", "-p", str(theme_dst.parent)], check=True)
     subprocess.run(
@@ -382,6 +406,23 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     subprocess.run(["sudo", "cp", str(temp_file), str(grub_default)], check=True)
     temp_file.unlink(missing_ok=True)
 
+    # The theme's icons are picked by menu-entry class; patch-entries.py adds the
+    # classes to the stock /etc/grub.d scripts (idempotent, keeps its own backups).
+    emit("[GRUB] adding icon classes to the /etc/grub.d entries")
+    patched = subprocess.run(
+        ["sudo", "python3", str(patch_script)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if patched.returncode != 0:
+        emit("[GRUB] patching the GRUB entries failed; restoring backups")
+        restore()
+        tail = (patched.stderr or patched.stdout or "").strip().splitlines()[-5:]
+        for line in tail:
+            emit(f"[GRUB] {line}")
+        return False
+
     emit("[GRUB] running grub-mkconfig")
     result = subprocess.run(
         ["sudo", "grub-mkconfig", "-o", str(grub_cfg)],
@@ -391,16 +432,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     )
     if result.returncode != 0:
         emit("[GRUB] grub-mkconfig failed; restoring backups")
-        theme_backup = backup_dir / "system/boot/grub/themes/outer-wilds-grub-theme"
-        subprocess.run(["sudo", "rm", "-rf", str(theme_dst)], check=False)
-        if theme_backed_up and theme_backup.exists():
-            subprocess.run(["sudo", "cp", "-a", str(theme_backup), str(theme_dst)], check=False)
-        for src_backup, dst in (
-            (backup_dir / "system/etc/default/grub", grub_default),
-            (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
-        ):
-            if src_backup.exists():
-                subprocess.run(["sudo", "cp", "-a", str(src_backup), str(dst)], check=False)
+        restore()
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
         for line in tail:
             emit(f"[GRUB] {line}")
@@ -535,13 +567,14 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         )
 
     grub_targets = []
-    grub_theme_src = repo_dir / "system/grub/themes/outer-wilds-grub-theme"
+    grub_theme_src = repo_dir / "system/grub/themes/monogrub"
     grub_ref = repo_dir / "system/grub/grub"
-    if grub_theme_src.exists() and grub_ref.exists():
+    grub_patch = repo_dir / "system/grub/patch-entries.py"
+    if grub_theme_src.exists() and grub_ref.exists() and grub_patch.exists():
         grub_targets.append(
             TargetItem(
                 "system/grub",
-                Path("/boot/grub/themes/outer-wilds-grub-theme"),
+                Path("/boot/grub/themes/monogrub"),
                 is_sudo=True,
                 special="grub",
             )
@@ -615,9 +648,9 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="grub",
             title="GRUB Boot Theme",
-            subtitle="Outer Wilds theme + grub-mkconfig (requires sudo)",
-            note="Copies the theme to /boot/grub/themes, merges GRUB_THEME into /etc/default/grub, then runs grub-mkconfig. Backs up both files first.",
-            scope_label="/boot/grub/themes & /etc/default/grub",
+            subtitle="MonoGrub glass theme + grub-mkconfig (requires sudo)",
+            note="Copies the theme to /boot/grub/themes, merges GRUB_THEME into /etc/default/grub, adds icon classes to the /etc/grub.d entries, then runs grub-mkconfig. Backs up every file it touches and restores them if it fails.",
+            scope_label="/boot/grub, /etc/default/grub & /etc/grub.d",
             default_selected=False,
             requires_sudo=True,
             targets=grub_targets,
@@ -1279,7 +1312,7 @@ class TuiInstaller:
             "  Icons + GTK + Colors + Themes - icons, GTK theme, color schemes",
             "  Terminal & CLI                - Konsole, Fish, Starship, Fastfetch, Cava",
             "  SDDM Login Theme              - MacSDDM (needs sddm + sudo)",
-            "  GRUB Boot Theme               - Outer Wilds (needs GRUB + sudo)",
+            "  GRUB Boot Theme               - MonoGrub glass theme (needs GRUB + sudo)",
             "  Krohnkite Tiling              - KWin tiling script",
             "",
             "Keys:",
