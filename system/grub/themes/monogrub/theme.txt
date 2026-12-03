@@ -3,46 +3,38 @@ desktop-image: "background.png"
 desktop-color: "#000000"
 
 + image {
-  left = 112
-  top = 442
-  width = 72
-  height = 72
+  left = 64
+  top = 56
+  width = 112
+  height = 112
   file = "logo.png"
 }
 
 + label {
-  left = 200
-  top = 440
-  align = "left"
-  text = "Monochrome"
+  left = 580
+  top = 255
+  width = 760
+  align = "center"
+  text = "Everything begins at init."
   color = "#f5f5f5"
   font = "rundebold Regular 40"
 }
 
-+ label {
-  left = 202
-  top = 492
-  align = "left"
-  text = "Choose an operating system to start"
-  color = "#8f8f8f"
-  font = "runde Regular 18"
-}
-
 + boot_menu {
-  left = 98
-  top = 558
-  width = 548
-  height = 250
-  item_font = "runde Regular 24"
+  left = 620
+  top = 415
+  width = 680
+  height = 380
+  item_font = "runde Regular 28"
   item_color = "#9c9c9c"
-  selected_item_font = "rundebold Regular 24"
+  selected_item_font = "rundebold Regular 28"
   selected_item_color = "#ffffff"
   item_pixmap_style = "item_*.png"
   selected_item_pixmap_style = "select_*.png"
-  icon_width = 36
-  icon_height = 36
+  icon_width = 40
+  icon_height = 40
   item_icon_space = 16
-  item_height = 28
+  item_height = 34
   item_padding = 0
   item_spacing = 34
   scrollbar = false
@@ -50,9 +42,9 @@ desktop-color: "#000000"
 
 + progress_bar {
   id = "__timeout__"
-  left = 1200
-  top = 1030
-  width = 300
+  left = 760
+  top = 823
+  width = 400
   height = 3
   show_text = false
   fg_color = "#8a8a8a"
@@ -61,11 +53,31 @@ desktop-color: "#000000"
 }
 
 + label {
-  left = 1148
-  top = 1020
-  width = 724
-  align = "right"
-  text = "Enter  Select        E  Options        C  Command"
+  left = 680
+  top = 1030
+  width = 200
+  align = "center"
+  text = "Enter  Select"
+  color = "#8f8f8f"
+  font = "runde Regular 14"
+}
+
++ label {
+  left = 860
+  top = 1030
+  width = 200
+  align = "center"
+  text = "E  Options"
+  color = "#8f8f8f"
+  font = "runde Regular 14"
+}
+
++ label {
+  left = 1040
+  top = 1030
+  width = 200
+  align = "center"
+  text = "C  Command"
   color = "#8f8f8f"
   font = "runde Regular 14"
 }
