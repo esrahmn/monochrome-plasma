@@ -45,7 +45,7 @@ wmclassmatch=1
 
 [89879ccc-6847-4adf-924e-6cd569d0ed1a]
 Description=transparent
-opacityactive=90
+opacityactive=94
 opacityactiverule=2
 opacityinactive=90
 opacityinactiverule=2

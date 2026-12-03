@@ -10,7 +10,11 @@ Name=monoplasma
 Parent=FALLBACK/
 
 [Scrolling]
+HighlightScrolledLines=false
+ReflowLines=true
 ScrollBarPosition=2
+ScrollFullPage=false
+SearchLineOpacity=67
 
 [Terminal Features]
 AnimatingCursorEnabled=true

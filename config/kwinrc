@@ -24,9 +24,12 @@ Number=9
 Rows=1
 
 [Effect-blur]
-BlurStrength=2
+BlurStrength=3
 NoiseStrength=1
-Saturation=177
+Saturation=246
+
+[Effect-hyprkwinanimations]
+Duration=190
 
 [MouseBindings]
 CommandAll1=Move
@@ -38,6 +41,8 @@ CommandAllKey=Meta
 blurEnabled=true
 contrastEnabled=false
 cubeEnabled=true
+hidecursorEnabled=true
+hyprkwinanimationsEnabled=true
 krohnkiteEnabled=true
 magiclampEnabled=true
 shakecursorEnabled=false
@@ -57,10 +62,10 @@ ignoreTitle=Window Rules
 monocleMaximize=false
 movePointerOnFocus=true
 quarterLayoutEnabled=false
-screenGapBetween=12
-screenGapBottom=10
-screenGapLeft=12
-screenGapRight=12
+screenGapBetween=9
+screenGapBottom=8
+screenGapLeft=10
+screenGapRight=10
 screenGapTop=8
 spiralLayoutOrder=1
 spreadLayoutEnabled=false

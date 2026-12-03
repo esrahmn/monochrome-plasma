@@ -252,31 +252,31 @@ view_zoom_in=Meta++\tMeta+=,Meta++\tMeta+=,Zoom In
 view_zoom_out=Meta+-,Meta+-,Zoom Out
 
 [kwin][$InverseAction]
-Cycle Overview Opposite=Cycle Overview
-Increase Opacity=Decrease Opacity
-MoveZoomLeft=MoveZoomRight
+Cycle Overview=Cycle Overview Opposite
+Decrease Opacity=Increase Opacity
+MoveZoomRight=MoveZoomLeft
 MoveZoomUp=MoveZoomDown
-Switch One Desktop Up=Switch One Desktop Down
-Switch One Desktop to the Right=Switch One Desktop to the Left
-Switch Window Left=Switch Window Right
-Switch Window Up=Switch Window Down
+Switch One Desktop Down=Switch One Desktop Up
+Switch One Desktop to the Left=Switch One Desktop to the Right
+Switch Window Down=Switch Window Up
+Switch Window Right=Switch Window Left
+Switch to Next Screen=Switch to Previous Screen
 Switch to Previous Desktop=Switch to Next Desktop
-Switch to Previous Screen=Switch to Next Screen
-Switch to Screen Above=Switch to Screen Below
+Switch to Screen Below=Switch to Screen Above
 Switch to Screen to the Left=Switch to Screen to the Right
 Walk Through Windows=Walk Through Windows (Reverse)
-Walk Through Windows Alternative (Reverse)=Walk Through Windows Alternative
+Walk Through Windows Alternative=Walk Through Windows Alternative (Reverse)
 Walk Through Windows of Current Application (Reverse)=Walk Through Windows of Current Application
 Walk Through Windows of Current Application Alternative=Walk Through Windows of Current Application Alternative (Reverse)
-Window Grow Horizontal=Window Shrink Horizontal
+Window Grow Vertical=Window Shrink Vertical
 Window Lower=Window Raise
-Window One Desktop Down=Window One Desktop Up
+Window One Desktop Up=Window One Desktop Down
 Window One Desktop to the Right=Window One Desktop to the Left
-Window One Screen Up=Window One Screen Down
-Window One Screen to the Right=Window One Screen to the Left
+Window One Screen Down=Window One Screen Up
+Window One Screen to the Left=Window One Screen to the Right
 Window Pack Down=Window Pack Up
 Window Pack Left=Window Pack Right
-Window Shrink Vertical=Window Grow Vertical
+Window Shrink Horizontal=Window Grow Horizontal
 Window to Next Desktop=Window to Previous Desktop
 Window to Next Screen=Window to Previous Screen
 view_zoom_out=view_zoom_in
@@ -351,11 +351,11 @@ toggle do not disturb=none,none,Toggle do not disturb
 [services][google-chrome.desktop]
 _launch=Meta+W
 
+[services][kitty.desktop]
+_launch=Meta+T
+
 [services][org.kde.kate.desktop]
 _launch=Meta+X
-
-[services][org.kde.konsole.desktop]
-_launch=Ctrl+Alt+T\tMeta+T
 
 [services][org.kde.krunner.desktop]
 _launch=Search\tAlt+Space\tAlt+F2\tMeta+K
