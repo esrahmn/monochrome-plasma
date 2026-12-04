@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/GRUB-MONOGRUB-000000?style=for-the-badge" alt="MonoGrub">
 </p>
 <p align="center">
-  <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/esrahmn/monochrome-plasma/ci.yml?branch=master&style=for-the-badge&label=CI" alt="CI"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge" alt="License: MIT"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=for-the-badge&logo=github&color=facc15&label=STARS" alt="Stars"></a>
   <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma?style=for-the-badge&label=REPO%20SIZE" alt="Repo size"></a>
