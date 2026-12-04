@@ -3,14 +3,22 @@
 Black and white KDE Plasma 6 rice. Built on CachyOS, installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE. Dark everywhere, nothing loud. Lockscreen, logout, boot menu, terminal, the whole thing.
 
 <p align="center">
-  <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=social" alt="Stars"></a>
-  <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma" alt="Repo size"></a>
+  <img src="https://img.shields.io/badge/ARCH%20LINUX-1793d1?logo=archlinux&logoColor=white&style=for-the-badge" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/DEBIAN%20%2F%20UBUNTU-a81d33?logo=debian&logoColor=white&style=for-the-badge" alt="Debian / Ubuntu">
+  <img src="https://img.shields.io/badge/FEDORA-51a2da?logo=fedora&logoColor=white&style=for-the-badge" alt="Fedora">
+  <img src="https://img.shields.io/badge/OPENSUSE-73ba25?logo=opensuse&logoColor=white&style=for-the-badge" alt="openSUSE">
+  <img src="https://img.shields.io/badge/NIXOS-5277C3?logo=nixos&logoColor=white&style=for-the-badge" alt="NixOS">
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Arch%20%2F%20Debian%20%2F%20Fedora%20%2F%20openSUSE-1793d1?logo=linux&logoColor=white" alt="Distros">
-  <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6">
+  <img src="https://img.shields.io/badge/KDE-PLASMA%206-1d99f3?logo=kde&logoColor=white&style=for-the-badge" alt="KDE Plasma 6">
+  <img src="https://img.shields.io/badge/SDDM-MAC%20THEME-000000?style=for-the-badge" alt="MacSDDM">
+  <img src="https://img.shields.io/badge/GRUB-MONOGRUB-000000?style=for-the-badge" alt="MonoGrub">
+</p>
+<p align="center">
+  <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/esrahmn/monochrome-plasma/ci.yml?branch=master&style=for-the-badge&label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=for-the-badge&logo=github&color=facc15&label=STARS" alt="Stars"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma?style=for-the-badge&label=REPO%20SIZE" alt="Repo size"></a>
 </p>
 
 | Lockscreen | Logout |
