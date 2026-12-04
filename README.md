@@ -9,21 +9,19 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ARCH%20LINUX-1793d1?logo=archlinux&logoColor=white&style=for-the-badge" alt="Arch Linux">
-  <img src="https://img.shields.io/badge/DEBIAN%20%2F%20UBUNTU-a81d33?logo=debian&logoColor=white&style=for-the-badge" alt="Debian / Ubuntu">
-  <img src="https://img.shields.io/badge/FEDORA-51a2da?logo=fedora&logoColor=white&style=for-the-badge" alt="Fedora">
-  <img src="https://img.shields.io/badge/OPENSUSE-73ba25?logo=opensuse&logoColor=white&style=for-the-badge" alt="openSUSE">
-  <img src="https://img.shields.io/badge/NIXOS-5277C3?logo=nixos&logoColor=white&style=for-the-badge" alt="NixOS">
+  <a href="#other-distributions"><img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=11111b&logo=archlinux&logoColor=1793D1&color=1a1b26" alt="Arch Linux"></a>
+  <a href="#other-distributions"><img src="https://img.shields.io/badge/Debian_%2F_Ubuntu-A81D33?style=for-the-badge&labelColor=11111b&logo=debian&logoColor=A81D33&color=1a1b26" alt="Debian / Ubuntu"></a>
+  <a href="#other-distributions"><img src="https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&labelColor=11111b&logo=fedora&logoColor=51A2DA&color=1a1b26" alt="Fedora"></a>
+  <a href="#other-distributions"><img src="https://img.shields.io/badge/openSUSE-73BA25?style=for-the-badge&labelColor=11111b&logo=opensuse&logoColor=73BA25&color=1a1b26" alt="openSUSE"></a>
+  <a href="#nixos"><img src="https://img.shields.io/badge/NixOS-5277C3?style=for-the-badge&labelColor=11111b&logo=nixos&logoColor=7EBAE4&color=1a1b26" alt="NixOS"></a>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/KDE-PLASMA%206-1d99f3?logo=kde&logoColor=white&style=for-the-badge" alt="KDE Plasma 6">
-  <img src="https://img.shields.io/badge/SDDM-MAC%20THEME-000000?style=for-the-badge" alt="MacSDDM">
-  <img src="https://img.shields.io/badge/GRUB-MONOGRUB-000000?style=for-the-badge" alt="MonoGrub">
+  <img src="https://img.shields.io/badge/KDE-Plasma_6-1D99F3?style=for-the-badge&labelColor=11111b&logo=kde&logoColor=1D99F3&color=1a1b26" alt="KDE Plasma 6">
 </p>
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge" alt="License: MIT"></a>
-  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=for-the-badge&logo=github&color=facc15&label=STARS" alt="Stars"></a>
-  <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma?style=for-the-badge&label=REPO%20SIZE" alt="Repo size"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=for-the-badge&labelColor=11111b&logo=opensourceinitiative&logoColor=white&color=2ea043" alt="MIT license"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/stargazers"><img src="https://img.shields.io/github/stars/esrahmn/monochrome-plasma?style=for-the-badge&labelColor=11111b&logo=github&logoColor=f5c542&color=f5c542&label=stars" alt="Stars"></a>
+  <a href="https://github.com/esrahmn/monochrome-plasma/commits"><img src="https://img.shields.io/github/last-commit/esrahmn/monochrome-plasma?style=for-the-badge&labelColor=11111b&logo=git&logoColor=white&color=4c566a&label=updated" alt="Updated"></a>
 </p>
 
 | Lockscreen | Logout |
