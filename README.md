@@ -69,23 +69,30 @@ Still Arch-shaped: the GRUB step edits `/etc/grub.d` scripts, which differ per d
 
 ### NixOS
 
-NixOS builds its system from a configuration, not from a package database, so `install.sh` does the part it can and writes the rest as a module:
-
-```bash
-./install.sh            # copies ~/.config and ~/.local/share, writes monochrome-plasma.nix
-```
-
-Add one line to your configuration, then rebuild:
+The repo ships the Nix side as real files: a flake, `nix/module.nix` for the system and `nix/home.nix` for the user files. Details in [nix/README.md](nix/README.md).
 
 ```nix
-imports = [ ./monochrome-plasma.nix ];
+# flake.nix
+monochrome.url = "github:esrahmn/monochrome-plasma";
+
+# NixOS configuration
+imports = [ inputs.monochrome.nixosModules.default ];
+monochrome.enable = true;
+
+# home-manager configuration
+imports = [ inputs.monochrome.homeManagerModules.default ];
+monochrome.enable = true;
 ```
 
-```bash
-sudo nixos-rebuild switch
-```
+| Option | Default | What it does |
+| :-- | :-- | :-- |
+| `monochrome.apps` | `true` | Dolphin, Discord and Steam alongside the base packages. |
+| `monochrome.sddm` | `false` | MacSDDM login theme, installed from `system/sddm`. |
+| `monochrome.grub` | `false` | MonoGrub boot theme through `boot.loader.grub.theme`. |
 
-The module enables Plasma 6, adds the packages (Darkly, Bibata cursors, the terminal tools), declares the Nerd-patched font, and wires the SDDM and GRUB themes when those components are selected. Klassy is not in nixpkgs, so the window decoration falls back to Breeze on NixOS; colours, icons, wallpaper and the widget style still apply. SDDM and GRUB go through the module because NixOS regenerates `/etc` and `grub.cfg` itself.
+No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
+
+Two things stay outside the module. The panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, and Klassy is not in nixpkgs, so the window decoration falls back to Breeze while colours, icons, wallpaper and the Darkly widget style still apply. Both modules are evaluated by `nix flake check`.
 
 Only the Arch path has been run on a real machine. Debian, Fedora and openSUSE are covered by unit tests against stubbed package managers, and the Ubuntu path runs in CI. If a name is wrong on your distro, the log prints the exact command it tried.
 

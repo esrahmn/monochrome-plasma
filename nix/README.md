@@ -1,0 +1,77 @@
+# Nix
+
+Two modules for the Monochrome Plasma dotfiles:
+
+- `module.nix` — NixOS: Plasma 6, the packages, fonts, and the SDDM/GRUB themes.
+- `home.nix` — home-manager: the files under `config/` and `local/share/`.
+
+Both are exported by the flake at the repo root as `nixosModules.default` and
+`homeManagerModules.default`.
+
+## Flake
+
+```nix
+# flake.nix
+monochrome.url = "github:esrahmn/monochrome-plasma";
+```
+
+```nix
+# NixOS configuration
+imports = [ inputs.monochrome.nixosModules.default ];
+monochrome.enable = true;
+
+# home-manager configuration
+imports = [ inputs.monochrome.homeManagerModules.default ];
+monochrome.enable = true;
+```
+
+## Without flakes
+
+```nix
+imports = [ ./monochrome-plasma/nix/module.nix ];
+monochrome.enable = true;
+```
+
+The same path works for `nix/home.nix` inside a home-manager configuration.
+
+## Options
+
+| Option | Default | What it does |
+| :-- | :-- | :-- |
+| `monochrome.enable` | `false` | Turns the module on in either context. |
+| `monochrome.apps` | `true` | Adds Dolphin, Discord and Steam to the taskbar set. Discord and Steam are unfree. |
+| `monochrome.sddm` | `false` | Installs the MacSDDM theme from `system/sddm` and selects it. |
+| `monochrome.grub` | `false` | Points `boot.loader.grub.theme` at `system/grub/themes/monogrub`. NixOS rebuilds `grub.cfg` itself, so the icon patches in `system/grub.d` do not apply. |
+
+## Packages
+
+The theme is also exposed on its own, for machines that do not want the whole module:
+
+```bash
+nix build github:esrahmn/monochrome-plasma#sddm-theme
+nix profile install github:esrahmn/monochrome-plasma#sddm-theme   # or install it
+```
+
+| Output | What |
+| :-- | :-- |
+| `packages.${system}.sddm-theme` | MacSDDM under `share/sddm/themes/MacSDDM` |
+
+## Not covered
+
+- **Panel layout.** `config/plasma-org.kde.plasma.desktop-appletsrc` carries the
+  activity id and the wallpaper placeholder that only the running session can
+  resolve, so `install.sh` applies it instead of the module.
+- **Lock screen settings.** `install.sh` merges just the greeter theme and keeps
+  your own wallpaper and timings.
+- **Klassy.** It is not in nixpkgs, so the window decoration falls back to
+  Breeze. Colors, icons, wallpaper and the Darkly widget style still apply.
+
+## Checking it
+
+```bash
+nix flake check                      # evaluates both modules
+nix build .#checks.x86_64-linux.nixos-module --print-out-paths && cat result
+```
+
+`nix flake check` fails if an option name, type or a package attribute breaks,
+which is the part that rots when nixpkgs moves.
