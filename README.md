@@ -2,7 +2,7 @@
   <img src="screenshots/banner.jpeg" alt="Monochrome Plasma banner" width="100%">
 </p>
 
-# Monochrome Plasma
+<h1 align="center">Monochrome Plasma</h1>
 
 <p align="center">
   <b>Black and white KDE Plasma 6 rice. Dark everywhere, nothing loud.</b>
