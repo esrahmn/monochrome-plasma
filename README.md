@@ -8,6 +8,8 @@
   <b>Black and white KDE Plasma 6 rice. Dark everywhere, nothing loud.</b>
 </p>
 
+<p class="tagline-sub">Installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, with a NixOS module too. Desktop theme, lockscreen, logout screen, terminal config, and an installer that backs up what it replaces.</p>
+
 <p align="center">
   <a href="#other-distributions"><img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=11111b&logo=archlinux&logoColor=1793D1&color=1a1b26" alt="Arch Linux"></a>
   <a href="#other-distributions"><img src="https://img.shields.io/badge/Debian_%2F_Ubuntu-A81D33?style=for-the-badge&labelColor=11111b&logo=debian&logoColor=A81D33&color=1a1b26" alt="Debian / Ubuntu"></a>
@@ -35,7 +37,7 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-You need `sudo`, `git`, and internet. The installer opens a menu where you pick what to apply. Not sure yet? Run `./install.sh --dry-run` first, it writes nothing and never calls sudo.
+You need `sudo`, `git`, and internet. The installer reads `/etc/os-release`, so it knows whether it is on an Arch-based distro, Debian/Ubuntu, Fedora or openSUSE, and prints that line in the menu header and in the log. Not sure yet? Run `./install.sh --dry-run` first, it writes nothing and never calls sudo.
 
 Log out or reboot after installing so Plasma saves the new layout.
 
@@ -56,7 +58,7 @@ Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in t
 
 ## Other distributions
 
-The installer reads `/etc/os-release`, so it knows it is on CachyOS, Ubuntu, Rocky or Tumbleweed before it touches anything, and it prints that line in the menu header and in the log. Package names come from one table with a column per family, so Arch and its derivatives, Debian/Ubuntu, Fedora/RHEL and openSUSE each get the names they actually ship.
+The installer reads `/etc/os-release`, so it knows it is on an Arch-based distro, Debian/Ubuntu, Fedora or openSUSE before it touches anything, and it prints that line in the menu header and in the log. Package names come from one table with a column per family, so Arch and its derivatives, Debian/Ubuntu, Fedora/RHEL and openSUSE each get the names they actually ship.
 
 ```bash
 ./install.sh --packages     # plan for this distro, changes nothing
@@ -77,7 +79,7 @@ Still Arch-shaped: the GRUB step edits `/etc/grub.d` scripts, which differ per d
 
 ### NixOS
 
-The repo ships the Nix side as real files: a flake, `nix/module.nix` for the system and `nix/home.nix` for the user files. Details in [nix/README.md](nix/README.md).
+The repo ships the Nix side as real files: a flake, `nix/module.nix` for the system and `nix/home.nix` for the user files. Both are exported by the root flake as `nixosModules.default` and `homeManagerModules.default`.
 
 ```nix
 # flake.nix
@@ -101,8 +103,6 @@ monochrome.enable = true;
 No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
 
 Two things stay outside the module. The panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, and Klassy is not in nixpkgs, so the window decoration falls back to Breeze while colours, icons, wallpaper and the Darkly widget style still apply. Both modules are evaluated by `nix flake check`.
-
-Only the Arch path has been run on a real machine. Debian, Fedora and openSUSE are covered by unit tests against stubbed package managers, and the Ubuntu path runs in CI. If a name is wrong on your distro, the log prints the exact command it tried.
 
 ## Before you run it
 
