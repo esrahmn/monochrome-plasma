@@ -1,7 +1,7 @@
 # Monochrome Plasma
 
 <p align="center">
-  <b>Black and white KDE Plasma 6 rice. Built on CachyOS, installs on Arch, Debian/Ubuntu, Fedora, openSUSE and NixOS. Dark everywhere, nothing loud — lockscreen, logout, boot menu, terminal, the whole thing.</b>
+  <b>Black and white KDE Plasma 6 rice. Dark everywhere, nothing loud.</b>
 </p>
 
 <p align="center">
