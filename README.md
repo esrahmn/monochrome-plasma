@@ -8,7 +8,7 @@
   <b>Black and white KDE Plasma 6 rice. Dark everywhere, nothing loud.</b>
 </p>
 
-<p class="tagline-sub">Installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, with a NixOS module too. Desktop theme, lockscreen, logout screen, terminal config, and an installer that backs up what it replaces.</p>
+
 
 <p align="center">
   <a href="#other-distributions"><img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=11111b&logo=archlinux&logoColor=1793D1&color=1a1b26" alt="Arch Linux"></a>
