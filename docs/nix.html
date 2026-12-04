@@ -27,10 +27,10 @@
 
   <main id="main" class="wrap narrow" style="padding-top:56px;padding-bottom:72px">
     <h1>NixOS module</h1>
-    <p class="lead">The Monochrome Plasma Nix side ships as real files in the repo: a flake, <code>nix/module.nix</code> for the system and <code>nix/home.nix</code> for the user files. Details in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a> in the repo, and the flake's own README inline.</p>
+    <p class="lead">The Nix side lives in the repo as real files: a flake, <code>nix/module.nix</code> for the system and <code>nix/home.nix</code> for the user files. Full details are in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
 
     <div class="callout warn">
-      <p><strong>This page is a summary, not the source of truth.</strong> The module options, the package outputs and the issues that stay outside the module are documented in the repo. If something here disagrees with <code>nix/README.md</code> or the flake, go with the repo.</p>
+      <p><strong>This page is the short version.</strong> Options, package outputs and the stuff the module can't do are all documented in the repo. If this page and <code>nix/README.md</code> disagree, trust the repo.</p>
     </div>
 
     <h2>Quick start</h2>
@@ -46,11 +46,11 @@ imports = [ inputs.monochrome.homeManagerModules.default ];
 monochrome.enable = true;</code></pre></div>
 
     <h2>What the module does</h2>
-    <p>The NixOS module sets up Plasma 6, the packages, fonts, and the SDDM/GRUB themes. It is the same set that <code>install.sh</code> installs on other distros, just declared as Nix rather than copied by a script.</p>
+    <p>The NixOS module sets up Plasma 6, the packages, fonts, and the SDDM/GRUB themes. It's the same stuff <code>install.sh</code> installs on other distros, just declared in Nix instead of copied by a script.</p>
     <ul>
-      <li><strong>Plasma 6</strong> and the desktop packages (Arch-based equivalent of the Arch install path).</li>
+      <li><strong>Plasma 6</strong> and the same desktop packages the Arch install path uses.</li>
       <li><strong>Fonts</strong>: Nerd-patched JetBrains Mono and the Bibata cursor.</li>
-      <li><strong>SDDM theme</strong>: MacSDDM, optional via <code>monochrome.sddm</code>; the module also exposes the theme as a standalone package you can build without enabling the whole module.</li>
+      <li><strong>SDDM theme</strong>: MacSDDM, optional via <code>monochrome.sddm</code>. You can also build the theme as a standalone package without enabling the module.</li>
       <li><strong>GRUB theme</strong>: MonoGrub, optional via <code>monochrome.grub</code>.</li>
     </ul>
 
@@ -60,7 +60,7 @@ monochrome.enable = true;</code></pre></div>
       <div class="row two"><dt><code>monochrome.enable</code></dt><dd>Turns the module on in either context.</dd></div>
       <div class="row two"><dt><code>monochrome.apps</code></dt><dd>Adds Dolphin, Discord and Steam to the taskbar set. Discord and Steam are unfree.</dd></div>
       <div class="row two"><dt><code>monochrome.sddm</code></dt><dd>Installs the MacSDDM theme from <code>system/sddm</code> and selects it.</dd></div>
-      <div class="row two"><dt><code>monochrome.grub</code></dt><dd>Points <code>boot.loader.grub.theme</code> at <code>system/grub/themes/monogrub</code>. NixOS rebuilds <code>grub.cfg</code> itself, so the icon patches in <code>system/grub.d</code> do not apply.</dd></div>
+      <div class="row two"><dt><code>monochrome.grub</code></dt><dd>Points <code>boot.loader.grub.theme</code> at <code>system/grub/themes/monogrub</code>. NixOS rebuilds <code>grub.cfg</code> itself, so the icon patches in <code>system/grub.d</code> don't apply.</dd></div>
     </div>
 
     <h2>Standalone package</h2>
@@ -72,7 +72,7 @@ nix profile install github:esrahmn/monochrome-plasma#sddm-theme</code></pre></di
     <ul>
       <li><strong>Panel layout.</strong> <code>config/plasma-org.kde.plasma.desktop-appletsrc</code> carries the activity id and the wallpaper placeholder that only the running session can resolve, so <code>install.sh</code> applies it instead of the module.</li>
       <li><strong>Lock screen settings.</strong> <code>install.sh</code> merges just the greeter theme and keeps your own wallpaper and timings.</li>
-      <li><strong>Klassy.</strong> It is not in nixpkgs, so the window decoration falls back to Breeze. Colors, icons, wallpaper and the Darkly widget style still apply.</li>
+      <li><strong>Klassy.</strong> It isn't in nixpkgs, so the window decoration falls back to Breeze. Colors, icons, wallpaper and the Darkly widget style still apply.</li>
     </ul>
 
     <h2>Checking it</h2>
@@ -80,8 +80,8 @@ nix profile install github:esrahmn/monochrome-plasma#sddm-theme</code></pre></di
 nix build .#checks.x86_64-linux.nixos-module --print-out-paths && cat result</code></pre></div>
     <p><code>nix flake check</code> fails if an option name, type or a package attribute breaks, which is the part that rots when nixpkgs moves.</p>
 
-    <h2>Not covered by this page</h2>
-    <p>The repo's <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a> has the full option table, the <code>Without flakes</code> path, and the package output table. The root <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/README.md">README</a> has the same quick start snippet, the same caveat about panel layout and Klassy, and the note that only the Arch path has been run on a real machine — the Nix path is covered by the flake check.</p>
+    <h2>More in the repo</h2>
+    <p>The repo's <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a> has the full option table, the no-flakes setup and the package outputs. The root <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/README.md">README</a> has the same quick start and the same panel layout and Klassy caveats. Heads up: only the Arch path has been run on a real machine, the Nix path is only covered by the flake check.</p>
   </main>
 
   <footer>

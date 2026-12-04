@@ -2,8 +2,8 @@
 
 Two modules for the Monochrome Plasma dotfiles:
 
-- `module.nix` — NixOS: Plasma 6, the packages, fonts, and the SDDM/GRUB themes.
-- `home.nix` — home-manager: the files under `config/` and `local/share/`.
+- `module.nix`: NixOS. Plasma 6, the packages, fonts and the SDDM/GRUB themes.
+- `home.nix`: home-manager. The files under `config/` and `local/share/`.
 
 Both are exported by the flake at the repo root as `nixosModules.default` and
 `homeManagerModules.default`.

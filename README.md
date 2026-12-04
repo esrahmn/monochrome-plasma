@@ -9,7 +9,6 @@
 </p>
 
 
-
 <p align="center">
   <a href="#other-distributions"><img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=11111b&logo=archlinux&logoColor=1793D1&color=1a1b26" alt="Arch Linux"></a>
   <a href="#other-distributions"><img src="https://img.shields.io/badge/Debian_%2F_Ubuntu-A81D33?style=for-the-badge&labelColor=11111b&logo=debian&logoColor=A81D33&color=1a1b26" alt="Debian / Ubuntu"></a>
@@ -37,7 +36,7 @@ cd monochrome-plasma
 ./install.sh
 ```
 
-You need `sudo`, `git`, and internet. The installer reads `/etc/os-release`, so it knows whether it is on an Arch-based distro, Debian/Ubuntu, Fedora or openSUSE, and prints that line in the menu header and in the log. Not sure yet? Run `./install.sh --dry-run` first, it writes nothing and never calls sudo.
+You need `sudo`, `git` and internet. The installer checks `/etc/os-release` first and shows the distro it found in the menu header and the log. Not sure yet? Run `./install.sh --dry-run` first, it writes nothing and never calls sudo.
 
 Log out or reboot after installing so Plasma saves the new layout.
 
@@ -58,13 +57,13 @@ Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in t
 
 ## Other distributions
 
-The installer reads `/etc/os-release`, so it knows it is on an Arch-based distro, Debian/Ubuntu, Fedora or openSUSE before it touches anything, and it prints that line in the menu header and in the log. Package names come from one table with a column per family, so Arch and its derivatives, Debian/Ubuntu, Fedora/RHEL and openSUSE each get the names they actually ship.
+The installer checks `/etc/os-release` before it touches anything, so it knows if you're on Arch, Debian/Ubuntu, Fedora or openSUSE. Package names live in one table with a column per family, so each distro gets the names it actually ships.
 
 ```bash
 ./install.sh --packages     # plan for this distro, changes nothing
 ```
 
-It fills the gaps itself instead of leaving homework: Darkly and Klassy are compiled from source where no package exists, the Nerd-patched JetBrains Mono and the Bibata cursor are downloaded into `~/.local/share` when the distro has no patched package, and anything that still cannot be installed is named in the log rather than failing the run. When it finishes, log out and back in.
+It fills the gaps itself: Darkly and Klassy get compiled from source where there's no package, the Nerd-patched JetBrains Mono and the Bibata cursor get downloaded into `~/.local/share` when the distro doesn't package them, and anything it still can't install gets named in the log instead of killing the run. Log out and back in when it's done.
 
 | | Arch-based | Debian / Ubuntu | Fedora | openSUSE |
 | :-- | :-- | :-- | :-- | :-- |
@@ -73,13 +72,13 @@ It fills the gaps itself instead of leaving homework: Darkly and Klassy are comp
 | Nerd JetBrains Mono | packaged | downloaded | downloaded | downloaded |
 | Bibata cursor | AUR | packaged | downloaded | downloaded |
 
-`--no-theme-build` stops before compiling the two theme engines if you would rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
+`--no-theme-build` skips compiling the two theme engines if you'd rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
 
-Still Arch-shaped: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) are skipped elsewhere.
+Still Arch-only for now: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) get skipped elsewhere.
 
 ### NixOS
 
-The repo ships the Nix side as real files: a flake, `nix/module.nix` for the system and `nix/home.nix` for the user files. Both are exported by the root flake as `nixosModules.default` and `homeManagerModules.default`.
+The Nix side lives in the repo as real files: a flake, `nix/module.nix` for the system and `nix/home.nix` for the user files. The root flake exports them as `nixosModules.default` and `homeManagerModules.default`.
 
 ```nix
 # flake.nix
@@ -102,7 +101,7 @@ monochrome.enable = true;
 
 No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
 
-Two things stay outside the module. The panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, and Klassy is not in nixpkgs, so the window decoration falls back to Breeze while colours, icons, wallpaper and the Darkly widget style still apply. Both modules are evaluated by `nix flake check`.
+Two things stay outside the module. The panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, and Klassy isn't in nixpkgs, so window decorations fall back to Breeze while colors, icons, wallpaper and the Darkly widget style still apply. `nix flake check` evaluates both modules.
 
 ## Before you run it
 
@@ -125,7 +124,7 @@ git commit -m "update configs"
 git push
 ```
 
-`./sync.sh --check` runs the sync twice and fails if the second pass still moves a file, which is how you know the cleanup rules are settled. The script is plain bash, so it works on a fresh machine before fish is installed. Linking it keeps the old command around:
+`./sync.sh --check` runs the sync twice and fails if the second pass still moves a file, so you know the cleanup rules are settled. It's plain bash, so it works on a fresh machine before fish is installed. Want the old command name back? Link it:
 
 ```bash
 ln -s ~/monochrome-plasma/sync.sh ~/.local/bin/sync-dots

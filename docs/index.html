@@ -35,7 +35,7 @@
     <div class="hero" id="top">
       <div class="wrap">
         <h1>Monochrome Plasma</h1>
-        <p class="lead">A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, with a NixOS module too. Desktop theme, lockscreen, logout screen and terminal all get the same look, and the installer backs up whatever it replaces.</p>
+        <p class="lead">A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Works on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, and there's a NixOS module too. Desktop, lockscreen, logout screen and terminal all get the same look, and the installer backs up whatever it replaces.</p>
         <div class="actions">
           <a class="btn solid" href="#install">Install</a>
           <a class="btn" href="https://github.com/esrahmn/monochrome-plasma">Source on GitHub</a>
@@ -50,7 +50,7 @@
     <section id="install">
       <div class="wrap narrow">
         <h2>Install</h2>
-        <p>You need sudo, git and internet. The installer reads <code>/etc/os-release</code>, so it knows it is on an Arch-based distro, Debian/Ubuntu, Fedora or openSUSE before it touches anything, and it prints that line in the menu header and in the log. It opens a menu in your terminal and you pick what you want.</p>
+        <p>You need sudo, git and internet. The installer checks <code>/etc/os-release</code> first, so it knows if you're on Arch, Debian/Ubuntu, Fedora or openSUSE before it touches anything, and it shows that in the menu header and the log. Then it opens a menu in your terminal and you pick what you want.</p>
         <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
@@ -58,13 +58,13 @@ cd monochrome-plasma
 
         <h3>What the installer does</h3>
         <ol class="plain">
-          <li>Installs whatever packages you're missing with pacman and an AUR helper on Arch-based distros, with apt on Debian/Ubuntu, dnf on Fedora and zypper on openSUSE. No paru or yay? On Arch-based distros it builds paru-bin first.</li>
+          <li>Installs the packages you're missing: pacman plus an AUR helper on Arch-based distros, apt on Debian/Ubuntu, dnf on Fedora, zypper on openSUSE. No paru or yay on Arch? It builds paru-bin first.</li>
           <li>Backs up every file it's about to replace to <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</li>
           <li>Copies the components you picked into your home folder. SDDM and GRUB go to <code>/usr</code>, <code>/etc</code> and <code>/boot</code> instead.</li>
           <li>Doesn't reload anything by itself. Log out or reboot so Plasma saves the new layout, or pass <code>--reload</code> to restart KWin and plasmashell.</li>
         </ol>
         <p>Menu keys: <kbd>Space</kbd> toggles a component, <kbd>A</kbd> picks everything, <kbd>D</kbd> flips dry run, <kbd>V</kbd> shows file paths, <kbd>Enter</kbd> applies, <kbd>Q</kbd> quits.</p>
-        <p>Rather do it by hand? The <a href="./manual-install.html">manual guide</a> has every command for Arch. For Debian/Ubuntu, Fedora, openSUSE and NixOS, the installer is the supported path; the package names per distro are in the README.</p>
+        <p>Rather do it by hand? The <a href="./manual-install.html">manual guide</a> has every command for Arch. On Debian/Ubuntu, Fedora, openSUSE and NixOS, use the installer instead. Package names per distro are in the README.</p>
       </div>
     </section>
 
@@ -90,19 +90,6 @@ cd monochrome-plasma
           <p>GRUB edits can stop your machine from booting. The installer restores its backup if grub-mkconfig fails, and it skips the theme on systemd-boot, but do the dry run first anyway.</p>
         </div>
 
-        <h3>NixOS</h3>
-        <p>The repo ships the Nix side as real files: a flake, <code>nix/module.nix</code> for the system and <code>nix/home.nix</code> for the user files. Details in <a href="https://github.com/esrahmn/monochrome-plasma">the README</a> and <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
-        <div class="code"><pre><code># flake.nix
-monochrome.url = "github:esrahmn/monochrome-plasma";
-
-# NixOS configuration
-imports = [ inputs.monochrome.nixosModules.default ];
-monochrome.enable = true;
-
-# home-manager configuration
-imports = [ inputs.monochrome.homeManagerModules.default ];
-monochrome.enable = true;</code></pre></div>
-        <p>The module sets up Plasma 6, the packages, fonts, and the SDDM/GRUB themes. Two things stay outside the module: the panel layout (needs the activity id of the running session) and Klassy (not in nixpkgs, so the window decoration falls back to Breeze while colours, icons, wallpaper and the Darkly widget style still apply). Both modules are evaluated by <code>nix flake check</code>.</p>
 
         <h3>Command-line options</h3>
         <div class="rows">
@@ -122,26 +109,15 @@ monochrome.enable = true;</code></pre></div>
 fastfetch cava milou qt6-shadertools inter-font ttf-jetbrains-mono-nerd</code></pre></div>
         <p>From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>.</p>
         <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs multilib and Claude Desktop comes from CachyOS, so anything your repos don't have gets skipped, and the installer tells you.</p>
-        <p>For other distros, the installer picks the package names for your family automatically; the per-distro table is in the README.
+        <p>On other distros the installer picks the right package names for your family. The per-distro table is in the README.</p>
       </div>
     </section>
 
     <section id="nixos-nix">
       <div class="wrap narrow">
         <h2>NixOS</h2>
-        <p>The repo ships the Nix side as real files: a flake, <code>nix/module.nix</code> for the system and <code>nix/home.nix</code> for the user files. Details in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
-        <div class="code"><pre><code># flake.nix
-monochrome.url = "github:esrahmn/monochrome-plasma";
-
-# NixOS configuration
-imports = [ inputs.monochrome.nixosModules.default ];
-monochrome.enable = true;
-
-# home-manager configuration
-imports = [ inputs.monochrome.homeManagerModules.default ];
-monochrome.enable = true;</code></pre></div>
-        <p>The module sets up Plasma 6, the packages, fonts, and the SDDM/GRUB themes. Two things stay outside the module: the panel layout (needs the activity id of the running session) and Klassy (not in nixpkgs, so the window decoration falls back to Breeze while colours, icons, wallpaper and the Darkly widget style still apply). Both modules are evaluated by <code>nix flake check</code>.</p>
-            </div>
+        <p>NixOS gets its own path: a flake with a NixOS module and a home-manager module. Setup, options and what the module can't do are on the <a href="./nix.html">NixOS page</a>.</p>
+      </div>
     </section>
 
     <section id="screenshots">
