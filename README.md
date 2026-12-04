@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="screenshots/banner.jpeg" alt="Monochrome Plasma banner" width="100%">
+</p>
+
 # Monochrome Plasma
 
 <p align="center">
