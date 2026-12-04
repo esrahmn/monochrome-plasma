@@ -8,8 +8,6 @@
 *.key
 *.swp
 
-# Local-only installer checks
-/tests/
 
 # Python caches and GRUB theme preview scratch files
 __pycache__/
