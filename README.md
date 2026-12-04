@@ -1,6 +1,6 @@
 # Monochrome Plasma
 
-Black and white KDE Plasma 6 rice for CachyOS and Arch. Dark everywhere, nothing loud. Lockscreen, logout, boot menu, terminal, the whole thing.
+Black and white KDE Plasma 6 rice. Built on CachyOS, installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE. Dark everywhere, nothing loud. Lockscreen, logout, boot menu, terminal, the whole thing.
 
 <p align="center">
   <a href="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml"><img src="https://github.com/esrahmn/monochrome-plasma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -9,7 +9,7 @@ Black and white KDE Plasma 6 rice for CachyOS and Arch. Dark everywhere, nothing
   <a href="https://github.com/esrahmn/monochrome-plasma"><img src="https://img.shields.io/github/repo-size/esrahmn/monochrome-plasma" alt="Repo size"></a>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-Arch%20%2F%20CachyOS-1793d1?logo=archlinux&logoColor=white" alt="Platform">
+  <img src="https://img.shields.io/badge/Arch%20%2F%20Debian%20%2F%20Fedora%20%2F%20openSUSE-1793d1?logo=linux&logoColor=white" alt="Distros">
   <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6">
 </p>
 
@@ -45,6 +45,49 @@ Full component list and screenshots: [showcase](https://esrahmn.github.io/monoch
 ```
 
 Optional stuff (SDDM, GRUB, Krohnkite) stays off unless you pick it, either in the menu or with `--include-sddm`, `--include-grub`, `--include-krohnkite`. `--wallpaper-classic` swaps in the original PNG.
+
+## Other distributions
+
+The installer reads `/etc/os-release`, so it knows it is on CachyOS, Ubuntu, Rocky or Tumbleweed before it touches anything, and it prints that line in the menu header and in the log. Package names come from one table with a column per family, so Arch and its derivatives, Debian/Ubuntu, Fedora/RHEL and openSUSE each get the names they actually ship.
+
+```bash
+./install.sh --packages     # plan for this distro, changes nothing
+```
+
+It fills the gaps itself instead of leaving homework: Darkly and Klassy are compiled from source where no package exists, the Nerd-patched JetBrains Mono and the Bibata cursor are downloaded into `~/.local/share` when the distro has no patched package, and anything that still cannot be installed is named in the log rather than failing the run. When it finishes, log out and back in.
+
+| | Arch-based | Debian / Ubuntu | Fedora | openSUSE |
+| :-- | :-- | :-- | :-- | :-- |
+| Package manager | `pacman`, plus AUR | `apt` | `dnf` | `zypper` |
+| Darkly, Klassy | AUR | compiled | compiled | compiled |
+| Nerd JetBrains Mono | packaged | downloaded | downloaded | downloaded |
+| Bibata cursor | AUR | packaged | downloaded | downloaded |
+
+`--no-theme-build` stops before compiling the two theme engines if you would rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
+
+Still Arch-shaped: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) are skipped elsewhere.
+
+### NixOS
+
+NixOS builds its system from a configuration, not from a package database, so `install.sh` does the part it can and writes the rest as a module:
+
+```bash
+./install.sh            # copies ~/.config and ~/.local/share, writes monochrome-plasma.nix
+```
+
+Add one line to your configuration, then rebuild:
+
+```nix
+imports = [ ./monochrome-plasma.nix ];
+```
+
+```bash
+sudo nixos-rebuild switch
+```
+
+The module enables Plasma 6, adds the packages (Darkly, Bibata cursors, the terminal tools), declares the Nerd-patched font, and wires the SDDM and GRUB themes when those components are selected. Klassy is not in nixpkgs, so the window decoration falls back to Breeze on NixOS; colours, icons, wallpaper and the widget style still apply. SDDM and GRUB go through the module because NixOS regenerates `/etc` and `grub.cfg` itself.
+
+Only the Arch path has been run on a real machine. Debian, Fedora and openSUSE are covered by unit tests against stubbed package managers, and the Ubuntu path runs in CI. If a name is wrong on your distro, the log prints the exact command it tried.
 
 ## Before you run it
 

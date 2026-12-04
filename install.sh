@@ -16,10 +16,18 @@ Curses TUI installer for Monochrome Plasma dotfiles:
     Verbose toggles, component selection, progress, and install log.
   - With --dry-run or --cli: Runs plain terminal mode.
 
+Works on Arch and its derivatives, Debian/Ubuntu, Fedora/RHEL and openSUSE: the
+installer reads /etc/os-release, maps package names per family, and reports what
+it cannot get instead of failing the run. Fonts, the cursor and the two theme
+engines are handled for you when the distro's packages fall short. On NixOS it
+copies the user-level files and writes monochrome-plasma.nix for the rest.
+
 Options:
   --dry-run          Run simulation directly in terminal (no files modified)
   --cli              Force plain terminal mode instead of TUI
   --verbose          Start with per-file paths and metadata
+  --packages         Print the package plan for this distro and exit
+  --no-theme-build   Skip compiling Darkly/Klassy when the distro lacks them
   --include-layout    Select Desktop Layout (already on by default)
   --include-sddm      Select SDDM login theme + config
   --include-krohnkite Select Krohnkite tiling script
@@ -48,6 +56,9 @@ USAGE
             USE_CLI=true
             CLI_FORCE=true
             ;;
+        --packages)
+            USE_CLI=true
+            ;;
     esac
 done
 
@@ -75,15 +86,185 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 import textwrap
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional, Tuple
 
 
-OFFICIAL_PACKAGES = [
+# The package managers this installer can drive. Detection is by binary name,
+# so Arch derivatives (EndeavourOS, CachyOS, Garuda, Manjaro) land on "arch".
+DISTRO_FAMILIES = ("arch", "debian", "fedora", "suse", "nixos")
+
+# NixOS has no imperative install, so its entry is a label for the summary and
+# the module generator, never a command the installer runs.
+FAMILY_MANAGER = {
+    "arch": "pacman",
+    "debian": "apt-get",
+    "fedora": "dnf",
+    "suse": "zypper",
+    "nixos": "nix",
+}
+
+# One entry per logical package, mapped to the names each family actually ships.
+# An empty or missing list means "not packaged there": the installer says so and
+# carries on with the configs instead of failing the run.
+PACKAGE_TABLE = {
+    "python": {
+        "arch": ["python"],
+        "debian": ["python3"],
+        "fedora": ["python3"],
+        "suse": ["python3"],
+    },
+    "plasma-desktop": {
+        "arch": ["plasma-desktop"],
+        "debian": ["plasma-desktop"],
+        "fedora": ["plasma-desktop"],
+        "suse": ["plasma6-desktop"],
+    },
+    "asciiquarium": {
+        "arch": ["asciiquarium"],
+        "debian": ["asciiquarium"],
+        "fedora": ["asciiquarium"],
+        "suse": ["asciiquarium"],
+    },
+    "kde-gtk-config": {
+        "arch": ["kde-gtk-config"],
+        "debian": ["kde-config-gtk-style"],
+        "fedora": ["kde-gtk-config"],
+        "suse": ["kde-gtk-config6"],
+    },
+    "kitty": {
+        "arch": ["kitty"],
+        "debian": ["kitty"],
+        "fedora": ["kitty"],
+        "suse": ["kitty"],
+    },
+    "konsole": {
+        "arch": ["konsole"],
+        "debian": ["konsole"],
+        "fedora": ["konsole"],
+        "suse": ["konsole"],
+    },
+    "fish": {
+        "arch": ["fish"],
+        "debian": ["fish"],
+        "fedora": ["fish"],
+        "suse": ["fish"],
+    },
+    "starship": {
+        "arch": ["starship"],
+        "debian": ["starship"],
+        "fedora": ["starship"],
+        "suse": ["starship"],
+    },
+    "fastfetch": {
+        "arch": ["fastfetch"],
+        "debian": ["fastfetch"],
+        "fedora": ["fastfetch"],
+        "suse": ["fastfetch"],
+    },
+    "cava": {
+        "arch": ["cava"],
+        "debian": ["cava"],
+        "fedora": ["cava"],
+        "suse": ["cava"],
+    },
+    "milou": {
+        "arch": ["milou"],
+        "debian": ["milou"],
+        "fedora": ["milou"],
+        "suse": ["milou"],
+    },
+    "qt6-shadertools": {
+        "arch": ["qt6-shadertools"],
+        "debian": ["qt6-shadertools-dev"],
+        "fedora": ["qt6-qtshadertools"],
+        "suse": ["qt6-shadertools-devel"],
+    },
+    "inter-font": {
+        "arch": ["inter-font"],
+        "debian": ["fonts-inter"],
+        "fedora": ["rsms-inter-fonts"],
+        "suse": ["inter-font"],
+    },
+    # Debian and Fedora ship JetBrains Mono without the Nerd patch. The patched
+    # release has to be dropped into ~/.local/share/fonts by hand.
+    "jetbrains-mono": {
+        "arch": ["ttf-jetbrains-mono-nerd"],
+        "debian": ["fonts-jetbrains-mono"],
+        "fedora": ["jetbrains-mono-fonts"],
+        "suse": ["jetbrains-mono-fonts"],
+    },
+    "darkly": {
+        "arch": ["darkly", "darkly-bin"],
+        "debian": [],
+        "fedora": [],
+        "suse": [],
+    },
+    "klassy": {
+        "arch": ["klassy"],
+        "debian": [],
+        "fedora": [],
+        "suse": [],
+    },
+    "bibata-cursor": {
+        "arch": ["bibata-cursor-theme-bin"],
+        "debian": ["bibata-cursor-theme"],
+        "fedora": ["bibata-cursor-theme"],
+        "suse": ["bibata-cursor-theme"],
+    },
+    "dolphin": {
+        "arch": ["dolphin"],
+        "debian": ["dolphin"],
+        "fedora": ["dolphin"],
+        "suse": ["dolphin"],
+    },
+    "discord": {
+        "arch": ["discord"],
+        "debian": [],
+        "fedora": ["discord"],
+        "suse": [],
+    },
+    "steam": {
+        "arch": ["steam"],
+        "debian": ["steam"],
+        "fedora": ["steam"],
+        "suse": ["steam"],
+    },
+    "claude-desktop": {
+        "arch": ["claude-desktop"],
+        "debian": [],
+        "fedora": [],
+        "suse": [],
+    },
+    "google-chrome": {
+        "arch": ["google-chrome"],
+        "debian": ["google-chrome-stable"],
+        "fedora": ["google-chrome-stable"],
+        "suse": ["google-chrome-stable"],
+    },
+    "spotify": {
+        "arch": ["spotify"],
+        "debian": [],
+        "fedora": [],
+        "suse": [],
+    },
+    "visual-studio-code": {
+        "arch": ["visual-studio-code-bin"],
+        "debian": ["code"],
+        "fedora": ["code"],
+        "suse": ["code"],
+    },
+}
+
+# What the configs need. The optional ones cost a detail, not the theme, so
+# their absence is reported without failing the run.
+BASE_PACKAGES = [
     "python",
     "plasma-desktop",
     "asciiquarium",
@@ -97,26 +278,175 @@ OFFICIAL_PACKAGES = [
     "milou",
     "qt6-shadertools",
     "inter-font",
-    "ttf-jetbrains-mono-nerd",
+    "jetbrains-mono",
+    "darkly",
+    "klassy",
+    "bibata-cursor",
 ]
-
-# Each entry lists acceptable package names; the first missing one is installed.
-AUR_PACKAGE_GROUPS = [
-    ["klassy"],
-    ["darkly", "darkly-bin"],
-    ["bibata-cursor-theme-bin"],
-]
+OPTIONAL_PACKAGES = {"milou", "qt6-shadertools"}
 
 # Apps pinned in the taskbar of the Desktop Layout. They are only installed when
-# that component is selected, so the launcher never shows dead icons. Repo
-# packages this system's repos do not offer (steam without multilib,
-# claude-desktop outside CachyOS) are skipped with a message, not an error.
+# that component is selected, so the launcher never shows dead icons.
 APP_PACKAGES = ["dolphin", "discord", "steam", "claude-desktop"]
-APP_AUR_PACKAGE_GROUPS = [
-    ["google-chrome"],
-    ["spotify"],
-    ["visual-studio-code-bin"],
+
+# Names only the AUR provides. Used on Arch and its derivatives; other families
+# report them as unavailable.
+AUR_GROUPS = {
+    "darkly": ["darkly", "darkly-bin"],
+    "klassy": ["klassy"],
+    "bibata-cursor": ["bibata-cursor-theme-bin"],
+    "google-chrome": ["google-chrome"],
+    "spotify": ["spotify"],
+    "visual-studio-code": ["visual-studio-code-bin"],
+}
+
+# Theme engines no distro outside Arch packages, so the installer compiles
+# them. Names come from the upstream READMEs: Fedora and openSUSE accept the
+# cmake(...) capability names directly, Debian needs the package names.
+THEME_SOURCES = {
+    "darkly": "https://github.com/Bali10050/Darkly",
+    "klassy": "https://github.com/paulmcauley/klassy",
+}
+THEME_BUILD_DEPS = {
+    "debian": [
+        "git",
+        "build-essential",
+        "cmake",
+        "extra-cmake-modules",
+        "gettext",
+        "qt6-base-dev",
+        "qt6-declarative-dev",
+        "qt6-svg-dev",
+        "libkf6colorscheme-dev",
+        "libkf6config-dev",
+        "libkf6configwidgets-dev",
+        "libkf6coreaddons-dev",
+        "libkf6guiaddons-dev",
+        "libkf6i18n-dev",
+        "libkf6iconthemes-dev",
+        "libkf6kcmutils-dev",
+        "libkf6windowsystem-dev",
+        "libkdecorations3-dev",
+        "libplasma-dev",
+    ],
+    "fedora": [
+        "git",
+        "cmake",
+        "extra-cmake-modules",
+        "gettext",
+        "gcc-c++",
+        "make",
+        "cmake(KDecoration3)",
+        "cmake(KF6ColorScheme)",
+        "cmake(KF6Config)",
+        "cmake(KF6CoreAddons)",
+        "cmake(KF6FrameworkIntegration)",
+        "cmake(KF6GuiAddons)",
+        "cmake(KF6I18n)",
+        "cmake(KF6KCMUtils)",
+        "cmake(KF6WindowSystem)",
+        "cmake(Qt6Core)",
+        "cmake(Qt6DBus)",
+        "cmake(Qt6Quick)",
+        "cmake(Qt6Svg)",
+        "cmake(Qt6Widgets)",
+        "cmake(Qt6Xml)",
+    ],
+    "suse": [
+        "git",
+        "cmake",
+        "kf6-extra-cmake-modules",
+        "gettext",
+        "gcc-c++",
+        "make",
+        "cmake(KDecoration3)",
+        "cmake(KF6ColorScheme)",
+        "cmake(KF6Config)",
+        "cmake(KF6CoreAddons)",
+        "cmake(KF6FrameworkIntegration)",
+        "cmake(KF6GuiAddons)",
+        "cmake(KF6I18n)",
+        "cmake(KF6KCMUtils)",
+        "cmake(KF6WindowSystem)",
+        "cmake(Qt6Core)",
+        "cmake(Qt6DBus)",
+        "cmake(Qt6Quick)",
+        "cmake(Qt6Svg)",
+        "cmake(Qt6Widgets)",
+        "cmake(Qt6Xml)",
+    ],
+}
+
+# Assets that are either not packaged or packaged without the patches the
+# configs ask for. Both are a plain archive into the XDG folders.
+FONT_ARCHIVE = (
+    "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/"
+    "JetBrainsMono.tar.xz"
+)
+CURSOR_ARCHIVE = (
+    "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata.tar.xz"
+)
+CURSOR_THEME = "Bibata-Modern-Classic"
+
+# Distro IDs sharing a package manager. Derivatives are covered by ID_LIKE, so
+# the list only needs the parents plus the popular children.
+ID_TO_FAMILY = {
+    "arch": "arch",
+    "archlinux": "arch",
+    "endeavouros": "arch",
+    "cachyos": "arch",
+    "garuda": "arch",
+    "manjaro": "arch",
+    "artix": "arch",
+    "arcolinux": "arch",
+    "debian": "debian",
+    "ubuntu": "debian",
+    "linuxmint": "debian",
+    "lmde": "debian",
+    "pop": "debian",
+    "elementary": "debian",
+    "zorin": "debian",
+    "kali": "debian",
+    "neon": "debian",
+    "mx": "debian",
+    "raspbian": "debian",
+    "devuan": "debian",
+    "tuxedo": "debian",
+    "fedora": "fedora",
+    "rhel": "fedora",
+    "centos": "fedora",
+    "rocky": "fedora",
+    "almalinux": "fedora",
+    "nobara": "fedora",
+    "bazzite": "fedora",
+    "ultramarine": "fedora",
+    "opensuse-tumbleweed": "suse",
+    "opensuse-leap": "suse",
+    "opensuse-slowroll": "suse",
+    "opensuse": "suse",
+    "suse": "suse",
+    "sles": "suse",
+    "sled": "suse",
+    "nixos": "nixos",
+}
+
+# NixOS builds the system from its own configuration, so instead of installing
+# packages the script writes a module. Attribute names follow nixpkgs; an
+# unknown one fails loudly in nixos-rebuild, which is easy to fix.
+NIXOS_SYSTEM_PACKAGES = [
+    "kitty",
+    "fish",
+    "starship",
+    "fastfetch",
+    "cava",
+    "asciiquarium",
+    "darkly",
+    "bibata-cursors",
+    "kdePackages.konsole",
+    "kdePackages.kscreen",
 ]
+NIXOS_APP_PACKAGES = ["kdePackages.dolphin", "discord", "steam"]
+NIXOS_FONT_PACKAGES = ["nerd-fonts.jetbrains-mono"]
 
 # Default wallpaper shipped with the layout; --wallpaper-classic switches to the
 # original PNG.
@@ -147,28 +477,175 @@ class ComponentGroup:
     targets: List[TargetItem] = field(default_factory=list)
 
 
-def _package_installed(name: str) -> bool:
-    return (
-        subprocess.run(
-            ["pacman", "-Qq", name],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        ).returncode
-        == 0
-    )
+def read_os_release() -> dict:
+    """Parse /etc/os-release into a dict; MONOCHROME_OS_RELEASE overrides it."""
+    path = Path(os.environ.get("MONOCHROME_OS_RELEASE", "/etc/os-release"))
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return {}
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
 
 
-def _repo_has(name: str) -> bool:
-    return (
-        subprocess.run(
-            ["pacman", "-Si", name],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        ).returncode
-        == 0
-    )
+def family_from_os_release() -> str:
+    info = read_os_release()
+    for key in ("ID", "ID_LIKE"):
+        for token in (info.get(key, "") or "").lower().split():
+            if token in ID_TO_FAMILY:
+                return ID_TO_FAMILY[token]
+    return ""
+
+
+def detect_family() -> str:
+    """Name the package manager family this machine uses.
+
+    /etc/os-release comes first, so derivatives are recognised by ID instead of
+    by whichever binary happens to be on PATH. MONOCHROME_FAMILY overrides both.
+    """
+    forced = os.environ.get("MONOCHROME_FAMILY", "").strip()
+    if forced:
+        return forced if forced in DISTRO_FAMILIES else "unknown"
+    family = family_from_os_release()
+    if family:
+        return family
+    for family in DISTRO_FAMILIES:
+        if shutil.which(FAMILY_MANAGER[family]):
+            return family
+    return "unknown"
+
+
+def distro_name() -> str:
+    """Readable name with version and codename, e.g. Debian 13 (trixie)."""
+    info = read_os_release()
+    name = info.get("NAME") or info.get("ID") or "Linux"
+    version = info.get("VERSION_ID") or ""
+    codename = info.get("VERSION_CODENAME") or info.get("UBUNTU_CODENAME") or ""
+    label = f"{name} {version}".strip()
+    return f"{label} ({codename})" if codename else label
+
+
+def distro_short() -> str:
+    """Name and version only, for terminals that cannot fit the summary."""
+    info = read_os_release()
+    name = info.get("NAME") or info.get("ID") or "Linux"
+    version = info.get("VERSION_ID") or ""
+    return f"{name} {version}".strip()
+
+
+def plasma_version() -> str:
+    """Version reported by plasmashell, or an empty string when unavailable."""
+    result = _run(["plasmashell", "--version"], capture_output=True, text=True)
+    if result is None or result.returncode != 0:
+        return ""
+    parts = (result.stdout or "").strip().split()
+    return parts[-1] if parts else ""
+
+
+def plasma_major() -> int:
+    version = plasma_version()
+    try:
+        return int(version.split(".")[0])
+    except (ValueError, IndexError):
+        return 0
+
+
+def system_summary() -> str:
+    """One line for the TUI and the CLI banner."""
+    family = detect_family()
+    parts = [distro_name(), FAMILY_MANAGER.get(family, "no package manager")]
+    version = plasma_version()
+    if version:
+        parts.append(f"Plasma {version}")
+    return " · ".join(parts)
+
+
+def _run(command: List[str], **kwargs):
+    """Run a command, treating a missing binary as a plain failure."""
+    try:
+        return subprocess.run(command, check=False, **kwargs)
+    except (FileNotFoundError, PermissionError):
+        return None
+
+
+def package_installed(name: str, family: str) -> bool:
+    if family == "arch":
+        command = ["pacman", "-Qq", name]
+    elif family == "debian":
+        command = ["dpkg-query", "-W", "-f=${Status}", name]
+    elif family in ("fedora", "suse"):
+        command = ["rpm", "-q", name]
+    else:
+        return False
+    result = _run(command, capture_output=True, text=True)
+    if result is None:
+        return False
+    if family == "debian":
+        return result.returncode == 0 and "install ok installed" in result.stdout
+    return result.returncode == 0
+
+
+def package_available(name: str, family: str) -> Optional[bool]:
+    """True or False when the distro can answer, None when it cannot."""
+    if family == "arch":
+        command = ["pacman", "-Si", name]
+    elif family == "debian":
+        command = ["apt-cache", "show", name]
+    elif family == "fedora":
+        command = ["dnf", "--quiet", "info", name]
+    elif family == "suse":
+        command = ["zypper", "--non-interactive", "--quiet", "info", name]
+    else:
+        return None
+    result = _run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return result is not None and result.returncode == 0
+
+
+def install_command(family: str, names: List[str]) -> List[str]:
+    if family == "arch":
+        return ["sudo", "pacman", "-S", "--needed", "--noconfirm", *names]
+    if family == "debian":
+        return ["sudo", "apt-get", "install", "-y", *names]
+    if family == "fedora":
+        return ["sudo", "dnf", "install", "-y", *names]
+    if family == "suse":
+        return ["sudo", "zypper", "--non-interactive", "install", *names]
+    return []
+
+
+def install_environment(family: str) -> dict:
+    env = dict(os.environ)
+    if family == "debian":
+        env["DEBIAN_FRONTEND"] = "noninteractive"
+    return env
+
+
+def resolve_packages(
+    logical_names: List[str], family: str
+) -> Tuple[List[str], List[str], List[str]]:
+    """Split logical packages into (native names to install, installed, missing)."""
+    pending: List[str] = []
+    satisfied: List[str] = []
+    missing: List[str] = []
+    for logical in logical_names:
+        candidates = PACKAGE_TABLE.get(logical, {}).get(family, [])
+        if any(package_installed(name, family) for name in candidates):
+            satisfied.append(logical)
+            continue
+        offered = next(
+            (name for name in candidates if package_available(name, family)), None
+        )
+        if offered is None:
+            missing.append(logical)
+        elif offered not in pending:
+            pending.append(offered)
+    return pending, satisfied, missing
 
 
 def _aur_helper() -> Optional[str]:
@@ -178,27 +655,281 @@ def _aur_helper() -> Optional[str]:
     return None
 
 
-def missing_dependencies(
-    with_apps: bool = False,
-) -> Tuple[List[str], List[str], List[str]]:
-    """Return (pacman packages to install, AUR groups to install, apps no repo offers)."""
-    missing_official = [p for p in OFFICIAL_PACKAGES if not _package_installed(p)]
-    aur_groups = AUR_PACKAGE_GROUPS + (APP_AUR_PACKAGE_GROUPS if with_apps else [])
-    missing_aur = [
-        group[0]
-        for group in aur_groups
-        if not any(_package_installed(name) for name in group)
+def package_plan(with_apps: bool = True) -> List[str]:
+    """Describe what this distro can and cannot provide for the configs."""
+    family = detect_family()
+    if family == "unknown":
+        return ["distro: unknown (no pacman, apt-get, dnf or zypper)"]
+
+    version = plasma_version()
+    header = f"distro: {distro_name()} · {family} ({FAMILY_MANAGER[family]})"
+    lines = [header + (f" · Plasma {version}" if version else "")]
+
+    if family == "nixos":
+        lines.append("packages: monochrome-plasma.nix, applied by nixos-rebuild")
+        lines.append("configs, icons, wallpaper: copied by this script")
+        lines.append("themes: Darkly and Bibata from nixpkgs, Klassy unavailable")
+        lines.append("system pieces: SDDM and GRUB go through the module, not /etc")
+        return lines
+
+    wanted = BASE_PACKAGES + (APP_PACKAGES if with_apps else [])
+    pending, satisfied, missing = resolve_packages(wanted, family)
+    lines.append("to install: " + (" ".join(pending) if pending else "nothing"))
+    if satisfied:
+        lines.append("installed: " + " ".join(satisfied))
+
+    aur = [
+        AUR_GROUPS[name][0]
+        for name in missing
+        if family == "arch" and name in AUR_GROUPS
     ]
-    skipped: List[str] = []
+    if aur:
+        lines.append("from the AUR: " + " ".join(aur))
+
+    themes = [name for name in missing if name in THEME_SOURCES]
+    if themes:
+        lines.append("compiled from source automatically: " + " ".join(themes))
+
+    optional = [name for name in missing if name in OPTIONAL_PACKAGES]
+    if optional:
+        lines.append("optional, not packaged here: " + " ".join(optional))
+
+    unavailable = [
+        name
+        for name in missing
+        if not (family == "arch" and name in AUR_GROUPS)
+        and name not in THEME_SOURCES
+        and name not in OPTIONAL_PACKAGES
+    ]
+    if unavailable:
+        lines.append("not packaged here: " + " ".join(unavailable))
+
+    return lines
+
+
+def build_theme(name: str, family: str, dry_run: bool, emit) -> bool:
+    """Compile a theme engine the distro does not package."""
+    url = THEME_SOURCES[name]
+    dependencies = THEME_BUILD_DEPS.get(family, [])
+    if dry_run:
+        emit(f"[DEPS] would build {name} from {url}")
+        if dependencies:
+            emit(
+                f"[DEPS] would install {name} build dependencies: "
+                + " ".join(dependencies)
+            )
+        return True
+
+    if dependencies:
+        emit(f"[DEPS] installing {name} build dependencies")
+        _run(install_command(family, dependencies), env=install_environment(family))
+
+    for tool in ("git", "cmake"):
+        if not shutil.which(tool):
+            emit(f"[DEPS] {tool} is required to build {name}")
+            return False
+
+    build_dir = Path(tempfile.mkdtemp(prefix=f"monochrome-{name}-"))
+    source = build_dir / "src"
+    try:
+        emit(f"[DEPS] building {name} from {url}")
+        clone = subprocess.run(
+            ["git", "clone", "--depth=1", url, str(source)], check=False
+        )
+        if clone.returncode != 0:
+            emit(f"[DEPS] could not clone {url}")
+            return False
+        configure = subprocess.run(
+            [
+                "cmake",
+                "-B",
+                "build",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DCMAKE_INSTALL_PREFIX=/usr",
+            ],
+            cwd=source,
+            check=False,
+        )
+        if configure.returncode != 0:
+            emit(f"[DEPS] {name}: cmake failed; install the Qt6/KF6 development packages")
+            return False
+        build = subprocess.run(
+            ["cmake", "--build", "build", "-j"], cwd=source, check=False
+        )
+        if build.returncode != 0:
+            emit(f"[DEPS] {name}: build failed; see {url}")
+            return False
+        install = subprocess.run(
+            ["sudo", "cmake", "--install", "build"], cwd=source, check=False
+        )
+        if install.returncode != 0:
+            emit(f"[DEPS] {name}: install step failed; see {url}")
+            return False
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+    emit(f"[DEPS] {name} built and installed")
+    return True
+
+
+def font_installed() -> bool:
+    result = _run(["fc-list"], capture_output=True, text=True)
+    if result is None or result.returncode != 0:
+        return False
+    return "JetBrainsMono Nerd Font" in (result.stdout or "")
+
+
+def cursor_installed() -> bool:
+    for base in (Path.home() / ".local/share/icons", Path("/usr/share/icons")):
+        if (base / CURSOR_THEME).is_dir():
+            return True
+    return False
+
+
+def fetch_archive(url: str, dest: Path, dry_run: bool, emit, label: str) -> bool:
+    """Download an archive straight into an XDG folder."""
+    if dry_run:
+        emit(f"[DEPS] would download {label} from {url}")
+        return True
+
+    dest.mkdir(parents=True, exist_ok=True)
+    archive = dest / Path(url).name
+    emit(f"[DEPS] downloading {label}")
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            with archive.open("wb") as handle:
+                shutil.copyfileobj(response, handle)
+        with tarfile.open(archive) as tar:
+            try:
+                tar.extractall(dest, filter="data")
+            except TypeError:  # Python < 3.12 has no extraction filter
+                tar.extractall(dest)
+    except (OSError, tarfile.TarError) as exc:
+        emit(f"[DEPS] could not install {label}: {exc}")
+        return False
+    finally:
+        if archive.exists():
+            archive.unlink()
+    return True
+
+
+def install_assets(dry_run: bool, emit) -> None:
+    """Fonts and cursor, from the distro when possible, upstream otherwise."""
+    if not font_installed():
+        if fetch_archive(
+            FONT_ARCHIVE,
+            Path.home() / ".local/share/fonts/JetBrainsMonoNerd",
+            dry_run,
+            emit,
+            "Nerd-patched JetBrains Mono",
+        ) and not dry_run:
+            _run(["fc-cache", "-f"], stdout=subprocess.DEVNULL)
+    if not cursor_installed():
+        fetch_archive(
+            CURSOR_ARCHIVE,
+            Path.home() / ".local/share/icons",
+            dry_run,
+            emit,
+            "Bibata cursor theme",
+        )
+
+
+def nixos_skip_component(key: str) -> bool:
+    """System-level components NixOS takes from its own configuration."""
+    return key in ("sddm", "grub") and detect_family() == "nixos"
+
+
+def nixos_module_text(with_apps: bool, with_sddm: bool, with_grub: bool) -> str:
+    """NixOS module covering what the script cannot install imperatively."""
+    packages = list(NIXOS_SYSTEM_PACKAGES)
     if with_apps:
-        for name in APP_PACKAGES:
-            if _package_installed(name):
-                continue
-            if _repo_has(name):
-                missing_official.append(name)
-            else:
-                skipped.append(name)
-    return missing_official, missing_aur, skipped
+        packages.extend(NIXOS_APP_PACKAGES)
+
+    lines = [
+        "# Generated by install.sh for NixOS. Import it and rebuild:",
+        "#",
+        "#   imports = [ ./monochrome-plasma.nix ];",
+        "#   sudo nixos-rebuild switch",
+        "#",
+        "# Keep this file next to system/ so the theme paths below resolve.",
+        "#",
+        "# The config files, icons, colour schemes and wallpaper are already in",
+        "# ~/.config and ~/.local/share, so they are not declared here. Klassy is",
+        "# not in nixpkgs, so the window decoration falls back to Breeze.",
+        "{ config, pkgs, lib, ... }:",
+        "",
+        "{",
+        "  services.desktopManager.plasma6.enable = lib.mkDefault true;",
+        "",
+        "  # Chrome, Discord and Steam are unfree; allowUnfree has to be set where",
+        "  # your nixpkgs configuration lives.",
+        "  environment.systemPackages = with pkgs; [",
+    ]
+    for name in packages:
+        lines.append(f"    {name}")
+    if with_sddm:
+        lines += [
+            "    (stdenvNoCC.mkDerivation {",
+            '      pname = "macsddm-theme";',
+            '      version = "1.0";',
+            "      src = ./system/sddm/themes/MacSDDM;",
+            "      installPhase = ''",
+            "        mkdir -p $out/share/sddm/themes/MacSDDM",
+            "        cp -r . $out/share/sddm/themes/MacSDDM",
+            "      '';",
+            "    })",
+        ]
+    lines += [
+        "  ];",
+        "",
+        "  fonts.packages = with pkgs; [",
+    ]
+    for name in NIXOS_FONT_PACKAGES:
+        lines.append(f"    {name}")
+    lines.append("  ];")
+
+    if with_sddm:
+        lines += [
+            "",
+            '  services.displayManager.sddm.theme = "MacSDDM";',
+        ]
+    if with_grub:
+        lines += [
+            "",
+            "  # NixOS rebuilds grub.cfg itself, so the /etc/grub.d icon patches",
+            "  # do not apply here.",
+            "  boot.loader.grub.theme = ./system/grub/themes/monogrub;",
+        ]
+
+    lines += [
+        "",
+        "  # Needed by the GTK settings and shortcuts this repo ships.",
+        "  programs.dconf.enable = lib.mkDefault true;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def write_nixos_module(
+    repo_dir: Path,
+    dry_run: bool,
+    emit,
+    with_apps: bool = True,
+    with_sddm: bool = False,
+    with_grub: bool = False,
+) -> Path:
+    path = repo_dir / "monochrome-plasma.nix"
+    if dry_run:
+        emit(f"[NIXOS] would write {path}")
+        return path
+
+    path.write_text(
+        nixos_module_text(with_apps, with_sddm, with_grub), encoding="utf-8"
+    )
+    emit(f"[NIXOS] wrote {path}")
+    emit("[NIXOS] import it, then run: sudo nixos-rebuild switch")
+    return path
 
 
 def _bootstrap_aur_helper(emit) -> Optional[str]:
@@ -241,67 +972,115 @@ def _bootstrap_aur_helper(emit) -> Optional[str]:
     return helper
 
 
-def ensure_dependencies(dry_run: bool, emit, with_apps: bool = False) -> bool:
-    """Install missing packages and report whether everything is available."""
-    if not shutil.which("pacman"):
-        emit("[DEPS] pacman not found; install packages manually")
+def ensure_dependencies(
+    dry_run: bool,
+    emit,
+    with_apps: bool = False,
+    theme_build: bool = True,
+) -> bool:
+    """Install what this distro packages and report what it does not."""
+    family = detect_family()
+    if family == "unknown":
+        emit("[DEPS] no pacman, apt-get, dnf or zypper found; install packages manually")
         return False
 
-    missing_official, missing_aur, skipped = missing_dependencies(with_apps)
-    if skipped:
-        emit("[DEPS] not offered by your repos, skipped: " + " ".join(skipped))
-    if not missing_official and not missing_aur:
-        emit("[DEPS] all required packages are installed")
+    emit(f"[DEPS] {distro_name()} · {family} ({FAMILY_MANAGER[family]})")
+    if plasma_version() and plasma_major() < 6:
+        emit(f"[DEPS] Plasma {plasma_version()} found; these configs target Plasma 6")
+
+    if family == "nixos":
+        # Nothing can be installed imperatively here; the module covers packages.
+        emit("[DEPS] NixOS: packages live in monochrome-plasma.nix")
+        install_assets(dry_run, emit)
         return True
+
+    wanted = BASE_PACKAGES + (APP_PACKAGES if with_apps else [])
+    pending, _satisfied, missing = resolve_packages(wanted, family)
+
+    # The AUR covers the rest on Arch; other families only report the gap.
+    aur_groups = []
+    skipped: List[str] = []
+    for logical in missing:
+        group = AUR_GROUPS.get(logical) if family == "arch" else None
+        if group:
+            aur_groups.append((logical, group))
+        else:
+            skipped.append(logical)
 
     ok = True
+    optional = [name for name in skipped if name in OPTIONAL_PACKAGES]
+    themes = [name for name in skipped if name in THEME_SOURCES]
+    unavailable = [
+        name
+        for name in skipped
+        if name not in OPTIONAL_PACKAGES and name not in THEME_SOURCES
+    ]
 
-    if missing_official:
-        if dry_run:
-            emit("[DEPS] would install via pacman: " + " ".join(missing_official))
-        else:
-            emit("[DEPS] installing via pacman: " + " ".join(missing_official))
-            result = subprocess.run(
-                ["sudo", "pacman", "-S", "--needed", "--noconfirm", *missing_official],
-                check=False,
+    if pending:
+        action = "would install" if dry_run else "installing"
+        emit(f"[DEPS] {action} via {FAMILY_MANAGER[family]}: " + " ".join(pending))
+        if not dry_run:
+            result = _run(
+                install_command(family, pending), env=install_environment(family)
             )
-            if result.returncode != 0:
-                emit("[DEPS] pacman install failed; continuing with configs")
+            if result is not None and result.returncode != 0:
+                emit(
+                    f"[DEPS] {FAMILY_MANAGER[family]} install failed; "
+                    "continuing with configs"
+                )
                 ok = False
+    else:
+        emit("[DEPS] every packaged dependency is already installed")
 
-    if not missing_aur:
-        return ok
+    if optional:
+        emit("[DEPS] optional extras not packaged here: " + " ".join(optional))
+    if unavailable:
+        emit("[DEPS] not available on this distro, skipped: " + " ".join(unavailable))
 
-    if dry_run:
-        helper = _aur_helper() or "paru (bootstrap)"
-        emit(f"[DEPS] would install via {helper} (AUR): " + " ".join(missing_aur))
-        return True
-
-    helper = _bootstrap_aur_helper(emit)
-    if helper is None:
-        emit("\n[DEPS] AUR helper unavailable; packages skipped: " + " ".join(missing_aur))
-        return False
-
-    for name in missing_aur:
-        group = next(
-            (g for g in AUR_PACKAGE_GROUPS + APP_AUR_PACKAGE_GROUPS if g[0] == name),
-            [name],
-        )
-        for candidate in group:
-            emit(f"[DEPS] installing {candidate} from AUR via {helper}")
-            result = subprocess.run(
-                [helper, "-S", "--needed", "--noconfirm", candidate],
-                check=False,
+    if aur_groups:
+        if dry_run:
+            helper = _aur_helper() or "paru (bootstrap)"
+            emit(
+                f"[DEPS] would install via {helper} (AUR): "
+                + " ".join(group[0] for _, group in aur_groups)
             )
-            if result.returncode == 0:
-                break
+        else:
+            helper = _bootstrap_aur_helper(emit)
+            if helper is None:
+                emit(
+                    "[DEPS] AUR helper unavailable; packages skipped: "
+                    + " ".join(group[0] for _, group in aur_groups)
+                )
+                ok = False
+            else:
+                for _logical, group in aur_groups:
+                    for candidate in group:
+                        emit(f"[DEPS] installing {candidate} from AUR via {helper}")
+                        result = subprocess.run(
+                            [helper, "-S", "--needed", "--noconfirm", candidate],
+                            check=False,
+                        )
+                        if result.returncode == 0:
+                            break
+                    else:
+                        emit(
+                            f"[DEPS] could not install {'/'.join(group)}; "
+                            f"run: {helper} -S {' '.join(group)}"
+                        )
+                        ok = False
+
+    if themes:
+        if theme_build:
+            for name in themes:
+                if not build_theme(name, family, dry_run, emit):
+                    emit(f"[DEPS] {name} missing; Plasma falls back to Breeze")
         else:
             emit(
-                f"[DEPS] could not install {'/'.join(group)}; "
-                f"run: {helper} -S {' '.join(group)}"
+                f"[DEPS] {' and '.join(themes)} not packaged on {family}; "
+                "build skipped (--no-theme-build)"
             )
-            ok = False
 
+    install_assets(dry_run, emit)
     return ok
 
 
@@ -1085,7 +1864,14 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     global WALLPAPER_NAME, KROHNKITE_SELECTED
     dry_run = "--dry-run" in args
     verbose = "--verbose" in args
+    theme_build = "--no-theme-build" not in args
     all_requested = "--all" in args
+
+    if "--packages" in args:
+        print("PACKAGE PLAN")
+        for line in package_plan(True):
+            print("  " + line)
+        return 0
     inc_layout = "--include-layout" in args or all_requested
     if "--wallpaper-classic" in args:
         WALLPAPER_NAME = "wallpaper.png"
@@ -1117,12 +1903,25 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     mode_tag = "DRY-RUN" if dry_run else "LIVE"
 
     print(f"\033[1;37mMONOCHROME-PLASMA\033[0m  \033[90m//\033[0m  CLI Installer [\033[1m{mode_tag}\033[0m]")
+    print("\033[90m" + system_summary() + "\033[0m")
     print("\033[90m" + "─" * 64 + "\033[0m")
 
     def dep_emit(message: str) -> None:
         if verbose or any(
             marker in message
-            for marker in ("would install", "installing", "could not", "skipped", "failed", "unavailable")
+            for marker in (
+                "would install",
+                "installing",
+                "would build",
+                "building",
+                "built",
+                "would download",
+                "downloading",
+                "could not",
+                "skipped",
+                "failed",
+                "unavailable",
+            )
         ):
             print(f"  \033[90m{message}\033[0m")
 
@@ -1130,10 +1929,21 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         dry_run,
         dep_emit,
         any(g.key == "desktop_layout" for g in selected_groups),
+        theme_build,
     )
     failed = not dry_run and not deps_ok
     if failed:
         print("  \033[90m[DEPS] some packages are missing; continuing with configs\033[0m")
+
+    if detect_family() == "nixos":
+        write_nixos_module(
+            repo_dir,
+            dry_run,
+            print,
+            any(g.key == "desktop_layout" for g in selected_groups),
+            any(g.key == "sddm" for g in selected_groups),
+            any(g.key == "grub" for g in selected_groups),
+        )
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
         if subprocess.run(["sudo", "-v"], check=False).returncode != 0:
@@ -1146,6 +1956,13 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     for grp in selected_groups:
         grp_applied = 0
         grp_backed = 0
+
+        if nixos_skip_component(grp.key):
+            print(
+                f"  \033[90m[NIXOS]\033[0m {grp.title} comes from "
+                "monochrome-plasma.nix; skipped"
+            )
+            continue
 
         if grp.key == "sddm" and not shutil.which("sddm"):
             print("  \033[91m[SDDM]\033[0m sddm is not installed; skipping the login theme.")
@@ -1284,6 +2101,7 @@ class TuiInstaller:
         self.current = 0
         self.dry_run = "--dry-run" in args
         self.verbose = "--verbose" in args
+        self.theme_build = "--no-theme-build" not in args
         self.status = ""
         self.current_label = ""
         self.mode = "select"
@@ -1335,6 +2153,16 @@ class TuiInstaller:
         mode_str = f"[{mode}]"
         x = max(0, (w - len(title)) // 2)
         self.add(0, x, title[: w - 1], self.color_text)
+        # Detected distro on the left, so the user sees what the installer
+        # resolved. Narrow terminals get the short form instead of a cut label.
+        room = max(0, x - 2)
+        if room > 12:
+            for candidate in (system_summary(), distro_short()):
+                if len(candidate) <= room:
+                    self.add(0, 1, candidate, self.color_dim)
+                    break
+            else:
+                self.add(0, 1, distro_short()[:room], self.color_dim)
         if w - len(mode_str) - 1 > x + len(title) + 1:
             self.add(0, w - len(mode_str) - 1, mode_str, self.color_dim)
         self.add(1, 0, "─" * (w - 1), self.color_dim)
@@ -1675,14 +2503,19 @@ class TuiInstaller:
 
         with_apps = any(group.key == "desktop_layout" for group in groups)
         if self.dry_run:
-            ensure_dependencies(True, lambda message: self.log.append(message), with_apps)
+            ensure_dependencies(
+                True,
+                lambda message: self.log.append(message),
+                with_apps,
+                self.theme_build,
+            )
             self.draw()
         else:
-            self.log.append("[DEPS] Checking packages (pacman + AUR helper)...")
+            self.log.append("[DEPS] Checking packages...")
             self.draw()
             curses.def_prog_mode()
             curses.endwin()
-            if not ensure_dependencies(False, print, with_apps):
+            if not ensure_dependencies(False, print, with_apps, self.theme_build):
                 self.had_errors = True
                 self.log.append("[WARN] Some packages could not be installed; configs will still be applied.")
             print("\nPress Enter to continue...", end="", flush=True)
@@ -1692,6 +2525,17 @@ class TuiInstaller:
                 pass
             self.stdscr.refresh()
             self.stdscr.clear()
+            self.draw()
+
+        if detect_family() == "nixos":
+            write_nixos_module(
+                self.repo_dir,
+                self.dry_run,
+                lambda message: self.log.append(message),
+                with_apps,
+                any(group.key == "sddm" for group in groups),
+                any(group.key == "grub" for group in groups),
+            )
             self.draw()
 
         if not self.dry_run and any(group.requires_sudo for group in groups):
@@ -1709,6 +2553,12 @@ class TuiInstaller:
         for group in groups:
             group_applied = 0
             group_backed = 0
+            if nixos_skip_component(group.key):
+                self.log.append(
+                    f"[NIXOS] {group.title} comes from monochrome-plasma.nix; skipped"
+                )
+                self.draw()
+                continue
             if group.key == "sddm" and not shutil.which("sddm"):
                 self.log.append("[SDDM] sddm is not installed; skipping the login theme.")
                 if not self.dry_run:
@@ -1910,8 +2760,19 @@ if ! command -v python3 >/dev/null 2>&1; then
         echo "python3 is required even for a dry run." >&2
         exit 1
     fi
-    echo "python3 is required by the installer; installing python..." >&2
-    sudo pacman -S --needed --noconfirm python
+    echo "python3 is required by the installer; installing it..." >&2
+    if command -v pacman >/dev/null 2>&1; then
+        sudo pacman -S --needed --noconfirm python
+    elif command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get install -y python3
+    elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y python3
+    elif command -v zypper >/dev/null 2>&1; then
+        sudo zypper --non-interactive install python3
+    else
+        echo "No supported package manager found; install python3 first." >&2
+        exit 1
+    fi
 fi
 
 CLI_FLAG=0

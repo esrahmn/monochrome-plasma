@@ -20,6 +20,24 @@ jobs:
       - name: Shell lint
         run: shellcheck -S warning sync.sh
 
+      - name: Installer tests
+        run: python3 tests/test_installer.py
+
+      # The runner is Ubuntu, so this exercises real apt detection instead of a
+      # stub and proves the Arch-only path is gone.
+      - name: Package plan
+        run: |
+          ./install.sh --packages
+          ./install.sh --packages | grep -q 'debian (apt-get)'
+          ./install.sh --packages | grep -q '^  distro:'
+
+      - name: NixOS module
+        run: |
+          printf 'NAME="NixOS"\nID=nixos\nVERSION_ID="26.05"\n' > /tmp/nixos-release
+          MONOCHROME_OS_RELEASE=/tmp/nixos-release ./install.sh --packages | grep -q 'nixos (nix)'
+          MONOCHROME_OS_RELEASE=/tmp/nixos-release ./install.sh --dry-run --all | grep -q 'would write'
+          test ! -f monochrome-plasma.nix
+
       - name: Python syntax
         run: |
           tmp=$(mktemp -d)
