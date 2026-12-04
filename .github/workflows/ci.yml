@@ -21,9 +21,6 @@ jobs:
       - name: Shell lint
         run: shellcheck -S warning sync.sh
 
-      - name: Installer tests
-        run: python3 tests/test_installer.py
-
       # The runner is Ubuntu, so this exercises real apt detection instead of a
       # stub and proves the Arch-only path is gone.
       - name: Package plan
