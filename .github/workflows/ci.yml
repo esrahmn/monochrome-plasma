@@ -106,6 +106,14 @@ jobs:
           print("Asset references OK")
           PY
 
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          extra_experimental_features: nix-command flakes
+
+      - name: Nix flake check
+        run: nix flake check
+
       - name: Dry run (default)
         run: ./install.sh --dry-run
 
