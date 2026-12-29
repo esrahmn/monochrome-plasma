@@ -15,6 +15,7 @@ let
 
   sddmTheme = pkgs.callPackage ./sddm-theme.nix { };
   plymouthTheme = pkgs.callPackage ./plymouth-theme.nix { };
+  kdecoration = pkgs.callPackage ./kdecoration.nix { };
 
   basePackages = with pkgs; [
     kitty
@@ -24,6 +25,7 @@ let
     cava
     asciiquarium
     darkly
+    kdecoration
     bibata-cursors
     kdePackages.konsole
     kdePackages.kscreen

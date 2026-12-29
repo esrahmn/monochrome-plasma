@@ -65,7 +65,7 @@ backup="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup"
 for p in .config/kitty .config/fish .config/fastfetch .config/cava .config/starship.toml .config/konsolerc \
   .config/kdeglobals .config/kwinrc .config/kwinrulesrc .config/kglobalshortcutsrc \
-  .config/kcminputrc .config/plasmashellrc .config/darklyrc .config/klassy \
+  .config/kcminputrc .config/plasmashellrc .config/darklyrc .config/monoplasmadecorc \
   .config/gtk-3.0 .config/gtk-4.0 .config/kscreenlockerrc \
   .local/share/icons/MonoPlasma .local/share/themes/MonoPlasma .local/share/color-schemes \
   .local/share/plasma/desktoptheme .local/share/plasma/look-and-feel .local/share/plasma/shells \
@@ -90,8 +90,13 @@ git clone https://aur.archlinux.org/paru-bin.git /tmp/paru-bin
 cd /tmp/paru-bin &amp;&amp; makepkg -si
 cd - &amp;&amp; rm -rf /tmp/paru-bin</code></pre></div>
         <p>Then install the AUR packages (swap <code>paru</code> for <code>yay</code> if needed):</p>
-        <div class="code"><pre><code>paru -S --needed klassy bibata-cursor-theme-bin
+        <div class="code"><pre><code>paru -S --needed bibata-cursor-theme-bin
 paru -S --needed darkly || paru -S --needed darkly-bin</code></pre></div>
+        <p>Build and install the bundled native MonoPlasma window decoration &amp; System Settings KCM:</p>
+        <div class="code"><pre><code>cmake -S src/kdecoration -B /tmp/monoplasma-kdecoration-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build /tmp/monoplasma-kdecoration-build -j
+sudo cmake --install /tmp/monoplasma-kdecoration-build
+rm -rf /tmp/monoplasma-kdecoration-build</code></pre></div>
       </section>
 
       <section class="step" id="step-3">
@@ -146,10 +151,10 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.
         <h2><span class="n">06</span>Optional extras</h2>
 
         <h3>Rest of the Plasma config</h3>
-        <div class="code"><pre><code>for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc kwinrulesrc; do
+        <div class="code"><pre><code>for f in kdeglobals plasmashellrc kwinrc darklyrc monoplasmadecorc kglobalshortcutsrc kcminputrc kwinrulesrc; do
   cp -a "config/$f" ~/.config/
 done
-cp -a config/klassy config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
+cp -a config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
 
         <h3>Custom OSD, Alt+Tab switcher &amp; Pill Runner</h3>
         <p>Links the Plasma 6.8 OSD plugin, enables the Glass Card OSD and starts the <code>Alt+Space</code> Pill Runner daemon:</p>

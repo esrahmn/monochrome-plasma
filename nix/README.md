@@ -55,6 +55,7 @@ nix profile install github:esrahmn/monochrome-plasma#sddm-theme   # or install i
 
 | Output | What |
 | :-- | :-- |
+| `packages.${system}.kdecoration` | Native MonoPlasma `KDecoration3` plugin & KCM built from `src/kdecoration` |
 | `packages.${system}.sddm-theme` | MacSDDM under `share/sddm/themes/MacSDDM` |
 | `packages.${system}.plymouth-theme` | `monochrome-plasma` under `share/plymouth/themes/monochrome-plasma` |
 
@@ -65,8 +66,6 @@ nix profile install github:esrahmn/monochrome-plasma#sddm-theme   # or install i
   resolve, so `install.sh` applies it instead of the module.
 - **Lock screen settings.** `install.sh` merges just the greeter theme and keeps
   your own wallpaper and timings.
-- **Klassy.** It is not in nixpkgs, so the window decoration falls back to
-  Breeze. Colors, icons, wallpaper and the Darkly widget style still apply.
 
 ## Checking it
 

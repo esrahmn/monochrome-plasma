@@ -88,9 +88,10 @@ monochrome.enable = true;</code></pre></div>
 
     <section>
       <div class="wrap narrow">
-        <h2>Standalone theme packages</h2>
-        <p class="dim">Both boot/login themes can be built or installed independently without enabling the full module:</p>
-        <div class="code"><pre><code>nix build github:esrahmn/monochrome-plasma#sddm-theme
+        <h2>Standalone packages</h2>
+        <p class="dim">The native window decoration and boot/login themes can be built or installed independently without enabling the full module:</p>
+        <div class="code"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
+nix build github:esrahmn/monochrome-plasma#sddm-theme
 nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
       </div>
     </section>
@@ -101,7 +102,6 @@ nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
         <ul class="plain">
           <li><strong>Panel layout.</strong> <code>config/plasma-org.kde.plasma.desktop-appletsrc</code> carries the activity ID and wallpaper placeholder that only the running session resolves, so <code>install.sh</code> handles it.</li>
           <li><strong>Lock screen settings.</strong> <code>install.sh</code> merges only the greeter theme and keeps your own lockscreen wallpaper and timings.</li>
-          <li><strong>Klassy.</strong> Not packaged in nixpkgs yet, so window decorations fall back to Breeze while colors, icons, wallpaper and Darkly still apply.</li>
         </ul>
 
         <h3>Evaluating the flake</h3>

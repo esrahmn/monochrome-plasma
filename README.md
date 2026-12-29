@@ -63,16 +63,17 @@ The installer checks `/etc/os-release` before it touches anything, so it knows i
 ./install.sh --packages     # plan for this distro, changes nothing
 ```
 
-It fills the gaps itself: Darkly and Klassy get compiled from source where there's no package, the Nerd-patched JetBrains Mono and the Bibata cursor get downloaded into `~/.local/share` when the distro doesn't package them, and anything it still can't install gets named in the log instead of killing the run. Log out and back in when it's done.
+It fills the gaps itself: the bundled **MonoPlasma** window decoration (`src/kdecoration/`) compiles locally on every distro, Darkly gets compiled from source where there's no package, the Nerd-patched JetBrains Mono and the Bibata cursor get downloaded into `~/.local/share` when the distro doesn't package them, and anything it still can't install gets named in the log instead of killing the run. Log out and back in when it's done.
 
 | | Arch-based | Debian / Ubuntu | Fedora | openSUSE |
 | :-- | :-- | :-- | :-- | :-- |
 | Package manager | `pacman`, plus AUR | `apt` | `dnf` | `zypper` |
-| Darkly, Klassy | AUR | compiled | compiled | compiled |
+| MonoPlasma decoration | built from repo | built from repo | built from repo | built from repo |
+| Darkly widget style | AUR | compiled | compiled | compiled |
 | Nerd JetBrains Mono | packaged | downloaded | downloaded | downloaded |
 | Bibata cursor | AUR | packaged | downloaded | downloaded |
 
-`--no-theme-build` skips compiling the two theme engines if you'd rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
+`--no-theme-build` skips compiling the window decoration and Darkly if you'd rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
 
 Still Arch-only for now: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) get skipped elsewhere.
 
@@ -102,7 +103,7 @@ monochrome.enable = true;
 
 No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
 
-Two things stay outside the module. The panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, and Klassy isn't in nixpkgs, so window decorations fall back to Breeze while colors, icons, wallpaper and the Darkly widget style still apply. `nix flake check` evaluates both modules.
+One thing stays outside the module: the panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, so `install.sh` applies it. The native MonoPlasma window decoration (`src/kdecoration/`), Darkly widget style, colors, icons and wallpaper all build and apply declaratively. `nix flake check` evaluates both modules.
 
 ## Before you run it
 

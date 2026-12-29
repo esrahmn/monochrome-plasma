@@ -1,0 +1,18 @@
+[General]
+AlwaysShowIcons=false
+ButtonDiameter=14
+ButtonSpacing=9
+CornerRadius=11.5
+DrawSeparator=false
+HideTitleBarClasses=org.kde.konsole, kitty
+InactiveButtonOpacity=50
+MatchHeaderColor=true
+OutlineGray=183
+OutlineOpacity=80
+OutlineThickness=1.2
+ShowOutline=true
+TitleBottomMargin=5
+TitleLeftMargin=15
+TitleRightMargin=10
+TitleTopMargin=13
+UnisonHovering=true

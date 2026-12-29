@@ -28,7 +28,7 @@ Options:
   --cli              Force plain terminal mode instead of TUI
   --verbose          Start with per-file paths and metadata
   --packages         Print the package plan for this distro and exit
-  --no-theme-build   Skip compiling Darkly/Klassy when the distro lacks them
+  --no-theme-build   Skip compiling MonoPlasma decoration & Darkly from source
   --include-layout    Select Desktop Layout (already on by default)
   --include-sddm      Select SDDM login theme + config
   --include-krohnkite Select Krohnkite tiling script
@@ -214,12 +214,6 @@ PACKAGE_TABLE = {
         "fedora": [],
         "suse": [],
     },
-    "klassy": {
-        "arch": ["klassy"],
-        "debian": [],
-        "fedora": [],
-        "suse": [],
-    },
     "bibata-cursor": {
         "arch": ["bibata-cursor-theme-bin"],
         "debian": ["bibata-cursor-theme"],
@@ -289,7 +283,6 @@ BASE_PACKAGES = [
     "inter-font",
     "jetbrains-mono",
     "darkly",
-    "klassy",
     "bibata-cursor",
 ]
 OPTIONAL_PACKAGES = {"milou", "qt6-shadertools", "pyside6"}
@@ -302,7 +295,6 @@ APP_PACKAGES = ["dolphin", "discord", "steam", "claude-desktop"]
 # report them as unavailable.
 AUR_GROUPS = {
     "darkly": ["darkly", "darkly-bin"],
-    "klassy": ["klassy"],
     "bibata-cursor": ["bibata-cursor-theme-bin"],
     "google-chrome": ["google-chrome"],
     "spotify": ["spotify"],
@@ -314,7 +306,6 @@ AUR_GROUPS = {
 # cmake(...) capability names directly, Debian needs the package names.
 THEME_SOURCES = {
     "darkly": "https://github.com/Bali10050/Darkly",
-    "klassy": "https://github.com/paulmcauley/klassy",
 }
 THEME_BUILD_DEPS = {
     "debian": [
@@ -661,7 +652,7 @@ def package_plan(with_apps: bool = True) -> List[str]:
     if family == "nixos":
         lines.append("system: nix/module.nix, applied by nixos-rebuild or the flake")
         lines.append("user files: nix/home.nix with home-manager, or copied by this script")
-        lines.append("themes: Darkly and Bibata from nixpkgs, Klassy unavailable")
+        lines.append("themes: MonoPlasma decoration, Darkly and Bibata from nix/module.nix")
         lines.append("SDDM and GRUB go through the module, never /etc")
         return lines
 
@@ -679,7 +670,9 @@ def package_plan(with_apps: bool = True) -> List[str]:
     if aur:
         lines.append("from the AUR: " + " ".join(aur))
 
-    themes = [name for name in missing if name in THEME_SOURCES]
+    themes = ["monoplasma-kdecoration"] + [
+        name for name in missing if name in THEME_SOURCES
+    ]
     if themes:
         lines.append("compiled from source automatically: " + " ".join(themes))
 
@@ -762,6 +755,75 @@ def build_theme(name: str, family: str, dry_run: bool, emit) -> bool:
         shutil.rmtree(build_dir, ignore_errors=True)
 
     emit(f"[DEPS] {name} built and installed")
+    return True
+
+
+def build_monoplasma_kdecoration(
+    repo_dir: Path, family: str, dry_run: bool, emit
+) -> bool:
+    """Compile and install the bundled MonoPlasma KDecoration3 plugin & KCM."""
+    src_dir = repo_dir / "src/kdecoration"
+    if not (src_dir / "CMakeLists.txt").is_file():
+        return True
+
+    if dry_run:
+        emit("[DEPS] would build MonoPlasma window decoration & KCM (src/kdecoration)")
+        if family == "arch" and not (shutil.which("cmake") and shutil.which("g++")):
+            emit("[DEPS] would install build tools: cmake base-devel")
+        elif family in THEME_BUILD_DEPS:
+            emit(
+                "[DEPS] would install Qt6/KF6 build dependencies: "
+                + " ".join(THEME_BUILD_DEPS[family])
+            )
+        return True
+
+    if family == "arch":
+        need = [pkg for cmd, pkg in (("cmake", "cmake"), ("g++", "base-devel")) if not shutil.which(cmd)]
+        if need:
+            emit("[DEPS] installing build tools: " + " ".join(need))
+            _run(install_command(family, need), env=install_environment(family))
+    elif family in THEME_BUILD_DEPS:
+        emit("[DEPS] installing MonoPlasma decoration build dependencies")
+        _run(
+            install_command(family, THEME_BUILD_DEPS[family]),
+            env=install_environment(family),
+        )
+
+    if not shutil.which("cmake"):
+        emit("[DEPS] cmake is required to build MonoPlasma window decoration")
+        return False
+
+    cmake_args = [
+        "cmake",
+        "-S",
+        str(src_dir),
+        "-B",
+        "",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_INSTALL_PREFIX=/usr",
+    ]
+    if shutil.which("qtpaths6"):
+        res = _run(["qtpaths6", "--query", "QT_INSTALL_PLUGINS"], capture_output=True, text=True)
+        if res is not None and res.returncode == 0 and res.stdout.strip():
+            cmake_args.append(f"-DQT_PLUGIN_DIR={res.stdout.strip()}")
+
+    build_dir = Path(tempfile.mkdtemp(prefix="monoplasma-kdecoration-"))
+    cmake_args[4] = str(build_dir)
+    try:
+        emit("[DEPS] building MonoPlasma window decoration & KCM (src/kdecoration)")
+        if subprocess.run(cmake_args, check=False).returncode != 0:
+            emit("[DEPS] monoplasma-kdecoration: cmake configure failed; install Qt6/KF6 KDecoration3 dev packages")
+            return False
+        if subprocess.run(["cmake", "--build", str(build_dir), "-j"], check=False).returncode != 0:
+            emit("[DEPS] monoplasma-kdecoration: build failed")
+            return False
+        if subprocess.run(["sudo", "cmake", "--install", str(build_dir)], check=False).returncode != 0:
+            emit("[DEPS] monoplasma-kdecoration: install step failed")
+            return False
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+    emit("[DEPS] MonoPlasma window decoration & KCM built and installed")
     return True
 
 
@@ -933,6 +995,7 @@ def ensure_dependencies(
     emit,
     with_apps: bool = False,
     theme_build: bool = True,
+    repo_dir: Optional[Path] = None,
 ) -> bool:
     """Install what this distro packages and report what it does not."""
     family = detect_family()
@@ -1035,6 +1098,14 @@ def ensure_dependencies(
                 f"[DEPS] {' and '.join(themes)} not packaged on {family}; "
                 "build skipped (--no-theme-build)"
             )
+
+    if repo_dir is not None and (repo_dir / "src/kdecoration/CMakeLists.txt").is_file():
+        if theme_build:
+            if not build_monoplasma_kdecoration(repo_dir, family, dry_run, emit):
+                emit("[DEPS] MonoPlasma window decoration missing; Plasma falls back to Breeze")
+                ok = False
+        else:
+            emit("[DEPS] MonoPlasma window decoration build skipped (--no-theme-build)")
 
     install_assets(dry_run, emit)
     return ok
@@ -1277,7 +1348,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "kglobalshortcutsrc",
         "kcminputrc",
         "kwinrulesrc",
-        "klassy",
+        "monoplasmadecorc",
         "gtk-3.0",
         "gtk-4.0",
     ]
@@ -1445,9 +1516,9 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
     groups = [
         ComponentGroup(
             key="plasma_core",
-            title="Plasma + KWin + GTK + Klassy",
-            subtitle="Colors, borders, shortcuts, custom OSD, Alt+Tab & Pill Runner",
-            note="Applies monochrome color schemes, Klassy/Darkly window styles, cursor, GTK-3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.",
+            title="Plasma + KWin + GTK + MonoPlasma",
+            subtitle="Colors, native decoration, shortcuts, custom OSD, Alt+Tab & Pill Runner",
+            note="Applies monochrome color schemes, native MonoPlasma window decoration, Darkly widget style, cursor, GTK-3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.",
             scope_label="~/.config/, ~/.local/bin/ & ~/.local/share/kwin/tabbox/",
             default_selected=True,
             targets=plasma_targets,
@@ -2075,6 +2146,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         dep_emit,
         any(g.key == "desktop_layout" for g in selected_groups),
         theme_build,
+        repo_dir,
     )
     failed = not dry_run and not deps_ok
     if failed:
@@ -2342,7 +2414,7 @@ class TuiInstaller:
             "Help",
             "",
             "Components:",
-            "  Plasma + KWin + GTK + Klassy  - color schemes, window styles, GTK, shortcuts",
+            "  Plasma + KWin + GTK + MonoPlasma - color schemes, native window decoration, GTK",
             "  Desktop Layout                - panels, docks, pinned apps, wallpaper",
             "  Wallpaper: Use classic        - toggle to use the original wallpaper",
             "  Monochrome Plasma Lockscreen  - custom QML lockscreen + logout",
@@ -2667,6 +2739,7 @@ class TuiInstaller:
                 lambda message: self.log.append(message),
                 with_apps,
                 self.theme_build,
+                self.repo_dir,
             )
             self.draw()
         else:
@@ -2674,7 +2747,7 @@ class TuiInstaller:
             self.draw()
             curses.def_prog_mode()
             curses.endwin()
-            if not ensure_dependencies(False, print, with_apps, self.theme_build):
+            if not ensure_dependencies(False, print, with_apps, self.theme_build, self.repo_dir):
                 self.had_errors = True
                 self.log.append("[WARN] Some packages could not be installed; configs will still be applied.")
             print("\nPress Enter to continue...", end="", flush=True)

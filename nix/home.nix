@@ -28,7 +28,7 @@ let
     "kglobalshortcutsrc"
     "kcminputrc"
     "kwinrulesrc"
-    "klassy"
+    "monoplasmadecorc"
     "gtk-3.0"
     "gtk-4.0"
     "kitty"

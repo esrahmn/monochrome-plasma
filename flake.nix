@@ -72,6 +72,7 @@
         {
           sddm-theme = pkgs.callPackage ./nix/sddm-theme.nix { };
           plymouth-theme = pkgs.callPackage ./nix/plymouth-theme.nix { };
+          kdecoration = pkgs.callPackage ./nix/kdecoration.nix { };
         });
 
       checks = forAllSystems (system:

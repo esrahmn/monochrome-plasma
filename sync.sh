@@ -83,6 +83,7 @@ FILES=(
     ".config/kdeglobals|config/kdeglobals|-"
     ".config/plasmashellrc|config/plasmashellrc|-"
     ".config/kwinrc|config/kwinrc|strip_kwin_scripts"
+    ".config/monoplasmadecorc|config/monoplasmadecorc|-"
     ".config/darklyrc|config/darklyrc|-"
     ".config/kglobalshortcutsrc|config/kglobalshortcutsrc|strip_legacy_shortcuts"
     ".config/kcminputrc|config/kcminputrc|-"
@@ -112,7 +113,6 @@ FILES=(
 )
 
 DIRS=(
-    ".config/klassy|config/klassy"
     ".config/gtk-3.0/assets|config/gtk-3.0/assets"
     ".config/gtk-4.0/assets|config/gtk-4.0/assets"
     ".config/kitty|config/kitty"

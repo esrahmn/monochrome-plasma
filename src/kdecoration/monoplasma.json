@@ -1,0 +1,25 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "esrahmn"
+            }
+        ],
+        "Description": "Monochrome window decoration for Monochrome Plasma",
+        "EnabledByDefault": true,
+        "Id": "org.kde.monoplasma",
+        "License": "GPL-3.0-or-later",
+        "Name": "MonoPlasma",
+        "Version": "1.0"
+    },
+    "X-KDE-ConfigModule": "kcm_monoplasmadecoration",
+    "org.kde.kdecoration3": {
+        "blur": true,
+        "recommendedBorderSize": "None",
+        "styles": [
+            "titled",
+            "shadow"
+        ]
+    }
+}

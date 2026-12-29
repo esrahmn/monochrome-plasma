@@ -81,7 +81,7 @@ LayoutName=monochrome_tabbox
 AllowTearing=true
 
 [org.kde.kdecoration2]
-BorderSize=None
-BorderSizeAuto=false
 ButtonsOnLeft=
 ButtonsOnRight=IAX
+library=org.kde.monoplasma
+theme=MonoPlasma

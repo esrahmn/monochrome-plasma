@@ -78,21 +78,21 @@ cd monochrome-plasma
             <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-            <p class="dim">Maps packages to <code>apt</code>, compiles Darkly and Klassy from source, and fetches Nerd-patched JetBrains Mono into <code>~/.local/share/fonts</code>.</p>
+            <p class="dim">Maps packages to <code>apt</code>, builds the native MonoPlasma window decoration and Darkly from source, and fetches Nerd-patched JetBrains Mono into <code>~/.local/share/fonts</code>.</p>
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-fedora" aria-labelledby="tab-fedora" hidden>
             <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-            <p class="dim">Uses <code>dnf</code>, compiles Darkly and Klassy from source with <code>cmake(...)</code> build deps, and downloads Nerd JetBrains Mono and Bibata cursor automatically.</p>
+            <p class="dim">Uses <code>dnf</code>, builds the native MonoPlasma window decoration and Darkly with <code>cmake(...)</code> deps, and downloads Nerd JetBrains Mono and Bibata cursor automatically.</p>
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-suse" aria-labelledby="tab-suse" hidden>
             <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-            <p class="dim">Installs via <code>zypper</code>, compiles Darkly and Klassy from source, and downloads missing font and cursor assets into <code>~/.local/share</code>.</p>
+            <p class="dim">Installs via <code>zypper</code>, builds the native MonoPlasma window decoration and Darkly from source, and downloads missing font and cursor assets into <code>~/.local/share</code>.</p>
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-nixos" aria-labelledby="tab-nixos" hidden>
@@ -121,7 +121,7 @@ monochrome.enable = true;</code></pre></div>
           <div class="row"><dt>--include-sddm<br>--include-grub<br>--include-plymouth<br>--include-krohnkite</dt><dd>Pre-select individual opt-in components.</dd></div>
           <div class="row"><dt>--wallpaper-classic</dt><dd>Use the original PNG wallpaper in the desktop layout.</dd></div>
           <div class="row"><dt>--reload</dt><dd>Restart KWin, plasmashell and Pill Runner after installing.</dd></div>
-          <div class="row"><dt>--no-theme-build</dt><dd>Skip compiling Darkly and Klassy on non-Arch distros.</dd></div>
+          <div class="row"><dt>--no-theme-build</dt><dd>Skip compiling the MonoPlasma window decoration and Darkly from source.</dd></div>
         </dl>
       </div>
     </section>
@@ -137,8 +137,8 @@ monochrome.enable = true;</code></pre></div>
 
         <div class="bento">
           <article class="card">
-            <div class="card-head"><h3>Plasma, KWin, GTK &amp; Klassy</h3><span class="badge solid">default</span></div>
-            <p>MonoPlasma colors, Darkly widget style, Klassy borders, shortcuts, Bibata cursor, GTK 3/4, plus custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p>
+            <div class="card-head"><h3>Plasma, KWin, GTK &amp; MonoPlasma</h3><span class="badge solid">default</span></div>
+            <p>MonoPlasma colors, native C++ <code>KDecoration3</code> window decoration &amp; System Settings KCM, Darkly widget style, shortcuts, Bibata cursor, GTK 3/4, plus custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p>
           </article>
 
           <article class="card">
@@ -196,7 +196,7 @@ monochrome.enable = true;</code></pre></div>
           <h3>Arch base packages</h3>
           <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
 fastfetch cava milou qt6-shadertools pyside6 inter-font ttf-jetbrains-mono-nerd</code></pre></div>
-          <p class="dim">From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>. Desktop layout also installs Dolphin, Discord, Steam, Claude Desktop, Google Chrome, Spotify and VS Code when available.</p>
+          <p class="dim">From the AUR: <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>. The native MonoPlasma window decoration builds automatically from <code>src/kdecoration/</code>. Desktop layout also installs Dolphin, Discord, Steam, Claude Desktop, Google Chrome, Spotify and VS Code when available.</p>
         </div>
       </div>
     </section>
@@ -204,7 +204,7 @@ fastfetch cava milou qt6-shadertools pyside6 inter-font ttf-jetbrains-mono-nerd<
     <section id="nixos-nix">
       <div class="wrap narrow">
         <h2>NixOS</h2>
-        <p class="dim">Monochrome Plasma ships first-class NixOS and Home Manager modules from the root flake, plus standalone <code>#sddm-theme</code> and <code>#plymouth-theme</code> packages.</p>
+        <p class="dim">Monochrome Plasma ships first-class NixOS and Home Manager modules from the root flake, plus standalone <code>#kdecoration</code>, <code>#sddm-theme</code> and <code>#plymouth-theme</code> packages.</p>
         <a class="btn" href="./nix.html">Read the NixOS guide →</a>
       </div>
     </section>
