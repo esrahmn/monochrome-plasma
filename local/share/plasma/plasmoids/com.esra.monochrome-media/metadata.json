@@ -4,17 +4,23 @@
         "Authors": [
             {
                 "Email": "redrexid@gmail.com",
-                "Name": "Esra"
+                "Name": "esrahmn",
+                "WebAddress": "https://github.com/esrahmn"
             }
         ],
+        "BugReportUrl": "https://github.com/esrahmn/monochrome-plasma/issues",
         "Category": "Multimedia",
-        "Description": "Minimal monochrome progress media pill and mini-player for Monochrome Plasma.",
-        "EnabledByDefault": true,
-        "Icon": "media-playback-start",
+        "Copyright": "© 2026 esrahmn",
+        "Description": "Minimalist top-bar progress media pill and dark-blur mini-player for Monochrome Plasma",
+        "Icon": "monochrome-plasma",
         "Id": "com.esra.monochrome-media",
-        "License": "GPL-3.0",
+        "License": "GPL-3.0-or-later",
         "Name": "Monochrome Media Pill",
-        "Version": "1.0.0"
+        "Version": "1.0",
+        "Website": "https://github.com/esrahmn/monochrome-plasma"
     },
-    "X-Plasma-API-Minimum-Version": "6.0"
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.multimediacontrols"
+    ]
 }

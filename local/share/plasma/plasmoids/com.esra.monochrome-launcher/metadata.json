@@ -1,0 +1,26 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "esrahmn",
+                "WebAddress": "https://github.com/esrahmn"
+            }
+        ],
+        "BugReportUrl": "https://github.com/esrahmn/monochrome-plasma/issues",
+        "Category": "Application Launchers",
+        "Copyright": "© 2026 esrahmn",
+        "Description": "Monochrome Split Command Dock application launcher for Monochrome Plasma",
+        "Icon": "monochrome-plasma",
+        "Id": "com.esra.monochrome-launcher",
+        "License": "GPL-3.0-or-later",
+        "Name": "Monochrome Launcher",
+        "Version": "1.0",
+        "Website": "https://github.com/esrahmn/monochrome-plasma"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

@@ -1365,6 +1365,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "plasma/desktoptheme",
         "plasma/look-and-feel",
         "plasma/plasmoids/com.esra.monochrome-media",
+        "plasma/plasmoids/com.esra.monochrome-launcher",
     ]
     theme_targets = [
         TargetItem(f"local/share/{sub}", home / ".local/share" / sub)
@@ -1748,8 +1749,14 @@ def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
         meta_link.unlink()
     os.symlink(sys_shell / "metadata.json", meta_link)
 
+    src_about = src_lockscreen.parent / "configuration" / "AboutPlugin.qml"
+    sys_cfg = sys_shell / "contents" / "configuration"
+    skip_entries = {"lockscreen", "logout"}
+    if src_about.is_file() and sys_cfg.is_dir():
+        skip_entries.add("configuration")
+
     for entry in (sys_shell / "contents").iterdir():
-        if entry.name in ("lockscreen", "logout"):
+        if entry.name in skip_entries:
             continue
         link_path = contents_dir / entry.name
         if link_path.exists() or link_path.is_symlink():
@@ -1758,6 +1765,23 @@ def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
             else:
                 link_path.unlink()
         os.symlink(entry, link_path)
+
+    if src_about.is_file() and sys_cfg.is_dir():
+        dst_cfg = contents_dir / "configuration"
+        if dst_cfg.is_symlink() or (dst_cfg.exists() and not dst_cfg.is_dir()):
+            dst_cfg.unlink()
+        dst_cfg.mkdir(parents=True, exist_ok=True)
+        for cfg_entry in sys_cfg.iterdir():
+            if cfg_entry.name == "AboutPlugin.qml":
+                continue
+            cfg_link = dst_cfg / cfg_entry.name
+            if cfg_link.exists() or cfg_link.is_symlink():
+                if cfg_link.is_dir() and not cfg_link.is_symlink():
+                    shutil.rmtree(cfg_link)
+                else:
+                    cfg_link.unlink()
+            os.symlink(cfg_entry, cfg_link)
+        shutil.copy2(src_about, dst_cfg / "AboutPlugin.qml")
 
     dst_lock = contents_dir / "lockscreen"
     if dst_lock.exists() or dst_lock.is_symlink():

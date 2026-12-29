@@ -95,7 +95,7 @@ paru -S --needed darkly || paru -S --needed darkly-bin</code></pre></div>
       </section>
 
       <section class="step" id="step-3">
-        <h2><span class="n">03</span>Copy themes, Media Pill &amp; TabBox</h2>
+        <h2><span class="n">03</span>Copy themes, Plasmoids &amp; TabBox</h2>
         <div class="code"><pre><code>mkdir -p ~/.local/share/{icons,themes,plasma,kxmlgui5,kwin/tabbox}
 cp -a local/share/icons/MonoPlasma ~/.local/share/icons/
 cp -a local/share/themes/MonoPlasma ~/.local/share/themes/
@@ -128,11 +128,17 @@ mkdir -p "$dst/contents"
 ln -sf "$sys/metadata.json" "$dst/metadata.json"
 for item in "$sys"/contents/*; do
   name=$(basename "$item")
-  [ "$name" = lockscreen ] || [ "$name" = logout ] || ln -sfn "$item" "$dst/contents/$name"
+  [ "$name" = lockscreen ] || [ "$name" = logout ] || [ "$name" = configuration ] || ln -sfn "$item" "$dst/contents/$name"
 done
-rm -rf "$dst/contents/lockscreen" "$dst/contents/logout"
+rm -rf "$dst/contents/lockscreen" "$dst/contents/logout" "$dst/contents/configuration"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen "$dst/contents/"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/logout "$dst/contents/"
+mkdir -p "$dst/contents/configuration"
+for item in "$sys"/contents/configuration/*; do
+  name=$(basename "$item")
+  [ "$name" = AboutPlugin.qml ] || ln -sfn "$item" "$dst/contents/configuration/$name"
+done
+cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/configuration/AboutPlugin.qml "$dst/contents/configuration/"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.desktop</code></pre></div>
       </section>
 

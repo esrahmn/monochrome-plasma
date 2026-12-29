@@ -105,6 +105,7 @@ FILES=(
     ".config/systemd/user/monochrome-runner.service|config/systemd/user/monochrome-runner.service|-"
     ".config/systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf|config/systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf|-"
     ".config/environment.d/90-monochrome-osd.conf|config/environment.d/90-monochrome-osd.conf|-"
+    ".local/share/plasma/shells/org.kde.plasma.desktop/contents/configuration/AboutPlugin.qml|local/share/plasma/shells/org.kde.plasma.desktop/contents/configuration/AboutPlugin.qml|-"
     "/usr/local/bin/abdm-monochrome-tray|system/pacman/abdm-monochrome-tray|-"
     "/etc/pacman.d/hooks/abdm-monochrome-tray.hook|system/pacman/abdm-monochrome-tray.hook|-"
     "/etc/default/grub|system/grub/grub|-"
@@ -127,6 +128,7 @@ DIRS=(
     ".local/share/kwin/scripts/krohnkite|local/share/kwin/scripts/krohnkite"
     ".local/share/kwin/tabbox/monochrome_tabbox|local/share/kwin/tabbox/monochrome_tabbox"
     ".local/share/plasma/plasmoids/com.esra.monochrome-media|local/share/plasma/plasmoids/com.esra.monochrome-media"
+    ".local/share/plasma/plasmoids/com.esra.monochrome-launcher|local/share/plasma/plasmoids/com.esra.monochrome-launcher"
     "/etc/sddm.conf.d|system/sddm/sddm.conf.d"
     "/usr/share/plymouth/themes/monochrome-plasma|system/plymouth/themes/monochrome-plasma"
 )

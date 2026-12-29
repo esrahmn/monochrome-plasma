@@ -47,11 +47,13 @@ let
     "plasma/desktoptheme"
     "plasma/look-and-feel"
     "plasma/plasmoids/com.esra.monochrome-media"
+    "plasma/plasmoids/com.esra.monochrome-launcher"
     "monochrome-plasma"
     "kwin/scripts/krohnkite"
     "kwin/tabbox/monochrome_tabbox"
     "plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
     "plasma/shells/org.kde.plasma.desktop/contents/logout"
+    "plasma/shells/org.kde.plasma.desktop/contents/configuration/AboutPlugin.qml"
     "applications/com.anthropic.Claude.desktop"
   ];
 
