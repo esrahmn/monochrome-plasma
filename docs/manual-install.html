@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manual installation: Monochrome Plasma</title>
   <meta name="description" content="Install Monochrome Plasma on CachyOS or Arch Linux by hand, with the same steps install.sh runs.">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#070708">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23000' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 2a14 14 0 0 1 0 28z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,34 +14,51 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="wrap bar">
       <a class="brand" href="./index.html"><span class="mark" aria-hidden="true"></span>Monochrome Plasma</a>
-      <nav aria-label="Main">
-        <a href="./index.html#install">Installer</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
+      <nav class="nav-pills" aria-label="Main">
+        <a href="./index.html">Overview</a>
+        <a href="./manual-install.html" aria-current="page">Manual</a>
+        <a href="./nix.html">NixOS</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="wrap narrow" style="padding-top:56px;padding-bottom:72px">
-    <h1>Manual installation</h1>
-    <p class="lead">Same steps <code>install.sh</code> runs, just as commands you paste yourself. Go in order. Steps 1 to 5 get you the theme, terminal, lockscreen and logout screen. Step 6 is optional.</p>
+  <main id="main" class="wrap doc-grid">
+    <aside class="toc" aria-label="Steps">
+      <p class="toc-title">Manual Steps</p>
+      <nav>
+        <a href="#step-1" class="active"><span class="n">01</span>Clone &amp; backup</a>
+        <a href="#step-2"><span class="n">02</span>Install packages</a>
+        <a href="#step-3"><span class="n">03</span>Themes &amp; plasmoids</a>
+        <a href="#step-4"><span class="n">04</span>Terminal setup</a>
+        <a href="#step-5"><span class="n">05</span>Lockscreen &amp; logout</a>
+        <a href="#step-6"><span class="n">06</span>Optional extras</a>
+        <a href="#step-7"><span class="n">07</span>Log out &amp; verify</a>
+      </nav>
+    </aside>
 
-    <div class="callout warn">
-      <p><strong>This guide is Arch-only.</strong> The steps assume pacman and an AUR helper, and the paths and package names are written for Arch. On Debian/Ubuntu, Fedora, openSUSE and NixOS, use the installer: it reads <code>/etc/os-release</code> and picks the right package names. It works on Arch too, so if you don't wanna paste commands by hand, run <code>./install.sh</code> and pick only what you want.</p>
-    </div>
+    <div class="doc-main">
+      <div class="eyebrow"><span class="dot" aria-hidden="true"></span>Arch / CachyOS · Manual Commands</div>
+      <h1>Manual installation</h1>
+      <p class="lead">Same steps <code>install.sh</code> runs, broken into clean commands you can paste yourself. Steps 1–5 cover the theme, terminal, lockscreen and logout screen; Step 6 adds optional components.</p>
 
-    <div class="callout warn">
-      <p><strong>Switch to bash first.</strong> CachyOS runs fish by default, and these commands are written for bash. Type <code>bash</code>, then paste the blocks. Stay in that terminal, since later steps use the folder you enter in step 1.</p>
-    </div>
-    <div class="callout">
-      <p><strong>Desktop layout isn't in this guide.</strong> It needs your Plasma activity ID filled in and drops pinned apps you don't have, and only the installer does both. Want it? Run <code>./install.sh</code> and untick everything except Desktop layout.</p>
-    </div>
+      <div class="callout warn">
+        <span class="callout-tag">ARCH</span>
+        <p><strong>Arch-only guide.</strong> On Debian/Ubuntu, Fedora, openSUSE and NixOS, use <code>./install.sh</code> or the <a href="./nix.html">NixOS module</a> instead. On CachyOS, type <code>bash</code> first since these commands use bash syntax.</p>
+      </div>
 
-    <div class="step">
-      <h2><span class="n">1</span>Clone the repo and back up your settings</h2>
-      <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
+      <div class="callout">
+        <span class="callout-tag">NOTE</span>
+        <p><strong>Desktop layout isn't pasted here.</strong> It fills in your running Plasma activity ID and prunes missing pinned apps automatically. Run <code>./install.sh</code> and select only Desktop Layout if you want it.</p>
+      </div>
+
+      <section class="step" id="step-1">
+        <h2><span class="n">01</span>Clone the repo and back up your settings</h2>
+        <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 
 backup="$HOME/.backup-monochrome-plasma-$(date +%Y%m%d-%H%M%S)"
@@ -58,57 +75,54 @@ for p in .config/kitty .config/fish .config/fastfetch .config/cava .config/stars
   cp -a "$HOME/$p" "$backup/$p"
 done
 echo "Backup saved to $backup"</code></pre></div>
-      <p>Note the path it prints. To undo a step later, copy the matching file or folder from the backup back into your home folder.</p>
-    </div>
+        <p class="dim">Keep the printed backup path handy if you ever want to roll back any step.</p>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">2</span>Install packages</h2>
-      <p>Official repo packages first:</p>
-      <div class="code"><pre><code>sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config kitty \
+      <section class="step" id="step-2">
+        <h2><span class="n">02</span>Install packages</h2>
+        <p>Official repository packages first:</p>
+        <div class="code"><pre><code>sudo pacman -S --needed python plasma-desktop asciiquarium kde-gtk-config kitty \
   konsole fish starship fastfetch cava milou qt6-shadertools pyside6 \
   inter-font ttf-jetbrains-mono-nerd</code></pre></div>
-      <p>The rest comes from the AUR, so you need an AUR helper. Check with <code>command -v paru yay</code>. Nothing printed? Build paru:</p>
-      <div class="code"><pre><code>sudo pacman -S --needed base-devel git
+        <p>If <code>command -v paru yay</code> prints nothing, build <code>paru-bin</code>:</p>
+        <div class="code"><pre><code>sudo pacman -S --needed base-devel git
 git clone https://aur.archlinux.org/paru-bin.git /tmp/paru-bin
 cd /tmp/paru-bin &amp;&amp; makepkg -si
 cd - &amp;&amp; rm -rf /tmp/paru-bin</code></pre></div>
-      <p>Then the AUR packages. Swap <code>paru</code> for <code>yay</code> if that's what you've got.</p>
-      <div class="code"><pre><code>paru -S --needed klassy bibata-cursor-theme-bin
+        <p>Then install the AUR packages (swap <code>paru</code> for <code>yay</code> if needed):</p>
+        <div class="code"><pre><code>paru -S --needed klassy bibata-cursor-theme-bin
 paru -S --needed darkly || paru -S --needed darkly-bin</code></pre></div>
-      <p class="dim">You don't need the apps pinned in the desktop layout for this guide.</p>
-    </div>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">3</span>Copy the theme files and apply them</h2>
-      <div class="code"><pre><code>mkdir -p ~/.local/share/{icons,themes,plasma,kxmlgui5,kwin/tabbox}
+      <section class="step" id="step-3">
+        <h2><span class="n">03</span>Copy themes, Media Pill &amp; TabBox</h2>
+        <div class="code"><pre><code>mkdir -p ~/.local/share/{icons,themes,plasma,kxmlgui5,kwin/tabbox}
 cp -a local/share/icons/MonoPlasma ~/.local/share/icons/
 cp -a local/share/themes/MonoPlasma ~/.local/share/themes/
 cp -a local/share/color-schemes ~/.local/share/
 cp -a local/share/plasma/desktoptheme local/share/plasma/look-and-feel local/share/plasma/plasmoids ~/.local/share/plasma/
 cp -a local/share/monochrome-plasma ~/.local/share/
 cp -a local/share/kwin/tabbox/monochrome_tabbox ~/.local/share/kwin/tabbox/</code></pre></div>
-      <p>Now apply the theme:</p>
-      <div class="code"><pre><code>plasma-apply-lookandfeel -a com.esra.monochrome-plasma
+        <p>Apply the Monochrome Plasma global theme, cursor and GTK settings:</p>
+        <div class="code"><pre><code>plasma-apply-lookandfeel -a com.esra.monochrome-plasma
 plasma-apply-cursortheme Bibata-Modern-Classic
 gsettings set org.gnome.desktop.interface gtk-theme MonoPlasma
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark</code></pre></div>
-      <p>The first command applies the Monochrome Plasma global theme: MonoPlasma colors, icons and Plasma style, Darkly widget style, Klassy window borders and the DedSec splash. It doesn't touch your panels. The cursor and GTK apps aren't part of the global theme, so they get the other three commands.</p>
-    </div>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">4</span>Set up the terminal</h2>
-      <div class="code"><pre><code>cp -a config/kitty config/fish config/fastfetch config/cava ~/.config/
+      <section class="step" id="step-4">
+        <h2><span class="n">04</span>Set up the terminal</h2>
+        <div class="code"><pre><code>cp -a config/kitty config/fish config/fastfetch config/cava ~/.config/
 cp -a config/starship.toml config/konsolerc ~/.config/
 cp -a local/share/konsole ~/.local/share/
 cp -a local/share/kxmlgui5/konsole ~/.local/share/kxmlgui5/
 sed -i "s|__MONOCHROME_HOME__|$HOME|g" ~/.config/fastfetch/config.jsonc</code></pre></div>
-      <p>Don't skip the <code>sed</code> line. The Fastfetch config has your home folder as a placeholder, and without the swap it looks for its logo in the wrong place. Kitty loads its EseaChrome theme from the copied folder. The copy merges into your existing fish config and overwrites files with the same name.</p>
-      <p>Fish is already the default on CachyOS. On plain Arch, run <code>chsh -s /usr/bin/fish</code>. Open a new Konsole window to load the <code>monoplasma</code> profile.</p>
-    </div>
+        <p class="dim">The <code>sed</code> command fills in your home directory for the Fastfetch logo path. On plain Arch, switch shell with <code>chsh -s /usr/bin/fish</code>.</p>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">5</span>Install the lockscreen and logout screen</h2>
-      <div class="code"><pre><code>sys=/usr/share/plasma/shells/org.kde.plasma.desktop
+      <section class="step" id="step-5">
+        <h2><span class="n">05</span>Install the lockscreen and logout screen</h2>
+        <div class="code"><pre><code>sys=/usr/share/plasma/shells/org.kde.plasma.desktop
 dst=~/.local/share/plasma/shells/org.kde.plasma.desktop
 mkdir -p "$dst/contents"
 ln -sf "$sys/metadata.json" "$dst/metadata.json"
@@ -120,25 +134,20 @@ rm -rf "$dst/contents/lockscreen" "$dst/contents/logout"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen "$dst/contents/"
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/logout "$dst/contents/"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.desktop</code></pre></div>
-      <p>A shell package in your home folder overrides the system one. The links keep everything except the lockscreen and logout folders pointing at the system copy, and the two <code>cp</code> lines drop in this repo's QML for those two. If a Plasma update adds files to the system shell, run this step again so they get linked.</p>
-    </div>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">6</span>Optional extras</h2>
+      <section class="step" id="step-6">
+        <h2><span class="n">06</span>Optional extras</h2>
 
-      <h3>The rest of the Plasma config</h3>
-      <p>This copies shortcuts, KWin settings, window rules and GTK settings over yours, so skip it if you only want the look.</p>
-      <div class="code"><pre><code>for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc kwinrulesrc; do
+        <h3>Rest of the Plasma config</h3>
+        <div class="code"><pre><code>for f in kdeglobals plasmashellrc kwinrc darklyrc kglobalshortcutsrc kcminputrc kwinrulesrc; do
   cp -a "config/$f" ~/.config/
 done
 cp -a config/klassy config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
-      <div class="callout">
-        <p>This <code>kwinrc</code> turns Krohnkite on. Install its script with the steps below (or make sure it's already installed system-wide), or turn the setting off with <code>kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false</code>.</p>
-      </div>
 
-      <h3>Custom OSD, Alt+Tab switcher &amp; Pill Runner</h3>
-      <p>Links the Plasma 6.8 OSD plugin, enables the custom Glass Card OSD and starts the <code>Alt+Space</code> Pill Runner daemon:</p>
-      <div class="code"><pre><code>mkdir -p ~/.local/bin ~/.config/systemd/user/plasma-plasmashell.service.d ~/.config/environment.d
+        <h3>Custom OSD, Alt+Tab switcher &amp; Pill Runner</h3>
+        <p>Links the Plasma 6.8 OSD plugin, enables the Glass Card OSD and starts the <code>Alt+Space</code> Pill Runner daemon:</p>
+        <div class="code"><pre><code>mkdir -p ~/.local/bin ~/.config/systemd/user/plasma-plasmashell.service.d ~/.config/environment.d
 cp -a local/bin/monochrome-runner ~/.local/bin/
 chmod +x ~/.local/bin/monochrome-runner
 cp -a config/systemd/user/monochrome-runner.service ~/.config/systemd/user/
@@ -149,74 +158,75 @@ ln -sf /usr/lib/qt6/qml/org/kde/plasma/workspace/osd/libplasmashell_osd.so \
 systemctl --user daemon-reload
 systemctl --user enable --now monochrome-runner.service</code></pre></div>
 
-      <h3>AB Download Manager monochrome tray hook</h3>
-      <p>If you use <code>ab-download-manager-bin</code> on Arch, install the pacman hook so package upgrades automatically re-patch its tray icon back to monochrome:</p>
-      <div class="code"><pre><code>sudo install -Dm755 system/pacman/abdm-monochrome-tray /usr/local/bin/abdm-monochrome-tray
+        <h3>AB Download Manager monochrome tray hook</h3>
+        <p>Automatically re-patches <code>ab-download-manager-bin</code> tray icons back to monochrome after pacman upgrades:</p>
+        <div class="code"><pre><code>sudo install -Dm755 system/pacman/abdm-monochrome-tray /usr/local/bin/abdm-monochrome-tray
 sudo install -Dm644 system/pacman/abdm-monochrome-tray.hook /etc/pacman.d/hooks/abdm-monochrome-tray.hook
 sudo /usr/local/bin/abdm-monochrome-tray</code></pre></div>
 
-      <h3>Krohnkite tiling</h3>
-      <p>If Krohnkite is already installed in a user or system-wide KDE data directory, skip the first two copy commands.</p>
-      <div class="code"><pre><code>mkdir -p ~/.local/share/kwin/scripts
+        <h3>Krohnkite tiling</h3>
+        <div class="code"><pre><code>mkdir -p ~/.local/share/kwin/scripts
 cp -a local/share/kwin/scripts/krohnkite ~/.local/share/kwin/scripts/
 kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled true
 qdbus6 org.kde.KWin /KWin reconfigure</code></pre></div>
 
-      <h3>SDDM login theme</h3>
-      <div class="code"><pre><code>sudo cp -a system/sddm/themes/MacSDDM /usr/share/sddm/themes/
+        <h3>SDDM login theme</h3>
+        <div class="code"><pre><code>sudo cp -a system/sddm/themes/MacSDDM /usr/share/sddm/themes/
 sudo mkdir -p /etc/sddm.conf.d
 sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></div>
-      <p>To go back, delete <code>/etc/sddm.conf.d/90-macsddm.conf</code>.</p>
+        <p class="dim">Undo by deleting <code>/etc/sddm.conf.d/90-macsddm.conf</code>.</p>
 
-      <h3>Plymouth boot animation</h3>
-      <p>Installs the 60fps monochrome manga-panel boot theme and rebuilds your initramfs (requires <code>plymouth</code> in your <code>mkinitcpio</code> hooks):</p>
-      <div class="code"><pre><code>sudo cp -a system/plymouth/themes/monochrome-plasma /usr/share/plymouth/themes/
+        <h3>Plymouth boot animation</h3>
+        <p>Installs the 60fps monochrome manga-panel boot animation and rebuilds initramfs (requires <code>plymouth</code> in <code>mkinitcpio</code> hooks):</p>
+        <div class="code"><pre><code>sudo cp -a system/plymouth/themes/monochrome-plasma /usr/share/plymouth/themes/
 sudo plymouth-set-default-theme -R monochrome-plasma</code></pre></div>
-      <p>To revert on CachyOS, run <code>sudo plymouth-set-default-theme -R cachyos-bootanimation</code>.</p>
+        <p class="dim">To revert on CachyOS: <code>sudo plymouth-set-default-theme -R cachyos-bootanimation</code>.</p>
 
-      <h3>GRUB boot theme</h3>
-      <div class="callout warn">
-        <p>A mistake here can leave your machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and <code>command -v grub-mkconfig</code> prints a path. On systemd-boot, skip this part.</p>
-      </div>
-      <div class="code"><pre><code>sudo mkdir -p /boot/grub/themes
+        <h3>GRUB boot theme</h3>
+        <div class="callout warn">
+          <span class="callout-tag">CAUTION</span>
+          <p>Only run this if GRUB is your bootloader (skip on systemd-boot). Back up both files first.</p>
+        </div>
+        <div class="code"><pre><code>sudo mkdir -p /boot/grub/themes
 sudo cp -a system/grub/themes/monogrub /boot/grub/themes/
 sudo cp /etc/default/grub /etc/default/grub.bak
 sudo cp /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
 sudoedit /etc/default/grub</code></pre></div>
-      <p>In the editor, set these three lines and replace any existing ones with the same names. If <code>GRUB_TERMINAL_OUTPUT=console</code> is there, comment it out with a <code>#</code>, since a console-only terminal hides the theme.</p>
-      <div class="code"><pre><code>GRUB_THEME="/boot/grub/themes/monogrub/theme.txt"
+        <p>Set these three lines (comment out <code>GRUB_TERMINAL_OUTPUT=console</code> if present):</p>
+        <div class="code"><pre><code>GRUB_THEME="/boot/grub/themes/monogrub/theme.txt"
 GRUB_GFXMODE=1920x1080,auto
 GRUB_GFXPAYLOAD_LINUX=keep</code></pre></div>
-      <p>The icons for Advanced options, UEFI Firmware Settings and snapshots need a class on those menu entries. This script adds it and shortens the Windows label. It copies every file it edits to <code>/etc/monogrub-backup</code> first, and it's safe to run again:</p>
-      <div class="code"><pre><code>sudo python3 system/grub/patch-entries.py</code></pre></div>
-      <p>Then rebuild the config:</p>
-      <div class="code"><pre><code>sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
-      <p>To undo it, copy the two <code>.bak</code> files back over their originals, put the <code>*.orig</code> files from <code>/etc/monogrub-backup</code> back in <code>/etc/grub.d</code> without the <code>.orig</code> suffix, then run <code>grub-mkconfig</code> again.</p>
-      <div class="callout">
-        <p>A <code>grub</code> package upgrade puts the stock <code>/etc/grub.d</code> scripts back. Run the patch script and <code>grub-mkconfig</code> again to get the icons back.</p>
-      </div>
-    </div>
+        <p>Patch entry icon classes and rebuild <code>grub.cfg</code>:</p>
+        <div class="code"><pre><code>sudo python3 system/grub/patch-entries.py
+sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
+      </section>
 
-    <div class="step">
-      <h2><span class="n">7</span>Log out and check</h2>
-      <p>Log out and back in (or reboot) so Plasma saves the new settings. Then check:</p>
-      <ol class="plain">
-        <li>Press <kbd>Meta</kbd> + <kbd>L</kbd>. You should see the custom lockscreen.</li>
-        <li>Press <kbd>Alt</kbd> + <kbd>Tab</kbd> for the Monochrome Strip switcher and <kbd>Alt</kbd> + <kbd>Space</kbd> for the Pill Runner.</li>
-        <li>Adjust volume or brightness to see the custom dark-blur OSD card, and play music to see the top-bar Media Pill.</li>
-        <li>Open Konsole and run <code>fastfetch</code>. The logo should draw without errors.</li>
-        <li>Open the logout dialog from the application menu to see the custom logout screen.</li>
-      </ol>
-      <p>If something looks off, restore the file from the backup folder you noted in step 1.</p>
+      <section class="step" id="step-7">
+        <h2><span class="n">07</span>Log out and verify</h2>
+        <p>Log out and back in (or reboot) so Plasma saves the new setup, then check:</p>
+        <ol class="plain">
+          <li>Press <kbd>Meta</kbd> + <kbd>L</kbd> to verify the custom lockscreen.</li>
+          <li>Press <kbd>Alt</kbd> + <kbd>Tab</kbd> for the Monochrome Strip switcher and <kbd>Alt</kbd> + <kbd>Space</kbd> for the Pill Runner.</li>
+          <li>Adjust volume or brightness for the custom dark-blur OSD, and play media to see the centered top-bar Media Pill.</li>
+          <li>Open Konsole or Kitty and run <code>fastfetch</code>.</li>
+          <li>Open the logout dialog to verify the custom logout screen.</li>
+        </ol>
+      </section>
     </div>
   </main>
 
   <footer>
-    <div class="wrap">
-      <a href="./index.html">Back to the overview</a>
-      <a href="https://github.com/esrahmn/monochrome-plasma">Source code</a>
+    <div class="wrap foot">
+      <span class="foot-brand"><span class="mark mark-sm" aria-hidden="true"></span>Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
+      <div class="foot-links">
+        <a href="./index.html">Overview</a>
+        <a href="./manual-install.html">Manual Guide</a>
+        <a href="./nix.html">NixOS Module</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
+      </div>
     </div>
   </footer>
+
   <script src="./site.js"></script>
 </body>
 </html>

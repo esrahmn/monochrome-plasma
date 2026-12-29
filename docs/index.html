@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monochrome Plasma: a black and white KDE Plasma 6 rice</title>
-  <meta name="description" content="A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Installs on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, with a NixOS module too. Desktop theme, lockscreen, logout screen, terminal config, and an installer that backs up what it replaces.">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Installs on Arch-based distros, Debian/Ubuntu, Fedora, openSUSE and NixOS.">
+  <meta name="theme-color" content="#070708">
   <meta property="og:title" content="Monochrome Plasma">
   <meta property="og:description" content="A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Installs on Arch-based distros, Debian/Ubuntu, Fedora, openSUSE and NixOS.">
   <meta property="og:image" content="https://esrahmn.github.io/monochrome-plasma/screenshots/rice.png">
@@ -18,129 +18,258 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="wrap bar">
-      <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Monochrome Plasma</a>
-              <nav aria-label="Main">
-          <a href="#install">Install</a>
-          <a href="#components">Components</a>
-          <a href="#nixos-nix">NixOS</a>
-          <a href="#screenshots">Screenshots</a>
-          <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
-        </nav>
+      <a class="brand" href="./index.html"><span class="mark" aria-hidden="true"></span>Monochrome Plasma</a>
+      <nav class="nav-pills" aria-label="Main">
+        <a href="./index.html" aria-current="page">Overview</a>
+        <a href="./manual-install.html">Manual</a>
+        <a href="./nix.html">NixOS</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub ↗</a>
+      </nav>
     </div>
   </header>
 
   <main id="main">
     <div class="hero" id="top">
       <div class="wrap">
-        <h1>Monochrome Plasma</h1>
-        <p class="lead">A black and white KDE Plasma 6 rice. Dark everywhere, nothing loud. Works on Arch-based distros, Debian/Ubuntu, Fedora and openSUSE, and there's a NixOS module too. Desktop, lockscreen, logout screen and terminal all get the same look, and the installer backs up whatever it replaces.</p>
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span>KDE Plasma 6 · Arch · Debian · Fedora · openSUSE · NixOS</div>
+        <h1>Dark everywhere,<br><span class="muted">nothing loud.</span></h1>
+        <p class="lead">A cohesive black-and-white KDE Plasma 6 rice — covering GRUB, 60fps Plymouth boot animation, MacSDDM, custom lockscreen and logout QML, dark-blur OSD, Alt+Tab switcher, Pill Runner, Media Pill, and terminal.</p>
         <div class="actions">
-          <a class="btn solid" href="#install">Install</a>
-          <a class="btn" href="https://github.com/esrahmn/monochrome-plasma">Source on GitHub</a>
-          <a class="btn" href="./nix.html">NixOS module</a>
+          <a class="btn solid" href="#install">Quick Install</a>
+          <a class="btn" href="./manual-install.html">Manual Guide</a>
+          <a class="btn" href="./nix.html">NixOS Module</a>
+          <a class="btn" href="#screenshots">Screenshots</a>
         </div>
         <figure>
-          <img src="./screenshots/rice.png" alt="The Monochrome Plasma rice" fetchpriority="high">
+          <img src="./screenshots/rice.png" alt="The Monochrome Plasma desktop rice" fetchpriority="high">
         </figure>
       </div>
     </div>
 
     <section id="install">
       <div class="wrap narrow">
-        <h2>Install</h2>
-        <p>You need sudo, git and internet. The installer checks <code>/etc/os-release</code> first, so it knows if you're on Arch, Debian/Ubuntu, Fedora or openSUSE before it touches anything, and it shows that in the menu header and the log. Then it opens a menu in your terminal and you pick what you want.</p>
-        <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
+        <div class="section-head">
+          <div>
+            <h2>Install</h2>
+            <p>Reads <code>/etc/os-release</code>, maps packages per distro family, and backs up every replaced file to <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</p>
+          </div>
+        </div>
+
+        <div data-tabs>
+          <div class="tabs" role="tablist" aria-label="Distributions">
+            <button class="tab-btn" type="button" role="tab" id="tab-arch" aria-selected="true" aria-controls="panel-arch" tabindex="0">Arch / CachyOS</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-debian" aria-selected="false" aria-controls="panel-debian" tabindex="-1">Debian / Ubuntu</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-fedora" aria-selected="false" aria-controls="panel-fedora" tabindex="-1">Fedora</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-suse" aria-selected="false" aria-controls="panel-suse" tabindex="-1">openSUSE</button>
+            <button class="tab-btn" type="button" role="tab" id="tab-nixos" aria-selected="false" aria-controls="panel-nixos" tabindex="-1">NixOS</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-arch" aria-labelledby="tab-arch">
+            <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
 cd monochrome-plasma
 ./install.sh</code></pre></div>
-        <p>Wanna peek first? Run <code>./install.sh --dry-run</code>. It shows what would change per component, and <code>--verbose</code> lists every path. Nothing gets written and sudo never runs.</p>
+            <p class="dim">Uses <code>pacman</code> plus <code>paru</code>/<code>yay</code> (builds <code>paru-bin</code> if missing). Supports all opt-in components including SDDM, GRUB, Plymouth and Krohnkite. Prefer copying by hand? See the <a href="./manual-install.html">manual guide</a>.</p>
+          </div>
 
-        <h3>What the installer does</h3>
-        <ol class="plain">
-          <li>Installs the packages you're missing: pacman plus an AUR helper on Arch-based distros, apt on Debian/Ubuntu, dnf on Fedora, zypper on openSUSE. No paru or yay on Arch? It builds paru-bin first.</li>
-          <li>Backs up every file it's about to replace to <code>~/.backup-monochrome-plasma-&lt;timestamp&gt;/</code>.</li>
-          <li>Copies the components you picked into your home folder. SDDM and GRUB go to <code>/usr</code>, <code>/etc</code> and <code>/boot</code> instead.</li>
-          <li>Doesn't reload anything by itself. Log out or reboot so Plasma saves the new layout, or pass <code>--reload</code> to restart KWin and plasmashell.</li>
-        </ol>
-        <p>Menu keys: <kbd>Space</kbd> toggles a component, <kbd>A</kbd> picks everything, <kbd>D</kbd> flips dry run, <kbd>V</kbd> shows file paths, <kbd>Enter</kbd> applies, <kbd>Q</kbd> quits.</p>
-        <p>Rather do it by hand? The <a href="./manual-install.html">manual guide</a> has every command for Arch. On Debian/Ubuntu, Fedora, openSUSE and NixOS, use the installer instead. Package names per distro are in the README.</p>
+          <div class="tab-panel" role="tabpanel" id="panel-debian" aria-labelledby="tab-debian" hidden>
+            <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
+cd monochrome-plasma
+./install.sh</code></pre></div>
+            <p class="dim">Maps packages to <code>apt</code>, compiles Darkly and Klassy from source, and fetches Nerd-patched JetBrains Mono into <code>~/.local/share/fonts</code>.</p>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-fedora" aria-labelledby="tab-fedora" hidden>
+            <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
+cd monochrome-plasma
+./install.sh</code></pre></div>
+            <p class="dim">Uses <code>dnf</code>, compiles Darkly and Klassy from source with <code>cmake(...)</code> build deps, and downloads Nerd JetBrains Mono and Bibata cursor automatically.</p>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-suse" aria-labelledby="tab-suse" hidden>
+            <div class="code"><pre><code>git clone https://github.com/esrahmn/monochrome-plasma.git
+cd monochrome-plasma
+./install.sh</code></pre></div>
+            <p class="dim">Installs via <code>zypper</code>, compiles Darkly and Klassy from source, and downloads missing font and cursor assets into <code>~/.local/share</code>.</p>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-nixos" aria-labelledby="tab-nixos" hidden>
+            <div class="code"><pre><code># flake.nix
+monochrome.url = "github:esrahmn/monochrome-plasma";
+
+# configuration.nix
+imports = [ inputs.monochrome.nixosModules.default ];
+monochrome.enable = true;</code></pre></div>
+            <p class="dim">Declarative NixOS and Home Manager modules with optional <code>apps</code>, <code>sddm</code>, <code>grub</code> and <code>plymouth</code> flags. Full setup on the <a href="./nix.html">NixOS page</a>.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <span class="callout-tag">TIP</span>
+          <p>Run <code>./install.sh --dry-run</code> first to simulate every target without writing files or calling sudo. Use <code>./install.sh --packages</code> to inspect your distro's package plan.</p>
+        </div>
+
+        <h3>Menu keys &amp; CLI flags</h3>
+        <p class="dim"><kbd>↑</kbd>/<kbd>↓</kbd> move · <kbd>Space</kbd> toggle · <kbd>A</kbd> select all · <kbd>D</kbd> dry run · <kbd>V</kbd> verbose · <kbd>Enter</kbd> apply · <kbd>R</kbd> reload KWin &amp; Plasma · <kbd>Q</kbd> quit.</p>
+
+        <dl class="rows">
+          <div class="row"><dt>--dry-run</dt><dd>Show what would change without modifying any file.</dd></div>
+          <div class="row"><dt>--cli</dt><dd>Use plain terminal output instead of the curses menu.</dd></div>
+          <div class="row"><dt>--all</dt><dd>Select every component except the classic wallpaper.</dd></div>
+          <div class="row"><dt>--include-sddm<br>--include-grub<br>--include-plymouth<br>--include-krohnkite</dt><dd>Pre-select individual opt-in components.</dd></div>
+          <div class="row"><dt>--wallpaper-classic</dt><dd>Use the original PNG wallpaper in the desktop layout.</dd></div>
+          <div class="row"><dt>--reload</dt><dd>Restart KWin, plasmashell and Pill Runner after installing.</dd></div>
+          <div class="row"><dt>--no-theme-build</dt><dd>Skip compiling Darkly and Klassy on non-Arch distros.</dd></div>
+        </dl>
       </div>
     </section>
 
     <section id="components">
-      <div class="wrap narrow">
-        <h2>Components</h2>
-        <p>Five components are on by default. The other five are opt-in.</p>
-        <div class="rows">
-          <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>MonoPlasma colors, Darkly widget style, Klassy window borders, shortcuts, cursor, GTK 3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p><span class="state">default</span></div>
-          <div class="row"><h3>Desktop layout</h3><p>Replaces your panels (with the centered Monochrome Media Pill) and pinned apps, and installs the apps it pins.</p><span class="state">default</span></div>
-          <div class="row"><h3>Lockscreen and logout</h3><p>Custom QML for the lockscreen and the logout prompt.</p><span class="state">default</span></div>
-          <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons, GTK theme, Plasma desktop theme, color schemes, Look-and-Feel, Monochrome Media Pill plasmoid, and OSD/Runner QML assets.</p><span class="state">default</span></div>
-          <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, plus a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
-          <div class="row"><h3>SDDM theme</h3><p>MacSDDM, written to <code>/usr/share/sddm/themes</code> and <code>/etc/sddm.conf.d</code>. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Touches <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>Plymouth boot theme</h3><p>60fps monochrome manga-panel boot animation written to <code>/usr/share/plymouth/themes/monochrome-plasma</code>, then activates it and rebuilds initramfs. Needs sudo.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>Krohnkite</h3><p>Copies the tiling script. The default Plasma + KWin component is what turns it on, so if you skip that one, enable Krohnkite yourself. If you don't pick Krohnkite, the installer first checks for a copy you already have (user or system-wide) before switching the setting off.</p><span class="state">opt-in</span></div>
-          <div class="row"><h3>Classic wallpaper</h3><p>Points the desktop layout at the original wallpaper instead of the new one.</p><span class="state">opt-in</span></div>
-        </div>
-        <div class="callout warn">
-          <p>Desktop layout is on by default and it replaces your panels. Untick it in the menu if you wanna keep yours.</p>
-        </div>
-        <div class="callout warn">
-          <p>GRUB edits can stop your machine from booting. The installer restores its backup if grub-mkconfig fails, and it skips the theme on systemd-boot, but do the dry run first anyway.</p>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Components</h2>
+            <p>Five default components build the full desktop experience. Five system-level extras stay opt-in.</p>
+          </div>
         </div>
 
+        <div class="bento">
+          <article class="card">
+            <div class="card-head"><h3>Plasma, KWin, GTK &amp; Klassy</h3><span class="badge solid">default</span></div>
+            <p>MonoPlasma colors, Darkly widget style, Klassy borders, shortcuts, Bibata cursor, GTK 3/4, plus custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p>
+          </article>
 
-        <h3>Command-line options</h3>
-        <div class="rows">
-          <dl class="row two"><dt>--dry-run</dt><dd>Show what would change. Nothing is written.</dd></dl>
-          <dl class="row two"><dt>--cli</dt><dd>Use plain prompts instead of the menu.</dd></dl>
-          <dl class="row two"><dt>--all</dt><dd>Select every component except the classic wallpaper.</dd></dl>
-          <dl class="row two"><dt>--include-sddm<br>--include-grub<br>--include-plymouth<br>--include-krohnkite</dt><dd>Pre-select that component.</dd></dl>
-          <dl class="row two"><dt>--wallpaper-classic</dt><dd>Use the original wallpaper in the desktop layout.</dd></dl>
-          <dl class="row two"><dt>--reload</dt><dd>Restart KWin and plasmashell when the install finishes.</dd></dl>
-          <dl class="row two"><dt>--verbose</dt><dd>Show per-file paths in the menu.</dd></dl>
+          <article class="card">
+            <div class="card-head"><h3>Desktop Layout &amp; Media Pill</h3><span class="badge solid">default</span></div>
+            <p>Top floating bar with the centered Monochrome Media Pill (grayscale cover art, hover controls, multi-player popup), bottom dock, and pinned apps.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Lockscreen &amp; Logout</h3><span class="badge solid">default</span></div>
+            <p>Custom QML liquid-glass lockscreen and monochrome logout dialog sharing Open Runde typography.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Icons &amp; Themes</h3><span class="badge solid">default</span></div>
+            <p>MonoPlasma icons, GTK theme, Plasma desktop theme, color schemes, Look-and-Feel, Media Pill plasmoid, and OSD/Runner QML assets.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Terminal &amp; CLI</h3><span class="badge solid">default</span></div>
+            <p>Kitty with EseaChrome theme, Fish shell, Starship prompt, Fastfetch, Cava visualizer, and a trimmed Konsole profile.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Plymouth Boot Theme</h3><span class="badge">opt-in</span></div>
+            <p>60fps monochrome manga-panel boot animation written to <code>/usr/share/plymouth/themes/monochrome-plasma</code>, then rebuilds initramfs via <code>plymouth-set-default-theme -R</code>.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>MacSDDM Login Theme</h3><span class="badge">opt-in</span></div>
+            <p>Installs MacSDDM to <code>/usr/share/sddm/themes</code> and activates it via <code>/etc/sddm.conf.d</code>. Requires sudo.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>MonoGrub Boot Theme</h3><span class="badge">opt-in</span></div>
+            <p>Monochrome glass GRUB theme with patched OS icons. Backs up <code>/etc/default/grub</code>, <code>grub.cfg</code> and <code>/etc/grub.d</code> before running <code>grub-mkconfig</code>.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Krohnkite Tiling</h3><span class="badge">opt-in</span></div>
+            <p>Installs the Krohnkite KWin tiling script. Auto-detects existing user or system-wide installs before changing KWin's toggle.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h3>Classic Wallpaper</h3><span class="badge">opt-in</span></div>
+            <p>Toggle-only option that points the desktop layout at the original PNG wallpaper instead of the newer default.</p>
+          </article>
         </div>
-        <p class="dim">No interactive terminal (like in a pipe)? It runs as a dry run. Add <code>--cli</code> to force a real install.</p>
 
-        <h3>Packages</h3>
-        <p>From the official repos (Arch-based):</p>
-        <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
+        <div class="wrap narrow" style="width:100%;margin-inline:0">
+          <div class="callout warn">
+            <span class="callout-tag">CAUTION</span>
+            <p>Desktop layout replaces your panels and pinned apps (untick it in the menu to keep yours). GRUB edits can affect booting — always run <code>--dry-run</code> first and keep a live USB handy.</p>
+          </div>
+
+          <h3>Arch base packages</h3>
+          <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
 fastfetch cava milou qt6-shadertools pyside6 inter-font ttf-jetbrains-mono-nerd</code></pre></div>
-        <p>From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>.</p>
-        <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs multilib and Claude Desktop comes from CachyOS, so anything your repos don't have gets skipped, and the installer tells you.</p>
-        <p>On other distros the installer picks the right package names for your family. The per-distro table is in the README.</p>
+          <p class="dim">From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>. Desktop layout also installs Dolphin, Discord, Steam, Claude Desktop, Google Chrome, Spotify and VS Code when available.</p>
+        </div>
       </div>
     </section>
 
     <section id="nixos-nix">
       <div class="wrap narrow">
         <h2>NixOS</h2>
-        <p>NixOS gets its own path: a flake with a NixOS module and a home-manager module. Setup, options and what the module can't do are on the <a href="./nix.html">NixOS page</a>.</p>
+        <p class="dim">Monochrome Plasma ships first-class NixOS and Home Manager modules from the root flake, plus standalone <code>#sddm-theme</code> and <code>#plymouth-theme</code> packages.</p>
+        <a class="btn" href="./nix.html">Read the NixOS guide →</a>
       </div>
     </section>
 
     <section id="screenshots">
       <div class="wrap">
-        <h2>Screenshots</h2>
+        <div class="section-head">
+          <div>
+            <h2>Screenshots</h2>
+            <p>Click any screenshot to inspect it full size.</p>
+          </div>
+        </div>
+
         <div class="shots">
-          <figure><img src="./screenshots/desktop.png" alt="The Monochrome Plasma desktop" loading="lazy"><figcaption>Desktop</figcaption></figure>
-          <figure><img src="./screenshots/lockscreen-preview.png" alt="The custom lockscreen" loading="lazy"><figcaption>Lockscreen</figcaption></figure>
-          <figure><img src="./screenshots/logout.png" alt="The custom logout screen" loading="lazy"><figcaption>Logout screen</figcaption></figure>
-          <figure class="wide"><img src="./screenshots/rice.png" alt="The Monochrome Plasma rice" loading="lazy"><figcaption>Rice</figcaption></figure>
+          <figure class="wide">
+            <button type="button" class="shot-trigger" data-caption="Monochrome Plasma Desktop">
+              <img src="./screenshots/desktop.png" alt="The Monochrome Plasma desktop" loading="lazy">
+              <span class="shot-meta"><span>Desktop</span><span class="zoom-hint">Zoom ↗</span></span>
+            </button>
+          </figure>
+          <figure>
+            <button type="button" class="shot-trigger" data-caption="Custom Liquid-Glass Lockscreen">
+              <img src="./screenshots/lockscreen-preview.png" alt="The custom lockscreen" loading="lazy">
+              <span class="shot-meta"><span>Lockscreen</span><span class="zoom-hint">Zoom ↗</span></span>
+            </button>
+          </figure>
+          <figure>
+            <button type="button" class="shot-trigger" data-caption="Custom Logout Prompt">
+              <img src="./screenshots/logout.png" alt="The custom logout screen" loading="lazy">
+              <span class="shot-meta"><span>Logout</span><span class="zoom-hint">Zoom ↗</span></span>
+            </button>
+          </figure>
+          <figure class="wide">
+            <button type="button" class="shot-trigger" data-caption="Full Monochrome Plasma Rice">
+              <img src="./screenshots/rice.png" alt="The Monochrome Plasma rice" loading="lazy">
+              <span class="shot-meta"><span>Rice overview</span><span class="zoom-hint">Zoom ↗</span></span>
+            </button>
+          </figure>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">
-      <span>Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a></span>
-      <a href="https://github.com/esrahmn/monochrome-plasma">Source code</a>
-      <a href="./nix.html">NixOS module</a>
+    <div class="wrap foot">
+      <span class="foot-brand"><span class="mark mark-sm" aria-hidden="true"></span>Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
+      <div class="foot-links">
+        <a href="./index.html">Overview</a>
+        <a href="./manual-install.html">Manual Guide</a>
+        <a href="./nix.html">NixOS Module</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
+      </div>
     </div>
   </footer>
+
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-head">
+      <span id="lightbox-title">Screenshot</span>
+      <button type="button" class="lightbox-close">Close · Esc</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </dialog>
+
   <script src="./site.js"></script>
 </body>
 </html>
