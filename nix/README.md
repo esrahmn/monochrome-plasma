@@ -42,7 +42,7 @@ The same path works for `nix/home.nix` inside a home-manager configuration.
 | `monochrome.apps` | `true` | Adds Dolphin, Discord and Steam to the taskbar set. Discord and Steam are unfree. |
 | `monochrome.sddm` | `false` | Installs the MacSDDM theme from `system/sddm` and selects it. |
 | `monochrome.grub` | `false` | Points `boot.loader.grub.theme` at `system/grub/themes/monogrub`. NixOS rebuilds `grub.cfg` itself, so the icon patches in `system/grub.d` do not apply. |
-| `monochrome.plymouth` | `false` | Enables Plymouth with the `monochrome-plasma` 60fps boot theme from `system/plymouth`. |
+| `monochrome.plymouth` | `false` | Enables Plymouth with the `monochrome-plasma` boot theme from `system/plymouth`. |
 
 ## Packages
 

@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=monochrome-plasma
-Description=Monochrome Plasma 60fps centered manga-panel boot animation
+Description=Monochrome Plasma lightweight centered manga-panel boot animation
 ModuleName=two-step
 
 [two-step]

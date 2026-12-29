@@ -98,7 +98,7 @@ monochrome.enable = true;
 | `monochrome.apps` | `true` | Dolphin, Discord and Steam alongside the base packages. |
 | `monochrome.sddm` | `false` | MacSDDM login theme, installed from `system/sddm`. |
 | `monochrome.grub` | `false` | MonoGrub boot theme through `boot.loader.grub.theme`. |
-| `monochrome.plymouth` | `false` | 60fps monochrome manga-panel Plymouth boot theme (`monochrome-plasma`). |
+| `monochrome.plymouth` | `false` | Lightweight monochrome manga-panel Plymouth boot theme (`monochrome-plasma`). |
 
 No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
 

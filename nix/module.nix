@@ -60,7 +60,7 @@ in
     plymouth = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable Plymouth with the monochrome-plasma 60fps boot animation theme.";
+      description = "Enable Plymouth with the monochrome-plasma boot animation theme.";
     };
   };
 

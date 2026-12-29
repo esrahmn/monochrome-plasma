@@ -1520,7 +1520,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="plymouth",
             title="Plymouth Boot Theme",
-            subtitle="60fps monochrome manga-panel boot animation (requires sudo)",
+            subtitle="Lightweight monochrome manga-panel boot animation (requires sudo)",
             note="Copies the monochrome-plasma Plymouth theme to /usr/share/plymouth/themes, backs up /etc/plymouth/plymouthd.conf, and runs plymouth-set-default-theme -R to rebuild initramfs.",
             scope_label="/usr/share/plymouth/themes & /etc/plymouth/",
             default_selected=False,

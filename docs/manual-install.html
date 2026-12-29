@@ -183,7 +183,7 @@ sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></
         <p class="dim">Undo by deleting <code>/etc/sddm.conf.d/90-macsddm.conf</code>.</p>
 
         <h3>Plymouth boot animation</h3>
-        <p>Installs the 60fps monochrome manga-panel boot animation and rebuilds initramfs (requires <code>plymouth</code> in <code>mkinitcpio</code> hooks):</p>
+        <p>Installs the lightweight monochrome manga-panel boot animation and rebuilds initramfs (requires <code>plymouth</code> in <code>mkinitcpio</code> hooks):</p>
         <div class="code"><pre><code>sudo cp -a system/plymouth/themes/monochrome-plasma /usr/share/plymouth/themes/
 sudo plymouth-set-default-theme -R monochrome-plasma</code></pre></div>
         <p class="dim">To revert on CachyOS: <code>sudo plymouth-set-default-theme -R cachyos-bootanimation</code>.</p>

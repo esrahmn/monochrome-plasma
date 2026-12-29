@@ -19,7 +19,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Monochrome Plasma 60fps manga-panel Plymouth boot theme";
+    description = "Monochrome Plasma lightweight manga-panel Plymouth boot theme";
     homepage = "https://github.com/esrahmn/monochrome-plasma";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
