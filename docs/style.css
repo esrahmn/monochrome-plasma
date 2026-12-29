@@ -117,17 +117,20 @@ a:hover {
 }
 
 .mark {
-  width: 16px;
-  height: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 50%;
-  background: linear-gradient(90deg, #fff 50%, #000 50%);
+  display: block;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 7px;
+  background: #060606;
+  object-fit: cover;
   flex-shrink: 0;
 }
 
 .mark-sm {
-  width: 13px;
-  height: 13px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
 }
 
 .nav-pills {

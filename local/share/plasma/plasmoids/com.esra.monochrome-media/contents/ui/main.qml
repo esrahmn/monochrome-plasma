@@ -1,6 +1,6 @@
 /*
     Monochrome Plasma — Progress Media Pill Plasmoid
-    Compact top-bar pill with hairline progress, grayscale art, hover controls,
+    Compact top-bar pill with hairline progress, natural album art, hover controls,
     and pure MonoPlasma dark-blur mini-player popup.
 */
 
@@ -114,7 +114,7 @@ PlasmoidItem {
 
         readonly property int pillHeight: Math.min(Math.max(22, height - 4), 26)
         readonly property int targetWidth: root.hasPlayer
-            ? Math.min(265, Math.max(116, Math.ceil(pillRow.implicitWidth) + 20))
+            ? Math.min(440, Math.max(230, Math.ceil(pillRow.implicitWidth) + 32))
             : 0
 
         Layout.minimumWidth: targetWidth
@@ -169,10 +169,10 @@ PlasmoidItem {
 
                 Behavior on opacity { NumberAnimation { duration: 140 } }
 
-                // Grayscale rounded album cover (or minimal note icon fallback)
+                // Natural rounded album cover (or minimal note icon fallback)
                 Item {
-                    Layout.preferredWidth: 16
-                    Layout.preferredHeight: 16
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
                     Layout.alignment: Qt.AlignVCenter
 
                     Rectangle {
@@ -191,7 +191,7 @@ PlasmoidItem {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         visible: false
-                        sourceSize: Qt.size(32, 32)
+                        sourceSize: Qt.size(36, 36)
                     }
 
                     Rectangle {
@@ -206,7 +206,6 @@ PlasmoidItem {
                         anchors.fill: parent
                         source: miniArt
                         visible: miniArt.status === Image.Ready
-                        saturation: -1.0
                         maskEnabled: true
                         maskSource: miniArtMask
                     }
@@ -225,7 +224,7 @@ PlasmoidItem {
                 // Track title
                 Text {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: 165
+                    Layout.maximumWidth: 320
                     Layout.alignment: Qt.AlignVCenter
                     text: root.trackTitle
                     textFormat: Text.PlainText
@@ -377,17 +376,17 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: fullRoot
 
-        Layout.minimumWidth: 310
-        Layout.preferredWidth: 320
-        Layout.maximumWidth: 340
-        Layout.minimumHeight: popupCol.implicitHeight + 28
-        Layout.preferredHeight: popupCol.implicitHeight + 28
+        Layout.minimumWidth: 350
+        Layout.preferredWidth: 368
+        Layout.maximumWidth: 390
+        Layout.minimumHeight: popupCol.implicitHeight + 36
+        Layout.preferredHeight: popupCol.implicitHeight + 36
 
         ColumnLayout {
             id: popupCol
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 14
+            anchors.margins: 18
+            spacing: 16
 
             // Multi-player switcher tabs (shown only when >1 player exists; row 0 is Auto multiplexer)
             Flickable {
@@ -439,22 +438,22 @@ PlasmoidItem {
                 }
             }
 
-            // Cover Art (grayscale monochrome) + Track Info
+            // Cover Art (natural colors from player) + Track Info
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                spacing: 16
 
                 Item {
-                    Layout.preferredWidth: 64
-                    Layout.preferredHeight: 64
+                    Layout.preferredWidth: 84
+                    Layout.preferredHeight: 84
                     Layout.alignment: Qt.AlignVCenter
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
+                        radius: 12
                         color: Qt.rgba(1, 1, 1, 0.07)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.12)
+                        border.color: Qt.rgba(1, 1, 1, 0.14)
                     }
 
                     Image {
@@ -464,13 +463,13 @@ PlasmoidItem {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         visible: false
-                        sourceSize: Qt.size(128, 128)
+                        sourceSize: Qt.size(168, 168)
                     }
 
                     Rectangle {
                         id: bigArtMask
                         anchors.fill: parent
-                        radius: 10
+                        radius: 12
                         visible: false
                         layer.enabled: true
                     }
@@ -479,15 +478,14 @@ PlasmoidItem {
                         anchors.fill: parent
                         source: bigArt
                         visible: bigArt.status === Image.Ready
-                        saturation: -1.0
                         maskEnabled: true
                         maskSource: bigArtMask
                     }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
+                        width: 34
+                        height: 34
                         visible: bigArt.status !== Image.Ready
                         source: "audio-x-generic"
                         isMask: true
@@ -509,7 +507,7 @@ PlasmoidItem {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
-                    spacing: 3
+                    spacing: 4
 
                     Text {
                         Layout.fillWidth: true
@@ -517,9 +515,9 @@ PlasmoidItem {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         font.family: root.uiFont
-                        font.pixelSize: 14
+                        font.pixelSize: 15
                         font.weight: Font.DemiBold
-                        color: Qt.rgba(1, 1, 1, 0.95)
+                        color: Qt.rgba(1, 1, 1, 0.96)
                     }
 
                     Text {
@@ -529,8 +527,8 @@ PlasmoidItem {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         font.family: root.regularUiFont
-                        font.pixelSize: 12
-                        color: Qt.rgba(1, 1, 1, 0.60)
+                        font.pixelSize: 13
+                        color: Qt.rgba(1, 1, 1, 0.64)
                     }
 
                     Text {
@@ -540,8 +538,8 @@ PlasmoidItem {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         font.family: root.regularUiFont
-                        font.pixelSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.34)
+                        font.pixelSize: 12
+                        color: Qt.rgba(1, 1, 1, 0.38)
                     }
                 }
             }
@@ -715,9 +713,9 @@ PlasmoidItem {
 
                 // Primary circular Play / Pause button
                 Rectangle {
-                    width: 38
-                    height: 38
-                    radius: 19
+                    width: 44
+                    height: 44
+                    radius: 22
                     color: playMouse.containsMouse ? "#ffffff" : Qt.rgba(0.95, 0.95, 0.96, 0.94)
                     opacity: root.player && root.player.canControl ? 1.0 : 0.35
 
@@ -725,7 +723,7 @@ PlasmoidItem {
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 18; height: 18
+                        width: 20; height: 20
                         source: root.isPlaying ? "media-playback-pause" : "media-playback-start"
                         isMask: true
                         color: "#0b0b0d"
