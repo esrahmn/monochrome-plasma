@@ -33,6 +33,7 @@ Options:
   --include-sddm      Select SDDM login theme + config
   --include-krohnkite Select Krohnkite tiling script
   --include-grub      Select GRUB boot theme (backs up bootloader files)
+  --include-plymouth  Select Plymouth boot animation theme (rebuilds initramfs)
   --all               Select every component except the classic wallpaper
   --wallpaper-classic Use the original wallpaper instead of the new default
   --reload           Restart KWin + plasmashell after a successful install
@@ -828,10 +829,15 @@ def install_assets(dry_run: bool, emit) -> None:
 
 def nixos_skip_component(key: str) -> bool:
     """System-level components NixOS takes from its own configuration."""
-    return key in ("sddm", "grub") and detect_family() == "nixos"
+    return key in ("sddm", "grub", "plymouth") and detect_family() == "nixos"
 
 
-def nixos_snippet_text(with_apps: bool, with_sddm: bool, with_grub: bool) -> str:
+def nixos_snippet_text(
+    with_apps: bool,
+    with_sddm: bool,
+    with_grub: bool,
+    with_plymouth: bool = False,
+) -> str:
     """Small file that switches on the module shipped in nix/module.nix."""
     def flag(value: bool) -> str:
         return "true" if value else "false"
@@ -851,6 +857,7 @@ def nixos_snippet_text(with_apps: bool, with_sddm: bool, with_grub: bool) -> str
             f"    apps = {flag(with_apps)};",
             f"    sddm = {flag(with_sddm)};",
             f"    grub = {flag(with_grub)};",
+            f"    plymouth = {flag(with_plymouth)};",
             "  };",
             "}",
             "",
@@ -865,6 +872,7 @@ def write_nixos_snippet(
     with_apps: bool = True,
     with_sddm: bool = False,
     with_grub: bool = False,
+    with_plymouth: bool = False,
 ) -> Path:
     path = repo_dir / "monochrome-plasma.nix"
     if dry_run:
@@ -872,7 +880,8 @@ def write_nixos_snippet(
         return path
 
     path.write_text(
-        nixos_snippet_text(with_apps, with_sddm, with_grub), encoding="utf-8"
+        nixos_snippet_text(with_apps, with_sddm, with_grub, with_plymouth),
+        encoding="utf-8",
     )
     emit(f"[NIXOS] wrote {path}")
     emit("[NIXOS] imports it, then run: sudo nixos-rebuild switch")
@@ -1207,6 +1216,56 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     return True
 
 
+def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
+    """Install the monochrome-plasma Plymouth boot theme and rebuild initramfs."""
+    src_theme = repo_dir / "system/plymouth/themes/monochrome-plasma"
+    dst_theme = Path("/usr/share/plymouth/themes/monochrome-plasma")
+    plymouth_conf = Path("/etc/plymouth/plymouthd.conf")
+
+    if not (src_theme / "monochrome-plasma.plymouth").is_file():
+        emit("[PLYMOUTH] theme files missing in repo; skipped.")
+        return False
+
+    if not shutil.which("plymouth-set-default-theme"):
+        emit("[PLYMOUTH] plymouth-set-default-theme not found; install plymouth first.")
+        return False
+
+    if dry_run:
+        emit(f"[PLYMOUTH] would copy {src_theme.name} -> {dst_theme}")
+        if plymouth_conf.exists():
+            emit(f"[PLYMOUTH] would back up {plymouth_conf}")
+        emit("[PLYMOUTH] would run plymouth-set-default-theme -R monochrome-plasma")
+        return True
+
+    conf_backed_up = False
+    if plymouth_conf.exists():
+        conf_backed_up = backup_path(plymouth_conf, backup_dir, elevate_cmd="sudo")
+    if target_exists(dst_theme):
+        backup_path(dst_theme, backup_dir, elevate_cmd="sudo")
+
+    copy_sudo(src_theme, dst_theme, "sudo")
+    emit("[PLYMOUTH] copied monochrome-plasma theme; rebuilding initramfs...")
+
+    res = subprocess.run(
+        ["sudo", "plymouth-set-default-theme", "-R", "monochrome-plasma"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        emit("[PLYMOUTH] plymouth-set-default-theme -R failed; restoring previous config.")
+        if conf_backed_up:
+            rel_conf = plymouth_conf.relative_to("/")
+            saved = backup_dir / "system" / rel_conf
+            if saved.exists():
+                subprocess.run(["sudo", "cp", "-a", str(saved), str(plymouth_conf)], check=False)
+        return False
+
+    emit("[PLYMOUTH] monochrome-plasma active and initramfs rebuilt.")
+    return True
+
+
 def build_groups(repo_dir: Path) -> List[ComponentGroup]:
     home = Path.home()
 
@@ -1370,6 +1429,18 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             )
         )
 
+    plymouth_targets = []
+    plymouth_theme_src = repo_dir / "system/plymouth/themes/monochrome-plasma"
+    if (plymouth_theme_src / "monochrome-plasma.plymouth").is_file():
+        plymouth_targets.append(
+            TargetItem(
+                "system/plymouth/themes/monochrome-plasma",
+                Path("/usr/share/plymouth/themes/monochrome-plasma"),
+                is_sudo=True,
+                special="plymouth",
+            )
+        )
+
     groups = [
         ComponentGroup(
             key="plasma_core",
@@ -1444,6 +1515,16 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             default_selected=False,
             requires_sudo=True,
             targets=grub_targets,
+        ),
+        ComponentGroup(
+            key="plymouth",
+            title="Plymouth Boot Theme",
+            subtitle="60fps monochrome manga-panel boot animation (requires sudo)",
+            note="Copies the monochrome-plasma Plymouth theme to /usr/share/plymouth/themes, backs up /etc/plymouth/plymouthd.conf, and runs plymouth-set-default-theme -R to rebuild initramfs.",
+            scope_label="/usr/share/plymouth/themes & /etc/plymouth/",
+            default_selected=False,
+            requires_sudo=True,
+            targets=plymouth_targets,
         ),
         ComponentGroup(
             key="krohnkite",
@@ -1918,6 +1999,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
     inc_sddm = "--include-sddm" in args or all_requested
     inc_krohnkite = "--include-krohnkite" in args or all_requested
     inc_grub = "--include-grub" in args or all_requested
+    inc_plymouth = "--include-plymouth" in args or all_requested
     reload_requested = "--reload" in args
 
     groups = build_groups(repo_dir)
@@ -1926,6 +2008,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         "sddm": inc_sddm,
         "krohnkite": inc_krohnkite,
         "grub": inc_grub,
+        "plymouth": inc_plymouth,
     }
     selected_groups = [
         g for g in groups if g.default_selected or include_flags.get(g.key, False)
@@ -1981,6 +2064,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
             any(g.key == "desktop_layout" for g in selected_groups),
             any(g.key == "sddm" for g in selected_groups),
             any(g.key == "grub" for g in selected_groups),
+            any(g.key == "plymouth" for g in selected_groups),
         )
 
     if not dry_run and any(g.requires_sudo for g in selected_groups):
@@ -2015,10 +2099,12 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                 exists = target_exists(dst)
 
                 if dry_run:
-                    grub_ok = True
+                    special_ok = True
                     if item.special == "grub":
-                        grub_ok = install_grub(repo_dir, backup_dir, True, print)
-                    if grub_ok:
+                        special_ok = install_grub(repo_dir, backup_dir, True, print)
+                    elif item.special == "plymouth":
+                        special_ok = install_plymouth(repo_dir, backup_dir, True, print)
+                    if special_ok:
                         if exists:
                             total_backed += 1
                             grp_backed += 1
@@ -2030,6 +2116,12 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
                 else:
                     if item.is_sudo and item.special == "grub":
                         if install_grub(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m")):
+                            total_applied += 1
+                            grp_applied += 1
+                        else:
+                            failed = True
+                    elif item.is_sudo and item.special == "plymouth":
+                        if install_plymouth(repo_dir, backup_dir, False, lambda m: print(f"  \033[90m{m}\033[0m")):
                             total_applied += 1
                             grp_applied += 1
                         else:
@@ -2136,6 +2228,10 @@ class TuiInstaller:
         if "--include-grub" in args:
             for index, group in enumerate(self.groups):
                 if group.key == "grub":
+                    self.selected[index] = True
+        if "--include-plymouth" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "plymouth":
                     self.selected[index] = True
         self.current = 0
         self.dry_run = "--dry-run" in args
@@ -2574,6 +2670,7 @@ class TuiInstaller:
                 with_apps,
                 any(group.key == "sddm" for group in groups),
                 any(group.key == "grub" for group in groups),
+                any(group.key == "plymouth" for group in groups),
             )
             self.draw()
 
@@ -2621,25 +2718,31 @@ class TuiInstaller:
                         if exists:
                             self.backed += 1
                             group_backed += 1
-                        grub_ok = True
+                        special_ok = True
                         if item.special == "grub":
-                            grub_ok = install_grub(
+                            special_ok = install_grub(
                                 self.repo_dir, self.backup_dir, True, lambda m: self.log.append(m)
                             )
-                        if grub_ok:
+                        elif item.special == "plymouth":
+                            special_ok = install_plymouth(
+                                self.repo_dir, self.backup_dir, True, lambda m: self.log.append(m)
+                            )
+                        if special_ok:
                             self.applied += 1
                             group_applied += 1
                     else:
-                        if item.special != "grub" and backup_path(
+                        if item.special not in ("grub", "plymouth") and backup_path(
                             dst,
                             self.backup_dir,
                             elevate_cmd="sudo" if item.is_sudo else "",
                         ):
                             self.backed += 1
                             group_backed += 1
-                        grub_ok = True
+                        special_ok = True
                         if item.special == "grub":
-                            grub_ok = install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
+                            special_ok = install_grub(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
+                        elif item.special == "plymouth":
+                            special_ok = install_plymouth(self.repo_dir, self.backup_dir, False, lambda m: self.log.append(m))
                         elif item.is_sudo:
                             copy_sudo(src, dst, "sudo")
                         elif item.special == "lockscreen_theme":
@@ -2648,7 +2751,7 @@ class TuiInstaller:
                             install_plasma_shell(src, dst)
                         else:
                             copy_regular(src, dst, item.src_rel)
-                        if grub_ok:
+                        if special_ok:
                             self.applied += 1
                             group_applied += 1
                         else:

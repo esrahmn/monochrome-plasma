@@ -14,6 +14,7 @@ let
   repo = ../.;
 
   sddmTheme = pkgs.callPackage ./sddm-theme.nix { };
+  plymouthTheme = pkgs.callPackage ./plymouth-theme.nix { };
 
   basePackages = with pkgs; [
     kitty
@@ -55,6 +56,12 @@ in
       default = false;
       description = "Use the MonoGrub boot theme. NixOS rebuilds grub.cfg, so the icon patches from system/grub.d do not apply.";
     };
+
+    plymouth = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable Plymouth with the monochrome-plasma 60fps boot animation theme.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -71,5 +78,10 @@ in
 
     services.displayManager.sddm.theme = lib.mkIf cfg.sddm "MacSDDM";
     boot.loader.grub.theme = lib.mkIf cfg.grub (repo + "/system/grub/themes/monogrub");
+    boot.plymouth = lib.mkIf cfg.plymouth {
+      enable = true;
+      theme = "monochrome-plasma";
+      themePackages = [ plymouthTheme ];
+    };
   };
 }

@@ -25,6 +25,7 @@
               monochrome.enable = true;
               monochrome.sddm = true;
               monochrome.grub = true;
+              monochrome.plymouth = true;
               nixpkgs.config.allowUnfree = true;
               fileSystems."/" = {
                 device = "/dev/null";
@@ -70,6 +71,7 @@
         in
         {
           sddm-theme = pkgs.callPackage ./nix/sddm-theme.nix { };
+          plymouth-theme = pkgs.callPackage ./nix/plymouth-theme.nix { };
         });
 
       checks = forAllSystems (system:

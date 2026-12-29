@@ -71,7 +71,7 @@ cd monochrome-plasma
     <section id="components">
       <div class="wrap narrow">
         <h2>Components</h2>
-        <p>Five components are on by default. The other four are opt-in.</p>
+        <p>Five components are on by default. The other five are opt-in.</p>
         <div class="rows">
           <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>MonoPlasma colors, Darkly widget style, Klassy window borders, shortcuts, cursor, GTK 3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p><span class="state">default</span></div>
           <div class="row"><h3>Desktop layout</h3><p>Replaces your panels (with the centered Monochrome Media Pill) and pinned apps, and installs the apps it pins.</p><span class="state">default</span></div>
@@ -80,6 +80,7 @@ cd monochrome-plasma
           <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, plus a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
           <div class="row"><h3>SDDM theme</h3><p>MacSDDM, written to <code>/usr/share/sddm/themes</code> and <code>/etc/sddm.conf.d</code>. Needs sudo.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Touches <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
+          <div class="row"><h3>Plymouth boot theme</h3><p>60fps monochrome manga-panel boot animation written to <code>/usr/share/plymouth/themes/monochrome-plasma</code>, then activates it and rebuilds initramfs. Needs sudo.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>Krohnkite</h3><p>Copies the tiling script. The default Plasma + KWin component is what turns it on, so if you skip that one, enable Krohnkite yourself. If you don't pick Krohnkite, the installer first checks for a copy you already have (user or system-wide) before switching the setting off.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>Classic wallpaper</h3><p>Points the desktop layout at the original wallpaper instead of the new one.</p><span class="state">opt-in</span></div>
         </div>
@@ -96,7 +97,7 @@ cd monochrome-plasma
           <dl class="row two"><dt>--dry-run</dt><dd>Show what would change. Nothing is written.</dd></dl>
           <dl class="row two"><dt>--cli</dt><dd>Use plain prompts instead of the menu.</dd></dl>
           <dl class="row two"><dt>--all</dt><dd>Select every component except the classic wallpaper.</dd></dl>
-          <dl class="row two"><dt>--include-sddm<br>--include-grub<br>--include-krohnkite</dt><dd>Pre-select that component.</dd></dl>
+          <dl class="row two"><dt>--include-sddm<br>--include-grub<br>--include-plymouth<br>--include-krohnkite</dt><dd>Pre-select that component.</dd></dl>
           <dl class="row two"><dt>--wallpaper-classic</dt><dd>Use the original wallpaper in the desktop layout.</dd></dl>
           <dl class="row two"><dt>--reload</dt><dd>Restart KWin and plasmashell when the install finishes.</dd></dl>
           <dl class="row two"><dt>--verbose</dt><dd>Show per-file paths in the menu.</dd></dl>

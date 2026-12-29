@@ -128,6 +128,7 @@ DIRS=(
     ".local/share/kwin/tabbox/monochrome_tabbox|local/share/kwin/tabbox/monochrome_tabbox"
     ".local/share/plasma/plasmoids/com.esra.monochrome-media|local/share/plasma/plasmoids/com.esra.monochrome-media"
     "/etc/sddm.conf.d|system/sddm/sddm.conf.d"
+    "/usr/share/plymouth/themes/monochrome-plasma|system/plymouth/themes/monochrome-plasma"
 )
 
 MERGED=(

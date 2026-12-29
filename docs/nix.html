@@ -52,6 +52,7 @@ monochrome.enable = true;</code></pre></div>
       <li><strong>Fonts</strong>: Nerd-patched JetBrains Mono and the Bibata cursor.</li>
       <li><strong>SDDM theme</strong>: MacSDDM, optional via <code>monochrome.sddm</code>. You can also build the theme as a standalone package without enabling the module.</li>
       <li><strong>GRUB theme</strong>: MonoGrub, optional via <code>monochrome.grub</code>.</li>
+      <li><strong>Plymouth boot theme</strong>: <code>monochrome-plasma</code> 60fps boot animation, optional via <code>monochrome.plymouth</code> (also exposed as <code>#plymouth-theme</code>).</li>
     </ul>
 
     <h2>Options</h2>
@@ -61,6 +62,7 @@ monochrome.enable = true;</code></pre></div>
       <div class="row two"><dt><code>monochrome.apps</code></dt><dd>Adds Dolphin, Discord and Steam to the taskbar set. Discord and Steam are unfree.</dd></div>
       <div class="row two"><dt><code>monochrome.sddm</code></dt><dd>Installs the MacSDDM theme from <code>system/sddm</code> and selects it.</dd></div>
       <div class="row two"><dt><code>monochrome.grub</code></dt><dd>Points <code>boot.loader.grub.theme</code> at <code>system/grub/themes/monogrub</code>. NixOS rebuilds <code>grub.cfg</code> itself, so the icon patches in <code>system/grub.d</code> don't apply.</dd></div>
+      <div class="row two"><dt><code>monochrome.plymouth</code></dt><dd>Enables Plymouth with the <code>monochrome-plasma</code> 60fps boot theme packaged from <code>system/plymouth</code>.</dd></div>
     </div>
 
     <h2>Standalone package</h2>

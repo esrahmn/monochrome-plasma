@@ -168,6 +168,12 @@ sudo mkdir -p /etc/sddm.conf.d
 sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></div>
       <p>To go back, delete <code>/etc/sddm.conf.d/90-macsddm.conf</code>.</p>
 
+      <h3>Plymouth boot animation</h3>
+      <p>Installs the 60fps monochrome manga-panel boot theme and rebuilds your initramfs (requires <code>plymouth</code> in your <code>mkinitcpio</code> hooks):</p>
+      <div class="code"><pre><code>sudo cp -a system/plymouth/themes/monochrome-plasma /usr/share/plymouth/themes/
+sudo plymouth-set-default-theme -R monochrome-plasma</code></pre></div>
+      <p>To revert on CachyOS, run <code>sudo plymouth-set-default-theme -R cachyos-bootanimation</code>.</p>
+
       <h3>GRUB boot theme</h3>
       <div class="callout warn">
         <p>A mistake here can leave your machine unable to boot. Only do this if GRUB is your bootloader. Check that <code>/etc/default/grub</code> exists and <code>command -v grub-mkconfig</code> prints a path. On systemd-boot, skip this part.</p>
