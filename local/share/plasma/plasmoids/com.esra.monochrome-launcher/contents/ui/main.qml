@@ -31,7 +31,6 @@ PlasmoidItem {
     property string activeSectionTitle: "Pinned"
     property string placesSubTab: "computer" // "computer" or "history"
     property string searchQuery: ""
-    property bool sessionMenuOpen: false
     property string viewMode: Plasmoid.configuration.viewMode || "grid"
 
     readonly property bool isSearching: searchQuery.trim().length > 0
@@ -151,7 +150,9 @@ PlasmoidItem {
 
     function selectSection(section, title, catRow) {
         root.searchQuery = "";
-        root.sessionMenuOpen = false;
+        if (root.fullRepresentationItem && root.fullRepresentationItem.closeMenus) {
+            root.fullRepresentationItem.closeMenus();
+        }
         root.activeSection = section;
         root.activeSectionTitle = title;
         root.activeCategoryRow = (catRow !== undefined) ? catRow : -1;
@@ -189,15 +190,16 @@ PlasmoidItem {
 
     onExpandedChanged: {
         if (root.expanded) {
-            root.sessionMenuOpen = false;
             root.searchQuery = "";
             if (rootModel.count === 0) {
                 rootModel.refresh();
             }
             focusSearchTimer.restart();
         } else {
-            root.sessionMenuOpen = false;
             root.searchQuery = "";
+            if (root.fullRepresentationItem && root.fullRepresentationItem.closeMenus) {
+                root.fullRepresentationItem.closeMenus();
+            }
         }
     }
 
@@ -258,25 +260,32 @@ PlasmoidItem {
             searchInput.forceActiveFocus();
         }
 
-        // Context menu for right-click Pin/Unpin + Desktop actions
-        QQC2.Menu {
+        function closeMenus() {
+            if (sessionMenu.visible) sessionMenu.close();
+            if (appContextMenu.visible) appContextMenu.close();
+        }
+
+        function toggleSessionMenu(anchorItem, xOff, yOff) {
+            if (sessionMenu.visible) {
+                sessionMenu.close();
+                return;
+            }
+            if (Date.now() - sessionMenu.lastClosedMs < 220) {
+                return;
+            }
+            sessionMenu.popup(anchorItem, xOff, yOff);
+        }
+
+        // Native Plasma context menu for right-click Pin/Unpin + Desktop actions
+        PlasmaComponents3.Menu {
             id: appContextMenu
             property var targetModel: null
             property int targetRow: -1
             property string targetFavId: ""
             property var extraActions: []
 
-            background: Rectangle {
-                implicitWidth: 200
-                radius: 12
-                color: Qt.rgba(0.08, 0.08, 0.09, 0.96)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.14)
-            }
-
-            QQC2.MenuItem {
+            PlasmaComponents3.MenuItem {
                 visible: appContextMenu.targetFavId.length > 0
-                height: visible ? implicitHeight : 0
                 text: root.isAppPinned(appContextMenu.targetFavId) ? "Unpin from Pinned" : "Pin to Pinned"
                 icon.name: root.isAppPinned(appContextMenu.targetFavId) ? "window-unpin" : "pin"
                 onTriggered: root.togglePin(appContextMenu.targetFavId)
@@ -284,9 +293,8 @@ PlasmoidItem {
 
             Repeater {
                 model: appContextMenu.extraActions || []
-                delegate: QQC2.MenuItem {
+                delegate: PlasmaComponents3.MenuItem {
                     visible: modelData && modelData.type !== "separator" && modelData.text && modelData.actionId !== "_kicker_favorite_remove" && modelData.actionId !== "_kicker_favorite_add" && modelData.actionId !== "_kicker_favorite_add_to_activity"
-                    height: visible ? implicitHeight : 0
                     text: modelData ? (modelData.text || "") : ""
                     icon.name: modelData ? (modelData.icon || "") : ""
                     onTriggered: {
@@ -295,6 +303,55 @@ PlasmoidItem {
                             if (ok) root.expanded = false;
                         }
                     }
+                }
+            }
+        }
+
+        // Native Plasma Session menu (Lock, Log Out, Switch User, Edit Applications)
+        PlasmaComponents3.Menu {
+            id: sessionMenu
+            property double lastClosedMs: 0
+            closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+            onClosed: lastClosedMs = Date.now()
+
+            PlasmaComponents3.MenuItem {
+                text: "Lock Screen"
+                icon.name: "system-lock-screen-symbolic"
+                enabled: session.canLock
+                onTriggered: {
+                    root.expanded = false;
+                    session.lock();
+                }
+            }
+
+            PlasmaComponents3.MenuItem {
+                text: "Log Out"
+                icon.name: "system-log-out-symbolic"
+                enabled: session.canLogout
+                onTriggered: {
+                    root.expanded = false;
+                    session.requestLogout();
+                }
+            }
+
+            PlasmaComponents3.MenuItem {
+                text: "Switch User"
+                icon.name: "system-switch-user-symbolic"
+                enabled: session.canSwitchUser
+                onTriggered: {
+                    root.expanded = false;
+                    session.switchUser();
+                }
+            }
+
+            PlasmaComponents3.MenuSeparator {}
+
+            PlasmaComponents3.MenuItem {
+                text: "Edit Applications..."
+                icon.name: "document-edit-symbolic"
+                onTriggered: {
+                    root.expanded = false;
+                    processRunner.runMenuEditor();
                 }
             }
         }
@@ -344,11 +401,11 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 46
                         radius: 12
-                        color: userHover.hovered || root.sessionMenuOpen
+                        color: userHover.hovered || sessionMenu.visible
                             ? Qt.rgba(1, 1, 1, 0.08)
                             : "transparent"
                         border.width: 1
-                        border.color: userHover.hovered || root.sessionMenuOpen
+                        border.color: userHover.hovered || sessionMenu.visible
                             ? Qt.rgba(1, 1, 1, 0.10)
                             : "transparent"
 
@@ -442,7 +499,7 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.sessionMenuOpen = !root.sessionMenuOpen
+                            onClicked: fullRoot.toggleSessionMenu(userCard, 0, userCard.height + 4)
                         }
                     }
 
@@ -641,7 +698,7 @@ PlasmoidItem {
                                 onClicked: parent.triggered()
                             }
 
-                            QQC2.ToolTip.visible: pHover.hovered && tipText.length > 0
+                            QQC2.ToolTip.visible: pHover.hovered && tipText.length > 0 && !highlighted
                             QQC2.ToolTip.delay: 400
                             QQC2.ToolTip.text: tipText
                         }
@@ -677,10 +734,11 @@ PlasmoidItem {
                         }
 
                         PowerBtn {
+                            id: sessionBtn
                             iconName: "application-menu"
                             tipText: "Session"
-                            highlighted: root.sessionMenuOpen
-                            onTriggered: root.sessionMenuOpen = !root.sessionMenuOpen
+                            highlighted: sessionMenu.visible
+                            onTriggered: fullRoot.toggleSessionMenu(sessionBtn, 0, -sessionMenu.implicitHeight - 6)
                         }
                     }
                 }
@@ -754,8 +812,8 @@ PlasmoidItem {
                                     }
 
                                     Keys.onEscapePressed: {
-                                        if (root.sessionMenuOpen) {
-                                            root.sessionMenuOpen = false;
+                                        if (sessionMenu.visible) {
+                                            sessionMenu.close();
                                         } else if (root.searchQuery.length > 0) {
                                             root.searchQuery = "";
                                         } else {
@@ -1123,7 +1181,7 @@ PlasmoidItem {
                             }
                         }
 
-                        // 3. APP GRID VIEW (4-Column Large MonoPlasma Cards)
+                        // 3. APP GRID VIEW (4-Column Large MonoPlasma Cards + Drag Reorder on Pinned)
                         GridView {
                             id: appGridView
                             anchors.fill: parent
@@ -1132,25 +1190,63 @@ PlasmoidItem {
                             boundsBehavior: Flickable.StopAtBounds
                             model: (!root.isSearching && root.activeSection !== "places") ? root.activeAppModel : null
 
+                            readonly property bool canReorder: !root.isSearching && root.activeSection === "pinned"
+                            property int dragIndex: -1
+                            property bool isDragging: false
+                            property int hoverIndex: -1
+                            property var dragIcon: ""
+                            property string dragLabel: ""
+                            property real ghostX: 0
+                            property real ghostY: 0
+
+                            interactive: !isDragging
                             readonly property int cols: 4
                             cellWidth: Math.floor((width - 6) / cols)
                             cellHeight: 114
+
+                            onVisibleChanged: {
+                                if (!visible) {
+                                    isDragging = false;
+                                    dragIndex = -1;
+                                    hoverIndex = -1;
+                                }
+                            }
+
+                            move: Transition {
+                                NumberAnimation { properties: "x,y"; duration: 140; easing.type: Easing.OutCubic }
+                            }
+                            displaced: Transition {
+                                NumberAnimation { properties: "x,y"; duration: 140; easing.type: Easing.OutCubic }
+                            }
 
                             QQC2.ScrollBar.vertical: QQC2.ScrollBar {
                                 policy: QQC2.ScrollBar.AsNeeded
                             }
 
                             delegate: Item {
+                                id: gridTile
                                 width: appGridView.cellWidth
                                 height: appGridView.cellHeight
+
+                                readonly property var appDecoration: model.decoration
+                                readonly property string appDisplay: model.display || ""
+                                readonly property string appFavoriteId: model.favoriteId || ""
+                                readonly property var appActions: model.hasActionList ? model.actionList : []
+                                readonly property bool isDraggedSlot: appGridView.isDragging && appGridView.dragIndex === index
+                                readonly property bool tileHovered: appGridView.canReorder
+                                    ? (!appGridView.isDragging && appGridView.hoverIndex === index)
+                                    : gridHover.hovered
+
+                                opacity: isDraggedSlot ? 0.0 : 1.0
+                                Behavior on opacity { NumberAnimation { duration: 100 } }
 
                                 Rectangle {
                                     anchors.fill: parent
                                     anchors.margins: 3
                                     radius: 14
-                                    color: gridHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
+                                    color: tileHovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
                                     border.width: 1
-                                    border.color: gridHover.hovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
+                                    border.color: tileHovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
 
                                     Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -1168,7 +1264,7 @@ PlasmoidItem {
                                             Layout.preferredHeight: 58
                                             source: model.decoration
                                             smooth: true
-                                            scale: gridHover.hovered ? 1.06 : 1.0
+                                            scale: tileHovered ? 1.06 : 1.0
 
                                             Behavior on scale {
                                                 NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
@@ -1186,14 +1282,18 @@ PlasmoidItem {
                                             wrapMode: Text.Wrap
                                             font.family: root.regularUiFont
                                             font.pixelSize: 12
-                                            color: gridHover.hovered ? Qt.rgba(1, 1, 1, 0.98) : Qt.rgba(1, 1, 1, 0.82)
+                                            color: tileHovered ? Qt.rgba(1, 1, 1, 0.98) : Qt.rgba(1, 1, 1, 0.82)
                                         }
                                     }
 
-                                    HoverHandler { id: gridHover }
+                                    HoverHandler {
+                                        id: gridHover
+                                        enabled: !appGridView.canReorder
+                                    }
 
                                     MouseArea {
                                         anchors.fill: parent
+                                        enabled: !appGridView.canReorder
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: (mouse) => {
@@ -1206,9 +1306,144 @@ PlasmoidItem {
                                     }
                                 }
                             }
+
+                            // View-level drag controller for Pinned Grid (immune to delegate recycling on moveRow)
+                            MouseArea {
+                                id: gridDragArea
+                                anchors.fill: parent
+                                anchors.rightMargin: 10
+                                visible: appGridView.canReorder
+                                enabled: appGridView.canReorder
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: appGridView.isDragging ? Qt.ClosedHandCursor : (appGridView.hoverIndex >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor)
+                                z: 10
+
+                                property int pressIndex: -1
+                                property real pressX: 0
+                                property real pressY: 0
+
+                                onWheel: (wheel) => { wheel.accepted = false; }
+
+                                onExited: {
+                                    if (!appGridView.isDragging) {
+                                        appGridView.hoverIndex = -1;
+                                    }
+                                }
+
+                                onPressed: (mouse) => {
+                                    const idx = appGridView.indexAt(mouse.x + appGridView.contentX, mouse.y + appGridView.contentY);
+                                    if (mouse.button === Qt.RightButton) {
+                                        if (idx >= 0) {
+                                            const item = appGridView.itemAtIndex(idx);
+                                            if (item) {
+                                                fullRoot.openAppContextMenu(item, root.activeAppModel, idx, item.appFavoriteId, item.appActions);
+                                            }
+                                        }
+                                        pressIndex = -1;
+                                        return;
+                                    }
+                                    pressIndex = idx;
+                                    pressX = mouse.x;
+                                    pressY = mouse.y;
+                                    appGridView.isDragging = false;
+                                    appGridView.dragIndex = idx;
+                                    if (idx >= 0) {
+                                        const item = appGridView.itemAtIndex(idx);
+                                        if (item) {
+                                            appGridView.dragIcon = item.appDecoration;
+                                            appGridView.dragLabel = item.appDisplay;
+                                        }
+                                    }
+                                }
+
+                                onPositionChanged: (mouse) => {
+                                    const idx = appGridView.indexAt(mouse.x + appGridView.contentX, mouse.y + appGridView.contentY);
+                                    if (!(mouse.buttons & Qt.LeftButton)) {
+                                        appGridView.hoverIndex = idx;
+                                        return;
+                                    }
+                                    if (pressIndex < 0) return;
+
+                                    if (!appGridView.isDragging) {
+                                        const dist = Math.hypot(mouse.x - pressX, mouse.y - pressY);
+                                        if (dist < 8) return;
+                                        appGridView.isDragging = true;
+                                    }
+
+                                    appGridView.ghostX = mouse.x - appGridView.cellWidth / 2;
+                                    appGridView.ghostY = mouse.y - appGridView.cellHeight / 2;
+
+                                    if (idx >= 0 && idx !== appGridView.dragIndex && rootModel.favoritesModel) {
+                                        rootModel.favoritesModel.moveRow(appGridView.dragIndex, idx);
+                                        appGridView.dragIndex = idx;
+                                    }
+                                }
+
+                                onReleased: (mouse) => {
+                                    if (mouse.button !== Qt.LeftButton) return;
+                                    const wasDragging = appGridView.isDragging;
+                                    const launchIdx = pressIndex;
+                                    appGridView.isDragging = false;
+                                    appGridView.dragIndex = -1;
+                                    pressIndex = -1;
+                                    if (!wasDragging && launchIdx >= 0) {
+                                        root.launchFromModel(root.activeAppModel, launchIdx);
+                                    }
+                                }
+
+                                onCanceled: {
+                                    appGridView.isDragging = false;
+                                    appGridView.dragIndex = -1;
+                                    pressIndex = -1;
+                                }
+                            }
+
+                            // Clean borderless floating icon + label while dragging
+                            Item {
+                                visible: appGridView.isDragging
+                                z: 20
+                                x: appGridView.ghostX
+                                y: appGridView.ghostY
+                                width: appGridView.cellWidth - 6
+                                height: appGridView.cellHeight - 6
+                                scale: 1.08
+                                opacity: 0.90
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    anchors.topMargin: 10
+                                    anchors.bottomMargin: 8
+                                    spacing: 8
+
+                                    Kirigami.Icon {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.preferredWidth: 58
+                                        Layout.preferredHeight: 58
+                                        source: appGridView.dragIcon
+                                        smooth: true
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignHCenter
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: appGridView.dragLabel
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 2
+                                        wrapMode: Text.Wrap
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 12
+                                        color: Qt.rgba(1, 1, 1, 0.96)
+                                    }
+                                }
+                            }
                         }
 
-                        // 4. APP LIST VIEW (Sleek 1-Column Detail List)
+                        // 4. APP LIST VIEW (Sleek 1-Column Detail List + Drag Reorder on Pinned)
                         ListView {
                             id: appListView
                             anchors.fill: parent
@@ -1218,17 +1453,54 @@ PlasmoidItem {
                             boundsBehavior: Flickable.StopAtBounds
                             model: (!root.isSearching && root.activeSection !== "places") ? root.activeAppModel : null
 
+                            readonly property bool canReorder: !root.isSearching && root.activeSection === "pinned"
+                            property int dragIndex: -1
+                            property bool isDragging: false
+                            property int hoverIndex: -1
+                            property var dragIcon: ""
+                            property string dragLabel: ""
+                            property real ghostY: 0
+
+                            interactive: !isDragging
+
+                            onVisibleChanged: {
+                                if (!visible) {
+                                    isDragging = false;
+                                    dragIndex = -1;
+                                    hoverIndex = -1;
+                                }
+                            }
+
+                            move: Transition {
+                                NumberAnimation { properties: "y"; duration: 140; easing.type: Easing.OutCubic }
+                            }
+                            displaced: Transition {
+                                NumberAnimation { properties: "y"; duration: 140; easing.type: Easing.OutCubic }
+                            }
+
                             QQC2.ScrollBar.vertical: QQC2.ScrollBar {
                                 policy: QQC2.ScrollBar.AsNeeded
                             }
 
                             delegate: Rectangle {
+                                id: listTile
                                 width: appListView.width - 4
                                 height: 48
                                 radius: 12
-                                color: listHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
+
+                                readonly property var appDecoration: model.decoration
+                                readonly property string appDisplay: model.display || ""
+                                readonly property string appFavoriteId: model.favoriteId || ""
+                                readonly property var appActions: model.hasActionList ? model.actionList : []
+                                readonly property bool isDraggedSlot: appListView.isDragging && appListView.dragIndex === index
+                                readonly property bool rowHovered: appListView.canReorder
+                                    ? (!appListView.isDragging && appListView.hoverIndex === index)
+                                    : listHover.hovered
+
+                                opacity: isDraggedSlot ? 0.0 : 1.0
+                                color: rowHovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
                                 border.width: 1
-                                border.color: listHover.hovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
+                                border.color: rowHovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
 
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -1277,16 +1549,20 @@ PlasmoidItem {
                                         Layout.preferredHeight: 14
                                         source: "go-next"
                                         isMask: true
-                                        opacity: listHover.hovered ? 0.65 : 0.0
+                                        opacity: rowHovered ? 0.65 : 0.0
                                         color: "#ffffff"
                                         Behavior on opacity { NumberAnimation { duration: 100 } }
                                     }
                                 }
 
-                                HoverHandler { id: listHover }
+                                HoverHandler {
+                                    id: listHover
+                                    enabled: !appListView.canReorder
+                                }
 
                                 MouseArea {
                                     anchors.fill: parent
+                                    enabled: !appListView.canReorder
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: (mouse) => {
@@ -1298,140 +1574,135 @@ PlasmoidItem {
                                     }
                                 }
                             }
+
+                            // View-level drag controller for Pinned List
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.rightMargin: 10
+                                visible: appListView.canReorder
+                                enabled: appListView.canReorder
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: appListView.isDragging ? Qt.ClosedHandCursor : (appListView.hoverIndex >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor)
+                                z: 10
+
+                                property int pressIndex: -1
+                                property real pressY: 0
+
+                                onWheel: (wheel) => { wheel.accepted = false; }
+
+                                onExited: {
+                                    if (!appListView.isDragging) {
+                                        appListView.hoverIndex = -1;
+                                    }
+                                }
+
+                                onPressed: (mouse) => {
+                                    const idx = appListView.indexAt(10, mouse.y + appListView.contentY);
+                                    if (mouse.button === Qt.RightButton) {
+                                        if (idx >= 0) {
+                                            const item = appListView.itemAtIndex(idx);
+                                            if (item) {
+                                                fullRoot.openAppContextMenu(item, root.activeAppModel, idx, item.appFavoriteId, item.appActions);
+                                            }
+                                        }
+                                        pressIndex = -1;
+                                        return;
+                                    }
+                                    pressIndex = idx;
+                                    pressY = mouse.y;
+                                    appListView.isDragging = false;
+                                    appListView.dragIndex = idx;
+                                    if (idx >= 0) {
+                                        const item = appListView.itemAtIndex(idx);
+                                        if (item) {
+                                            appListView.dragIcon = item.appDecoration;
+                                            appListView.dragLabel = item.appDisplay;
+                                        }
+                                    }
+                                }
+
+                                onPositionChanged: (mouse) => {
+                                    const idx = appListView.indexAt(10, mouse.y + appListView.contentY);
+                                    if (!(mouse.buttons & Qt.LeftButton)) {
+                                        appListView.hoverIndex = idx;
+                                        return;
+                                    }
+                                    if (pressIndex < 0) return;
+
+                                    if (!appListView.isDragging) {
+                                        if (Math.abs(mouse.y - pressY) < 8) return;
+                                        appListView.isDragging = true;
+                                    }
+
+                                    appListView.ghostY = mouse.y - 24;
+
+                                    if (idx >= 0 && idx !== appListView.dragIndex && rootModel.favoritesModel) {
+                                        rootModel.favoritesModel.moveRow(appListView.dragIndex, idx);
+                                        appListView.dragIndex = idx;
+                                    }
+                                }
+
+                                onReleased: (mouse) => {
+                                    if (mouse.button !== Qt.LeftButton) return;
+                                    const wasDragging = appListView.isDragging;
+                                    const launchIdx = pressIndex;
+                                    appListView.isDragging = false;
+                                    appListView.dragIndex = -1;
+                                    pressIndex = -1;
+                                    if (!wasDragging && launchIdx >= 0) {
+                                        root.launchFromModel(root.activeAppModel, launchIdx);
+                                    }
+                                }
+
+                                onCanceled: {
+                                    appListView.isDragging = false;
+                                    appListView.dragIndex = -1;
+                                    pressIndex = -1;
+                                }
+                            }
+
+                            Rectangle {
+                                visible: appListView.isDragging
+                                z: 20
+                                x: 0
+                                y: appListView.ghostY
+                                width: appListView.width - 4
+                                height: 48
+                                radius: 12
+                                color: Qt.rgba(1, 1, 1, 0.08)
+                                opacity: 0.90
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 12
+                                    spacing: 12
+
+                                    Kirigami.Icon {
+                                        Layout.preferredWidth: 32
+                                        Layout.preferredHeight: 32
+                                        source: appListView.dragIcon
+                                        smooth: true
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: appListView.dragLabel
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: root.uiFont
+                                        font.pixelSize: 13
+                                        font.weight: Font.Medium
+                                        color: Qt.rgba(1, 1, 1, 0.96)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // =====================================================================
-        // FLOATING SESSION POPUP OVERLAY (Option 1: Lock, Log Out, Switch User)
-        // =====================================================================
-        MouseArea {
-            anchors.fill: parent
-            visible: root.sessionMenuOpen
-            z: 20
-            onClicked: root.sessionMenuOpen = false
-        }
-
-        Rectangle {
-            id: sessionPopover
-            visible: root.sessionMenuOpen
-            z: 25
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: 12
-            anchors.bottomMargin: 52
-            width: 174
-            height: sessionCol.implicitHeight + 12
-            radius: 14
-            color: Qt.rgba(0.08, 0.08, 0.09, 0.96)
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.15)
-
-            ColumnLayout {
-                id: sessionCol
-                anchors.fill: parent
-                anchors.margins: 6
-                spacing: 2
-
-                component SessionAction: Rectangle {
-                    property string label: ""
-                    property string iconName: ""
-                    property bool enabledAction: true
-                    signal triggered()
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 32
-                    radius: 9
-                    opacity: enabledAction ? 1.0 : 0.32
-                    color: sHover.hovered && enabledAction ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 10
-
-                        Kirigami.Icon {
-                            Layout.preferredWidth: 15
-                            Layout.preferredHeight: 15
-                            source: iconName
-                            isMask: true
-                            color: Qt.rgba(1, 1, 1, 0.85)
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: label
-                            textFormat: Text.PlainText
-                            font.family: root.regularUiFont
-                            font.pixelSize: 12
-                            color: Qt.rgba(1, 1, 1, 0.92)
-                        }
-                    }
-
-                    HoverHandler { id: sHover }
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: parent.enabledAction
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            root.sessionMenuOpen = false;
-                            parent.triggered();
-                        }
-                    }
-                }
-
-                SessionAction {
-                    label: "Lock Screen"
-                    iconName: "system-lock-screen-symbolic"
-                    enabledAction: session.canLock
-                    onTriggered: {
-                        root.expanded = false;
-                        session.lock();
-                    }
-                }
-
-                SessionAction {
-                    label: "Log Out"
-                    iconName: "system-log-out-symbolic"
-                    enabledAction: session.canLogout
-                    onTriggered: {
-                        root.expanded = false;
-                        session.requestLogout();
-                    }
-                }
-
-                SessionAction {
-                    label: "Switch User"
-                    iconName: "system-switch-user-symbolic"
-                    enabledAction: session.canSwitchUser
-                    onTriggered: {
-                        root.expanded = false;
-                        session.switchUser();
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    Layout.rightMargin: 6
-                    Layout.topMargin: 2
-                    Layout.bottomMargin: 2
-                    height: 1
-                    color: Qt.rgba(1, 1, 1, 0.08)
-                }
-
-                SessionAction {
-                    label: "Edit Applications..."
-                    iconName: "document-edit-symbolic"
-                    onTriggered: {
-                        root.expanded = false;
-                        processRunner.runMenuEditor();
-                    }
-                }
-            }
-        }
     }
 }
