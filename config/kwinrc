@@ -3,29 +3,29 @@ LatencyPolicy=Low
 
 [Desktops]
 Id_1=50fd5586-ff34-49ff-a86d-8ddf7873096e
-Id_2=488bb8e9-c744-4163-ab1e-00ce88e716fe
+Id_2=c44db074-63e1-442c-87fa-41efdbdc90b0
 Id_3=a7c04978-6973-4ac6-940e-92a843fd3398
 Id_4=3d33f312-f0ef-4ff9-9439-4bde8e9e7f89
 Id_5=f5e6fdc1-a238-4780-b222-54b790dcb1fd
 Id_6=4e9ccc2a-913e-47b6-9e65-67ecf0117182
 Id_7=5ddc058b-7a75-4dec-891a-770481aacc3e
-Id_8=f239a6cc-83dc-417c-99a6-361df5cbfe41
-Id_9=682366bf-981c-44dc-81b0-b2307c553e54
+Id_8=682366bf-981c-44dc-81b0-b2307c553e54
+Id_9=066836b0-2e7c-4257-9138-3bcceabe07c7
 Name_1=1
 Name_2=2
 Name_3=3
 Name_4=4
 Name_5=music
 Name_6=game
-Name_7=server
-Name_8=\scode
-Name_9=other
+Name_7=code
+Name_8=server
+Name_9=\sother
 Number=9
 Rows=1
 
 [Effect-blur]
-BlurStrength=3
-NoiseStrength=1
+BlurStrength=2
+NoiseStrength=0
 Saturation=246
 
 [Effect-hyprkwinanimations]
@@ -57,7 +57,7 @@ floatDefaultWidth=100
 floatingLayoutEnabled=false
 focusMoveVDesktopsMeta=false
 focusMoveVDesktopsNormal=false
-ignoreClass=org.pulseaudio.pavucontrol, pavucontrol, pavucontrol-qt, systemsettings, org.kde.systemsettings, CachyOSHello, cachyos-hello, com.vysp3r.ProtonPlus, protonplus, org.kde.spectacle, org.kde.kcalc, org.kde.ark, org.kde.gwenview, org.kde.polkit-kde-authentication-agent-1, xdg-desktop-portal-kde, blueman-manager, nm-connection-editor, com.abdownloadmanager.MainKt, klassy-settings, org.kde.klassy.settings, org.kde.kwin_rules_dialog, kwin_rules_dialog, org.kde.kcmshell6, kcmshell6, kcm_kwinrules, org.kde.kcm_kwinrules
+ignoreClass=org.pulseaudio.pavucontrol, pavucontrol, pavucontrol-qt, systemsettings, org.kde.systemsettings, CachyOSHello, cachyos-hello, com.vysp3r.ProtonPlus, protonplus, org.kde.spectacle, org.kde.kcalc, org.kde.ark, org.kde.gwenview, org.kde.polkit-kde-authentication-agent-1, xdg-desktop-portal-kde, blueman-manager, nm-connection-editor, com.abdownloadmanager.MainKt, klassy-settings, org.kde.klassy.settings, org.kde.kwin_rules_dialog, kwin_rules_dialog, org.kde.kcmshell6, kcmshell6, kcm_kwinrules, org.kde.kcm_kwinrules, python3.13 assella
 ignoreTitle=Window Rules
 monocleMaximize=false
 movePointerOnFocus=true
@@ -73,6 +73,9 @@ stackedLayoutEnabled=false
 stairLayoutEnabled=false
 threeColumnLayoutEnabled=false
 tileLayoutOrder=2
+
+[TabBox]
+LayoutName=monochrome_tabbox
 
 [Windows]
 AllowTearing=true

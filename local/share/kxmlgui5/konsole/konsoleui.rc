@@ -1,8 +1,5 @@
 <?xml version='1.0'?>
 <!DOCTYPE gui SYSTEM 'kpartgui.dtd'>
-<!-- Pinned high on purpose: KXMLGUI only keeps a local override while its
-     version is not older than the one built into Konsole, and Konsole bumps
-     that number between releases. -->
 <gui name="konsole" version="9999">
  <MenuBar>
   <Menu name="file">
@@ -71,5 +68,5 @@
   <Action name="new-tab"/>
   <Action name="split-view"/>
  </ToolBar>
- <ActionProperties scheme="Default"/>
+ <ActionProperties/>
 </gui>

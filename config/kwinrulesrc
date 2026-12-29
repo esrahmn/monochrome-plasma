@@ -1,6 +1,20 @@
+[019e7f83-04bc-434c-9c16-7dbdc8f46a3b]
+Description=Application settings for antigravity-ide
+decorationpolicyrule=2
+desktops=5ddc058b-7a75-4dec-891a-770481aacc3e
+desktopsrule=2
+wmclass=antigravity-ide
+wmclassmatch=1
+
+[0fc491ee-2996-410c-bd2a-20e9cb8a1274]
+Description=Application settings for antigravity-app
+desktops=5ddc058b-7a75-4dec-891a-770481aacc3e
+desktopsrule=2
+wmclass=antigravity-app
+wmclassmatch=1
+
 [570f1177-64d7-4c1c-95c9-8587f3d97e9e]
 Description=steam & games
-adaptivesyncrule=2
 desktops=4e9ccc2a-913e-47b6-9e65-67ecf0117182
 desktopsrule=2
 opacityactiverule=2
@@ -26,6 +40,13 @@ opacityinactiverule=2
 wmclass=chrome google-chrome
 wmclasscomplete=true
 wmclassmatch=3
+
+[743a1636-4624-4b39-9386-cac3ec838072]
+Description=helium
+opacityactiverule=2
+opacityinactiverule=2
+wmclass=helium
+wmclassmatch=1
 
 [74ecc5cc-97e7-49d2-9dfc-5a890a871280]
 Description=code
@@ -53,7 +74,7 @@ wmclasscomplete=true
 wmclassmatch=3
 
 [General]
-Order=570f1177-64d7-4c1c-95c9-8587f3d97e9e,74ecc5cc-97e7-49d2-9dfc-5a890a871280,8344939f-5828-4300-9ee9-cfe9051adc99,5bed632b-076a-4f80-8381-e120b8d6180a,b2ea6bee-789a-451f-8aa9-7ce60535be45,6c198a06-228c-41b6-a7ba-b6d4a01f0ea5,89879ccc-6847-4adf-924e-6cd569d0ed1a
+Order=0fc491ee-2996-410c-bd2a-20e9cb8a1274,019e7f83-04bc-434c-9c16-7dbdc8f46a3b,570f1177-64d7-4c1c-95c9-8587f3d97e9e,74ecc5cc-97e7-49d2-9dfc-5a890a871280,8344939f-5828-4300-9ee9-cfe9051adc99,5bed632b-076a-4f80-8381-e120b8d6180a,743a1636-4624-4b39-9386-cac3ec838072,b2ea6bee-789a-451f-8aa9-7ce60535be45,6c198a06-228c-41b6-a7ba-b6d4a01f0ea5,89879ccc-6847-4adf-924e-6cd569d0ed1a
 
 [b2ea6bee-789a-451f-8aa9-7ce60535be45]
 Description=music

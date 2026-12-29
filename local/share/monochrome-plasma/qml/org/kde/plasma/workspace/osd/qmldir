@@ -1,0 +1,4 @@
+module org.kde.plasma.workspace.osd
+optional plugin plasmashell_osd
+Osd 1.0 Osd.qml
+OsdItem 1.0 OsdItem.qml

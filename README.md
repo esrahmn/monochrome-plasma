@@ -42,6 +42,17 @@ Log out or reboot after installing so Plasma saves the new layout.
 
 Full component list and screenshots: [showcase](https://esrahmn.github.io/monochrome-plasma/). Prefer copying files by hand? The [manual guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html) has every command.
 
+## Custom KDE components
+
+Alongside the MonoPlasma theme, icons, lockscreen and logout screen, the default install also ships four custom monochrome KDE Plasma 6 components:
+
+- **Monochrome OSD** — Compact dark-blur volume/brightness card (Plasma 6.8+ userspace QML override via `QML_IMPORT_PATH`, no root edits).
+- **Monochrome Strip (`Alt+Tab`)** — Horizontal 300px live-thumbnail KWin task switcher (`monochrome_tabbox`) with hover close button.
+- **Monochrome Pill Runner (`Alt+Space`)** — Minimal floating pill-to-card launcher backed by KDE's `Milou` / KRunner engine (`monochrome-runner.service`, requires `pyside6`; stock KRunner stays on `Alt+F2`).
+- **Monochrome Media Pill** — Centered top-bar progress pill (`com.esra.monochrome-media`) with grayscale album art, hover controls, multi-player switcher popup, and auto-hide when idle.
+
+Using **AB Download Manager** on Arch? `system/pacman/` also includes `abdm-monochrome-tray` and a pacman hook (`abdm-monochrome-tray.hook`) to automatically keep its tray icon monochrome after package upgrades.
+
 ## Installer keys
 
 `↑/↓` move, `Space` toggle, `A` select all, `D` dry run, `V` verbose, `Enter` apply, `R` reload KWin and Plasma after a live install, `Q` quit.

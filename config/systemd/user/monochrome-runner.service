@@ -1,0 +1,12 @@
+[Unit]
+Description=Monochrome Plasma Pill Runner
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+ExecStart=%h/.local/bin/monochrome-runner --daemon
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

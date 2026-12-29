@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "Esra"
+            }
+        ],
+        "Category": "Multimedia",
+        "Description": "Minimal monochrome progress media pill and mini-player for Monochrome Plasma.",
+        "EnabledByDefault": true,
+        "Icon": "media-playback-start",
+        "Id": "com.esra.monochrome-media",
+        "License": "GPL-3.0",
+        "Name": "Monochrome Media Pill",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

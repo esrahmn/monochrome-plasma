@@ -101,6 +101,12 @@ FILES=(
     ".local/share/kxmlgui5/konsole/konsoleui.rc|local/share/kxmlgui5/konsole/konsoleui.rc|pin_kxmlgui_version"
     ".local/share/kxmlgui5/konsole/sessionui.rc|local/share/kxmlgui5/konsole/sessionui.rc|pin_kxmlgui_version"
     ".local/share/applications/com.anthropic.Claude.desktop|local/share/applications/com.anthropic.Claude.desktop|-"
+    ".local/bin/monochrome-runner|local/bin/monochrome-runner|-"
+    ".config/systemd/user/monochrome-runner.service|config/systemd/user/monochrome-runner.service|-"
+    ".config/systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf|config/systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf|-"
+    ".config/environment.d/90-monochrome-osd.conf|config/environment.d/90-monochrome-osd.conf|-"
+    "/usr/local/bin/abdm-monochrome-tray|system/pacman/abdm-monochrome-tray|-"
+    "/etc/pacman.d/hooks/abdm-monochrome-tray.hook|system/pacman/abdm-monochrome-tray.hook|-"
     "/etc/default/grub|system/grub/grub|-"
 )
 
@@ -119,6 +125,8 @@ DIRS=(
     ".local/share/plasma/look-and-feel/com.esra.monochrome-plasma|local/share/plasma/look-and-feel/com.esra.monochrome-plasma"
     ".local/share/konsole|local/share/konsole"
     ".local/share/kwin/scripts/krohnkite|local/share/kwin/scripts/krohnkite"
+    ".local/share/kwin/tabbox/monochrome_tabbox|local/share/kwin/tabbox/monochrome_tabbox"
+    ".local/share/plasma/plasmoids/com.esra.monochrome-media|local/share/plasma/plasmoids/com.esra.monochrome-media"
     "/etc/sddm.conf.d|system/sddm/sddm.conf.d"
 )
 
@@ -136,6 +144,7 @@ NEVER=(
     "config/fish/functions/db-on.fish"
     "config/fish/functions/db-off.fish"
     "config/kitty/themes/noctalia.conf"
+    "local/share/monochrome-plasma/qml/org/kde/plasma/workspace/osd/libplasmashell_osd.so"
 )
 
 # ---------------------------------------------------------------------------
@@ -358,7 +367,7 @@ merge_dir() {
 drop_never() {
     local rel
     for rel in "${NEVER[@]}"; do
-        [ -e "$REPO/$rel" ] || continue
+        [ -e "$REPO/$rel" ] || [ -L "$REPO/$rel" ] || continue
         REMOVED=$((REMOVED + 1))
         note "- $rel"
         [ "$DRY_RUN" -eq 1 ] && continue

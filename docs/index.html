@@ -73,10 +73,10 @@ cd monochrome-plasma
         <h2>Components</h2>
         <p>Five components are on by default. The other four are opt-in.</p>
         <div class="rows">
-          <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>MonoPlasma colors, Darkly widget style, Klassy window borders, shortcuts, cursor, and GTK 3/4 settings.</p><span class="state">default</span></div>
-          <div class="row"><h3>Desktop layout</h3><p>Replaces your panels and pinned apps, and installs the apps it pins.</p><span class="state">default</span></div>
+          <div class="row"><h3>Plasma, KWin, GTK, Klassy</h3><p>MonoPlasma colors, Darkly widget style, Klassy window borders, shortcuts, cursor, GTK 3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.</p><span class="state">default</span></div>
+          <div class="row"><h3>Desktop layout</h3><p>Replaces your panels (with the centered Monochrome Media Pill) and pinned apps, and installs the apps it pins.</p><span class="state">default</span></div>
           <div class="row"><h3>Lockscreen and logout</h3><p>Custom QML for the lockscreen and the logout prompt.</p><span class="state">default</span></div>
-          <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons, GTK theme, Plasma desktop theme, color schemes and the Monochrome Plasma look-and-feel.</p><span class="state">default</span></div>
+          <div class="row"><h3>Icons and themes</h3><p>MonoPlasma icons, GTK theme, Plasma desktop theme, color schemes, Look-and-Feel, Monochrome Media Pill plasmoid, and OSD/Runner QML assets.</p><span class="state">default</span></div>
           <div class="row"><h3>Terminal</h3><p>Kitty with EseaChrome, Fish, Starship, Fastfetch, Cava, plus a Konsole profile with a trimmed menu bar.</p><span class="state">default</span></div>
           <div class="row"><h3>SDDM theme</h3><p>MacSDDM, written to <code>/usr/share/sddm/themes</code> and <code>/etc/sddm.conf.d</code>. Needs sudo.</p><span class="state">opt-in</span></div>
           <div class="row"><h3>GRUB theme</h3><p>MonoGrub glass boot theme with OS icons. Touches <code>/etc/default/grub</code> and the entries in <code>/etc/grub.d</code>, then runs grub-mkconfig. Needs sudo.</p><span class="state">opt-in</span></div>
@@ -106,7 +106,7 @@ cd monochrome-plasma
         <h3>Packages</h3>
         <p>From the official repos (Arch-based):</p>
         <div class="code"><pre><code>python plasma-desktop asciiquarium kde-gtk-config kitty konsole fish starship
-fastfetch cava milou qt6-shadertools inter-font ttf-jetbrains-mono-nerd</code></pre></div>
+fastfetch cava milou qt6-shadertools pyside6 inter-font ttf-jetbrains-mono-nerd</code></pre></div>
         <p>From the AUR: <code>klassy</code>, <code>darkly</code> (or <code>darkly-bin</code>) and <code>bibata-cursor-theme-bin</code>.</p>
         <p>The desktop layout also installs Dolphin, Discord, Steam and Claude Desktop from the repos, plus Google Chrome, Spotify and Visual Studio Code from the AUR. Steam needs multilib and Claude Desktop comes from CachyOS, so anything your repos don't have gets skipped, and the installer tells you.</p>
         <p>On other distros the installer picks the right package names for your family. The per-distro table is in the README.</p>

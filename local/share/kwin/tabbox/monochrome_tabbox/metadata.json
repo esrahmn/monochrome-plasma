@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "Esra"
+            }
+        ],
+        "Description": "Minimal monochrome horizontal thumbnail strip window switcher for Monochrome Plasma.",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "monochrome_tabbox",
+        "License": "GPL-3.0",
+        "Name": "Monochrome Strip"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

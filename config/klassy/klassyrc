@@ -54,6 +54,7 @@ LockFullHeightButtonSpacingLeftRight=true
 
 [Global]
 LookAndFeelSet=com.esra.monochrome-plasma
+MigratedPre674=true
 
 [ShadowStyle]
 ShadowSizeActive=ShadowNone
@@ -80,11 +81,11 @@ TitleSidePadding=2
 
 [Windeco]
 BoldButtonIcons=BoldIconsBold
-ButtonIconStyle=StyleArk
-ButtonShape=ShapeSmallCircle
+ButtonIconStyle=Ark
+ButtonShape=SmallCircle
 ColorizeWindowOutlineWithButton=false
 DrawTitleBarSeparator=false
-IconSize=IconSmall
+IconSize=Small
 MatchTitleBarToApplicationColor=true
 WindowCornerRadius=11.5
 
@@ -97,7 +98,8 @@ ExceptionPreset=
 ExceptionProgramNamePattern=
 ExceptionWindowPropertyPattern=org.kde.konsole
 ExceptionWindowPropertyType=0
-HideTitleBar=1
+HideTitleBar=0
+HideTitleBarChecked=true
 OpaqueTitleBar=false
 PreventApplyOpacityToHeader=false
 
@@ -110,17 +112,19 @@ ExceptionPreset=
 ExceptionProgramNamePattern=
 ExceptionWindowPropertyPattern=kitty
 ExceptionWindowPropertyType=0
-HideTitleBar=1
+HideTitleBar=0
+HideTitleBarChecked=true
 OpaqueTitleBar=false
 PreventApplyOpacityToHeader=false
 
 [WindowOutlineStyle]
+ColorizeWindowOutlineWithButton=false
 WindowOutlineContrastOpacityInactive=25
 WindowOutlineCustomColorActive=182,182,182
 WindowOutlineCustomColorInactive=182,182,182
-WindowOutlineCustomColorOpacityActive=90
-WindowOutlineCustomColorOpacityInactive=85
+WindowOutlineCustomColorOpacityActive=80
+WindowOutlineCustomColorOpacityInactive=80
 WindowOutlineShadowColorOpacity=15
-WindowOutlineStyleActive=WindowOutlineCustomColor
-WindowOutlineStyleInactive=WindowOutlineCustomColor
+WindowOutlineStyleActive=CustomColor
+WindowOutlineStyleInactive=CustomColor
 WindowOutlineThickness=1.2

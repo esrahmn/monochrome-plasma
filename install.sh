@@ -187,6 +187,12 @@ PACKAGE_TABLE = {
         "fedora": ["qt6-qtshadertools"],
         "suse": ["qt6-shadertools-devel"],
     },
+    "pyside6": {
+        "arch": ["pyside6"],
+        "debian": ["python3-pyside6.qtqml"],
+        "fedora": ["python3-pyside6"],
+        "suse": ["python3-pyside6"],
+    },
     "inter-font": {
         "arch": ["inter-font"],
         "debian": ["fonts-inter"],
@@ -278,13 +284,14 @@ BASE_PACKAGES = [
     "cava",
     "milou",
     "qt6-shadertools",
+    "pyside6",
     "inter-font",
     "jetbrains-mono",
     "darkly",
     "klassy",
     "bibata-cursor",
 ]
-OPTIONAL_PACKAGES = {"milou", "qt6-shadertools"}
+OPTIONAL_PACKAGES = {"milou", "qt6-shadertools", "pyside6"}
 
 # Apps pinned in the taskbar of the Desktop Layout. They are only installed when
 # that component is selected, so the launcher never shows dead icons.
@@ -1230,6 +1237,29 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
                 special="lockscreen_theme",
             )
         )
+    if (repo_dir / "local/share/kwin/tabbox/monochrome_tabbox").exists():
+        plasma_targets.append(
+            TargetItem(
+                "local/share/kwin/tabbox/monochrome_tabbox",
+                home / ".local/share/kwin/tabbox/monochrome_tabbox",
+            )
+        )
+    if (repo_dir / "local/bin/monochrome-runner").exists():
+        plasma_targets.append(
+            TargetItem(
+                "local/bin/monochrome-runner",
+                home / ".local/bin/monochrome-runner",
+            )
+        )
+    for unit_rel in (
+        "systemd/user/monochrome-runner.service",
+        "systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf",
+        "environment.d/90-monochrome-osd.conf",
+    ):
+        if (repo_dir / "config" / unit_rel).exists():
+            plasma_targets.append(
+                TargetItem(f"config/{unit_rel}", home / ".config" / unit_rel)
+            )
 
     krohnkite_targets = []
     if (repo_dir / "local/share/kwin/scripts/krohnkite").exists():
@@ -1275,6 +1305,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "color-schemes",
         "plasma/desktoptheme",
         "plasma/look-and-feel",
+        "plasma/plasmoids/com.esra.monochrome-media",
     ]
     theme_targets = [
         TargetItem(f"local/share/{sub}", home / ".local/share" / sub)
@@ -1343,9 +1374,9 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="plasma_core",
             title="Plasma + KWin + GTK + Klassy",
-            subtitle="KDE color schemes, window borders, shortcuts & GTK themes",
-            note="Applies monochrome color schemes, Klassy/Darkly window styles, cursor, and GTK-3/4 settings.",
-            scope_label="~/.config/ (Plasma, KWin, Klassy, Darkly, GTK)",
+            subtitle="Colors, borders, shortcuts, custom OSD, Alt+Tab & Pill Runner",
+            note="Applies monochrome color schemes, Klassy/Darkly window styles, cursor, GTK-3/4 settings, custom Glass Card OSD, Monochrome Strip Alt+Tab switcher, and Alt+Space Pill Runner.",
+            scope_label="~/.config/, ~/.local/bin/ & ~/.local/share/kwin/tabbox/",
             default_selected=True,
             targets=plasma_targets,
         ),
@@ -1379,9 +1410,9 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="themes",
             title="Icons + GTK + Colors + Plasma Themes",
-            subtitle="Monochrome Plasma icons/GTK theme, Macmono colors & desktop themes",
-            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, and Look-and-Feel.",
-            scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes)",
+            subtitle="Monochrome Plasma icons, themes, Media Pill & QML assets",
+            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, Look-and-Feel, Media Pill plasmoid, and OSD/Runner QML assets.",
+            scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes & plasmoids)",
             default_selected=True,
             targets=theme_targets,
         ),
@@ -1528,6 +1559,66 @@ def apply_gtk_gsettings() -> None:
     )
 
 
+def find_system_osd_plugin() -> Optional[Path]:
+    """Locate Plasma 6.8+'s native libplasmashell_osd.so across distro layouts."""
+    candidates: List[Path] = []
+    if shutil.which("qtpaths6"):
+        res = _run(["qtpaths6", "--query", "QT_INSTALL_QML"])
+        if res.returncode == 0 and res.stdout.strip():
+            candidates.append(
+                Path(res.stdout.strip())
+                / "org/kde/plasma/workspace/osd/libplasmashell_osd.so"
+            )
+    for base in (
+        "/usr/lib/qt6/qml",
+        "/usr/lib64/qt6/qml",
+        "/usr/lib/x86_64-linux-gnu/qt6/qml",
+        "/usr/lib/aarch64-linux-gnu/qt6/qml",
+    ):
+        candidates.append(Path(base) / "org/kde/plasma/workspace/osd/libplasmashell_osd.so")
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def configure_monochrome_extras(emit=print) -> None:
+    """Link the Plasma 6.8 OSD plugin and enable the Pill Runner user service."""
+    home = Path.home()
+    osd_dir = home / ".local/share/monochrome-plasma/qml/org/kde/plasma/workspace/osd"
+    osd_dropin = home / ".config/systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf"
+    osd_env = home / ".config/environment.d/90-monochrome-osd.conf"
+
+    if (osd_dir / "qmldir").is_file():
+        plugin = find_system_osd_plugin()
+        link = osd_dir / "libplasmashell_osd.so"
+        if plugin is not None:
+            if link.exists() or link.is_symlink():
+                link.unlink()
+            link.symlink_to(plugin)
+        else:
+            # Older Plasma (<6.8) does not ship libplasmashell_osd.so; remove the
+            # QML_IMPORT_PATH drop-in so plasmashell keeps using its stock OSD.
+            for p in (link, osd_dropin, osd_env):
+                if p.exists() or p.is_symlink():
+                    p.unlink()
+            emit("[OSD] Plasma < 6.8 detected; skipped QML OSD override")
+
+    runner_bin = home / ".local/bin/monochrome-runner"
+    if runner_bin.is_file():
+        runner_bin.chmod(0o755)
+
+    if shutil.which("systemctl"):
+        _run(["systemctl", "--user", "daemon-reload"])
+        runner_unit = home / ".config/systemd/user/monochrome-runner.service"
+        if runner_unit.is_file() and runner_bin.is_file():
+            has_pyside = _run(["python3", "-c", "import PySide6"]).returncode == 0
+            if has_pyside:
+                _run(["systemctl", "--user", "enable", "--now", "monochrome-runner.service"])
+            else:
+                emit("[RUNNER] PySide6 not installed; Alt+Space Pill Runner disabled")
+
+
 def reload_plasma_session(emit=print) -> bool:
     """Reconfigure KWin and restart plasmashell so new settings take effect."""
     ok = True
@@ -1549,6 +1640,13 @@ def reload_plasma_session(emit=print) -> bool:
             check=False,
         )
         ok = ok and result.returncode == 0
+        if (Path.home() / ".config/systemd/user/monochrome-runner.service").is_file():
+            subprocess.run(
+                ["systemctl", "--user", "restart", "monochrome-runner.service"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
     else:
         ok = False
     emit(
@@ -1984,6 +2082,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         else:
             print(f"Applied \033[1;37m{total_applied}\033[0m targets successfully.")
         apply_gtk_gsettings()
+        configure_monochrome_extras(lambda m: print(f"  \033[90m{m}\033[0m"))
         if total_backed > 0:
             print(f"Backup saved to: {short_path(backup_dir)}")
         if failed:
@@ -2576,6 +2675,7 @@ class TuiInstaller:
 
         if not self.failed and not self.dry_run:
             apply_gtk_gsettings()
+            configure_monochrome_extras(self.log.append)
 
         self.progress = 1.0
         self.finished = True

@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Monochrome Plasma — Pill Runner daemon and instant toggle client."""
+
+import ctypes
+import os
+import signal
+import socket
+import sys
+from pathlib import Path
+
+SOCK_PATH = os.path.join(
+    os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
+    "monochrome-runner.sock",
+)
+QML_PATH = Path.home() / ".local/share/monochrome-plasma/runner/PillRunner.qml"
+
+
+def send_command(cmd: str) -> bool:
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(1.0)
+            s.connect(SOCK_PATH)
+            s.sendall(cmd.encode("utf-8"))
+        return True
+    except OSError:
+        return False
+
+
+def run_daemon(open_immediately: bool = False) -> int:
+    import shiboken6
+    from PySide6.QtCore import QMetaObject, QObject, QRectF, QSocketNotifier, SLOT, Slot
+    from PySide6.QtDBus import QDBusConnection, QDBusMessage
+    from PySide6.QtGui import QGuiApplication, QPainterPath, QRegion
+    from PySide6.QtQml import QQmlApplicationEngine
+
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("monochrome-runner")
+    app.setDesktopFileName("monochrome-runner")
+    app.setQuitOnLastWindowClosed(False)
+
+    # Wake Qt event loop immediately on SIGINT/SIGTERM ONLY (ignore SIGCHLD from launched apps!)
+    sig_r, sig_w = socket.socketpair()
+    sig_r.setblocking(False)
+    sig_w.setblocking(False)
+    signal.set_wakeup_fd(sig_w.fileno(), warn_on_full_buffer=False)
+    signal.signal(signal.SIGINT, lambda *_: None)
+    signal.signal(signal.SIGTERM, lambda *_: None)
+
+    def handle_signal() -> None:
+        try:
+            data = sig_r.recv(64)
+        except OSError:
+            return
+        if signal.SIGINT.value in data or signal.SIGTERM.value in data:
+            app.quit()
+
+    sig_notifier = QSocketNotifier(sig_r.fileno(), QSocketNotifier.Type.Read)
+    sig_notifier.activated.connect(handle_signal)
+
+    blur_fn = None
+    try:
+        lib = ctypes.CDLL("libKF6WindowSystem.so.6")
+        blur_fn = lib._ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion
+        blur_fn.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_void_p]
+        blur_fn.restype = None
+    except Exception:
+        blur_fn = None
+
+    class RunnerBridge(QObject):
+        def __init__(self) -> None:
+            super().__init__()
+            self.window = None
+
+        @Slot(int, int, int, int, int)
+        def setBlurRect(self, x: int, y: int, w: int, h: int, radius: int) -> None:
+            if not self.window or blur_fn is None or w <= 0 or h <= 0:
+                return
+            path = QPainterPath()
+            path.addRoundedRect(QRectF(x, y, w, h), float(radius), float(radius))
+            region = QRegion(path.toFillPolygon().toPolygon())
+            w_ptr = shiboken6.getCppPointer(self.window)[0]
+            r_ptr = shiboken6.getCppPointer(region)[0]
+            blur_fn(w_ptr, True, r_ptr)
+
+        @Slot(str, str, "qlonglong")
+        def onGlobalShortcut(self, component: str, action: str, _timestamp: int) -> None:
+            if self.window and component == "monochrome-runner" and action == "toggle":
+                QMetaObject.invokeMethod(self.window, "toggleRunner")
+
+    bridge = RunnerBridge()
+    engine = QQmlApplicationEngine()
+    engine.addImportPath("/usr/lib/qt6/qml")
+    engine.rootContext().setContextProperty("runnerBridge", bridge)
+    engine.load(str(QML_PATH))
+
+    roots = engine.rootObjects()
+    if not roots:
+        print("Failed to load PillRunner.qml", file=sys.stderr)
+        return 1
+
+    window = roots[0]
+    bridge.window = window
+
+    # Register with KDE KGlobalAccel directly as an active client component
+    bus = QDBusConnection.sessionBus()
+    if bus.isConnected():
+        from PySide6.QtCore import QMetaType
+        from PySide6.QtDBus import QDBusArgument
+
+        action_id = [
+            "monochrome-runner",
+            "toggle",
+            "Monochrome Pill Runner",
+            "Toggle Pill Runner",
+        ]
+        reg = QDBusMessage.createMethodCall(
+            "org.kde.kglobalaccel",
+            "/kglobalaccel",
+            "org.kde.KGlobalAccel",
+            "doRegister",
+        )
+        reg.setArguments([action_id])
+        bus.call(reg)
+
+        # Pack ai ([Alt+Space]) and u (flags=0 Autoloading) for setShortcut(as, ai, u)
+        keys_arg = QDBusArgument()
+        keys_arg.beginArray(QMetaType.Type.Int.value)
+        keys_arg.appendVariant(134217760)  # Alt+Space (0x08000020)
+        keys_arg.endArray()
+
+        flags_arg = QDBusArgument()
+        qtdbus = ctypes.CDLL("libQt6DBus.so.6")
+        add_uint = qtdbus._ZN13QDBusArgumentlsEj
+        add_uint.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        add_uint.restype = ctypes.c_void_p
+        add_uint(shiboken6.getCppPointer(flags_arg)[0], 2)  # KGlobalAccel::SetPresent (keeps Autoloading)
+
+        set_sc = QDBusMessage.createMethodCall(
+            "org.kde.kglobalaccel",
+            "/kglobalaccel",
+            "org.kde.KGlobalAccel",
+            "setShortcut",
+        )
+        set_sc.setArguments([action_id, keys_arg, flags_arg])
+        reply = bus.call(set_sc)
+        if reply.type() == QDBusMessage.MessageType.ErrorMessage:
+            print("KGlobalAccel setShortcut error:", reply.errorMessage(), file=sys.stderr)
+
+        connected = bus.connect(
+            "org.kde.kglobalaccel",
+            "/component/monochrome_runner",
+            "org.kde.kglobalaccel.Component",
+            "globalShortcutPressed",
+            bridge,
+            SLOT("onGlobalShortcut(QString,QString,qlonglong)"),
+        )
+        if not connected:
+            print("Failed to connect KGlobalAccel globalShortcutPressed signal", file=sys.stderr)
+
+    # Clean stale socket and bind Unix listener for instant IPC toggle
+    if os.path.exists(SOCK_PATH):
+        try:
+            os.unlink(SOCK_PATH)
+        except OSError:
+            pass
+
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(SOCK_PATH)
+    os.chmod(SOCK_PATH, 0o600)
+    srv.listen(8)
+    srv.setblocking(False)
+
+    def handle_ipc() -> None:
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except BlockingIOError:
+                break
+            with conn:
+                data = conn.recv(64).decode("utf-8", errors="ignore").strip()
+            if data == "toggle":
+                QMetaObject.invokeMethod(window, "toggleRunner")
+            elif data == "open":
+                QMetaObject.invokeMethod(window, "openRunner")
+            elif data == "close":
+                QMetaObject.invokeMethod(window, "closeRunner")
+            elif data == "quit":
+                app.quit()
+
+    notifier = QSocketNotifier(srv.fileno(), QSocketNotifier.Type.Read)
+    notifier.activated.connect(handle_ipc)
+
+    if open_immediately:
+        QMetaObject.invokeMethod(window, "openRunner")
+
+    try:
+        return app.exec()
+    finally:
+        srv.close()
+        sig_r.close()
+        sig_w.close()
+        try:
+            os.unlink(SOCK_PATH)
+        except OSError:
+            pass
+
+
+def main() -> int:
+    arg = sys.argv[1] if len(sys.argv) > 1 else "--toggle"
+    if arg in ("--daemon", "-d"):
+        if send_command("ping"):
+            return 0
+        return run_daemon(open_immediately=False)
+    if arg in ("--open", "--close", "--quit"):
+        cmd = arg.lstrip("-")
+        if send_command(cmd):
+            return 0
+        if cmd == "open":
+            return run_daemon(open_immediately=True)
+        return 0
+    # Default: --toggle
+    if send_command("toggle"):
+        return 0
+    return run_daemon(open_immediately=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

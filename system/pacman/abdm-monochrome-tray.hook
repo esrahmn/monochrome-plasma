@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/app/resources-desktop-*.jar
+
+[Action]
+Description = Patching AB Download Manager tray icon to monochrome...
+When = PostTransaction
+Exec = /usr/local/bin/abdm-monochrome-tray

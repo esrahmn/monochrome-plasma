@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Patch AB Download Manager's hardcoded tray icon gradient to monochrome."""
+
+import glob
+import os
+import shutil
+import sys
+import tempfile
+import zipfile
+
+TARGET_CLASS = "com/abdownloadmanager/resources/icons/AppIconKt.class"
+PURPLE = bytes.fromhex("00000000ffc631ff")      # #C631FF
+CYAN = bytes.fromhex("00000000ff4dc4fe")        # #4DC4FE
+MONO_LIGHT = bytes.fromhex("00000000ffd0d0d0")  # #D0D0D0
+MONO_DARK = bytes.fromhex("00000000ff8c8c8c")   # #8C8C8C
+
+
+def patch_jar(jar_path: str) -> None:
+    try:
+        with zipfile.ZipFile(jar_path, "r") as zin:
+            if TARGET_CLASS not in zin.namelist():
+                return
+            cls_data = zin.read(TARGET_CLASS)
+    except (OSError, zipfile.BadZipFile) as exc:
+        print(f"[abdm-monochrome-tray] skipped {jar_path}: {exc}", file=sys.stderr)
+        return
+
+    p_cnt = cls_data.count(PURPLE)
+    c_cnt = cls_data.count(CYAN)
+
+    if p_cnt == 0 and c_cnt == 0:
+        if cls_data.count(MONO_LIGHT) >= 1 and cls_data.count(MONO_DARK) >= 1:
+            print(f"[abdm-monochrome-tray] already monochrome: {jar_path}")
+        else:
+            print(
+                f"[abdm-monochrome-tray] skipped {jar_path}: expected color bytes not found "
+                "(upstream icon format may have changed)"
+            )
+        return
+
+    if p_cnt != 1 or c_cnt != 1:
+        print(
+            f"[abdm-monochrome-tray] skipped {jar_path}: unexpected byte counts "
+            f"(purple={p_cnt}, cyan={c_cnt})"
+        )
+        return
+
+    jar_dir = os.path.dirname(os.path.abspath(jar_path))
+    fd, tmp_path = tempfile.mkstemp(prefix=".abdm-mono-", suffix=".jar", dir=jar_dir)
+    os.close(fd)
+
+    try:
+        with zipfile.ZipFile(jar_path, "r") as zin, zipfile.ZipFile(
+            tmp_path, "w", zipfile.ZIP_DEFLATED
+        ) as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename == TARGET_CLASS:
+                    data = data.replace(PURPLE, MONO_LIGHT, 1).replace(CYAN, MONO_DARK, 1)
+                zout.writestr(item, data)
+
+        with zipfile.ZipFile(tmp_path, "r") as zcheck:
+            bad = zcheck.testzip()
+            if bad is not None:
+                raise zipfile.BadZipFile(f"corrupt zip entry after patch: {bad}")
+            patched_cls = zcheck.read(TARGET_CLASS)
+            if patched_cls.count(MONO_LIGHT) != 1 or patched_cls.count(MONO_DARK) != 1:
+                raise RuntimeError("verification failed after patch")
+
+        shutil.copymode(jar_path, tmp_path)
+        os.replace(tmp_path, jar_path)
+        print(f"[abdm-monochrome-tray] patched monochrome tray icon: {jar_path}")
+    except Exception as exc:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        print(f"[abdm-monochrome-tray] failed on {jar_path}: {exc}", file=sys.stderr)
+
+
+def main() -> int:
+    jars = sys.argv[1:] if len(sys.argv) > 1 else glob.glob("/usr/lib/app/resources-desktop-*.jar")
+    if not jars:
+        print("[abdm-monochrome-tray] no resources-desktop-*.jar found")
+        return 0
+    for jar in sorted(jars):
+        patch_jar(jar)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

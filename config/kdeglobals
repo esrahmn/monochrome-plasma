@@ -156,7 +156,7 @@ frameContrast=0.2
 Allow Expansion=false
 Automatically select filename extension=true
 Breadcrumb Navigation=true
-Decoration position=0
+Decoration position=2
 Show Full Path=false
 Show Inline Previews=true
 Show Preview=false
@@ -165,8 +165,8 @@ Show hidden files=true
 Sort by=Name
 Sort directories first=true
 Sort hidden files last=false
-Sort reversed=false
-Speedbar Width=142
+Sort reversed=true
+Speedbar Width=155
 View Style=DetailTree
 
 [KShortcutsDialog Settings]

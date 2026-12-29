@@ -10,13 +10,21 @@ StartupNotify=true
 # Matches the Wayland app_id / X11 WM_CLASS Chromium derives from
 # package.json desktopName, so docks group windows under this entry.
 StartupWMClass=com.anthropic.Claude
-# second-instance just focuses mainWindow; suppress GNOME's default "New Window" item
+# Suppress GNOME's default "New Window" item: it would only focus the main window
 SingleMainWindow=true
 Categories=Utility;Development;
 MimeType=x-scheme-handler/claude;application/vnd.anthropic.mcpb;application/vnd.anthropic.skill;
 TryExec=claude-desktop
-Actions=NewChat;NewCode;ContinueLast;NeedsInput;
+Actions=NeedsInput;ContinueLast;NewChat;NewCode;new-window;
 X-Claude-Generated=true
+
+[Desktop Action NeedsInput]
+Name=Sesi yang menunggu Anda
+Exec=claude-desktop "claude://code/needs-input?source=desktop_action"
+
+[Desktop Action ContinueLast]
+Name=Lanjutkan sesi Claude Code terakhir
+Exec=claude-desktop "claude://code/continue?session=last&source=desktop_action"
 
 [Desktop Action NewChat]
 Name=Chat baru
@@ -26,10 +34,6 @@ Exec=claude-desktop "claude://claude.ai/new?surface=chat&source=desktop_action"
 Name=Sesi Claude Code baru
 Exec=claude-desktop "claude://code/new?source=desktop_action"
 
-[Desktop Action ContinueLast]
-Name=Lanjutkan sesi Claude Code terakhir
-Exec=claude-desktop "claude://code/continue?session=last&source=desktop_action"
-
-[Desktop Action NeedsInput]
-Name=Sesi yang menunggu Anda
-Exec=claude-desktop "claude://code/needs-input?source=desktop_action"
+[Desktop Action new-window]
+Name=Jendela Baru
+Exec=claude-desktop "claude://code/new?window=new&source=desktop_action"
