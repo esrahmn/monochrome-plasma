@@ -118,19 +118,19 @@ a:hover {
 
 .mark {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 40px;
+  height: 40px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 7px;
+  border-radius: 10px;
   background: #060606;
   object-fit: cover;
   flex-shrink: 0;
 }
 
 .mark-sm {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
 }
 
 .nav-pills {
