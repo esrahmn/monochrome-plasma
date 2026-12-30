@@ -19,6 +19,39 @@ let
   cfg = config.monochrome;
   repo = ../.;
   homeDir = config.home.homeDirectory;
+  qtQmlPrefix = pkgs.qt6.qtbase.qtQmlPrefix;
+
+  runnerPython = pkgs.python3.withPackages (ps: [ ps.pyside6 ]);
+  runnerQmlPaths = lib.makeSearchPath qtQmlPrefix [
+    pkgs.qt6.qtdeclarative
+    pkgs.kdePackages.kirigami
+    pkgs.kdePackages.milou
+    pkgs.kdePackages.layer-shell-qt
+  ];
+  runnerLibPaths = lib.makeLibraryPath [
+    pkgs.kdePackages.kwindowsystem
+    pkgs.qt6.qtbase
+  ];
+  runnerScript = pkgs.writeShellScript "monochrome-runner" ''
+    export QML2_IMPORT_PATH="${runnerQmlPaths}''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+    export QML_IMPORT_PATH="${runnerQmlPaths}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+    export LD_LIBRARY_PATH="${runnerLibPaths}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec ${runnerPython}/bin/python3 ${repo + "/local/bin/monochrome-runner"} "$@"
+  '';
+
+  # Plasma 6.8+ ships libplasmashell_osd.so; on older Plasma builds the qml
+  # directory stays empty so plasmashell keeps using its stock OSD cleanly.
+  osdQmlRoot = pkgs.runCommandLocal "monochrome-plasma-osd-qml" { } ''
+    mkdir -p "$out/qml"
+    ln -s "${repo + "/local/share/monochrome-plasma/fonts"}" "$out/fonts"
+    plugin="${pkgs.kdePackages.plasma-workspace}/${qtQmlPrefix}/org/kde/plasma/workspace/osd/libplasmashell_osd.so"
+    if [ -f "$plugin" ]; then
+      mkdir -p "$out/qml/org/kde/plasma/workspace/osd"
+      cp -r "${repo + "/local/share/monochrome-plasma/qml/org/kde/plasma/workspace/osd"}/." \
+        "$out/qml/org/kde/plasma/workspace/osd/"
+      ln -s "$plugin" "$out/qml/org/kde/plasma/workspace/osd/libplasmashell_osd.so"
+    fi
+  '';
 
   configEntries = [
     "kdeglobals"
@@ -49,6 +82,8 @@ let
     "plasma/plasmoids/com.esra.monochrome-media"
     "plasma/plasmoids/com.esra.monochrome-launcher"
     "plasma/plasmoids/com.esra.monochrome-network"
+    "plasma/plasmoids/com.esra.monochrome-control-center"
+    "plasma/plasmoids/com.esra.monochrome-clock"
     "monochrome-plasma"
     "kwin/scripts/krohnkite"
     "kwin/tabbox/monochrome_tabbox"
@@ -84,6 +119,10 @@ in
           [ "__MONOCHROME_HOME__" ]
           [ homeDir ]
           (builtins.readFile (repo + "/config/fastfetch/config.jsonc"));
+      "systemd/user/plasma-plasmashell.service.d/monochrome-osd.conf".text = ''
+        [Service]
+        Environment="QML_IMPORT_PATH=${osdQmlRoot}/qml"
+      '';
     };
 
     xdg.dataFile = builtins.listToAttrs (map
@@ -92,6 +131,27 @@ in
         value.source = repo + "/local/share/${name}";
       })
       existingData);
+
+    home.file.".local/bin/monochrome-runner" = {
+      source = runnerScript;
+      executable = true;
+    };
+
+    systemd.user.services.monochrome-runner = {
+      Unit = {
+        Description = "Monochrome Plasma Pill Runner";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "plasma-plasmashell.service" ];
+      };
+      Service = {
+        ExecStart = "${homeDir}/.local/bin/monochrome-runner --daemon";
+        Restart = "always";
+        RestartSec = 2;
+      };
+      Install = {
+        WantedBy = [ "graphical-session.target" ];
+      };
+    };
 
     home.packages = [ pkgs.bibata-cursors ];
   };

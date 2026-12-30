@@ -29,6 +29,9 @@ let
     bibata-cursors
     kdePackages.konsole
     kdePackages.kscreen
+    kdePackages.milou
+    kdePackages.layer-shell-qt
+    (python3.withPackages (ps: [ ps.pyside6 ]))
   ];
 
   appPackages = with pkgs; [

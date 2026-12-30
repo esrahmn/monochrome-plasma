@@ -12,7 +12,8 @@
 
 set -Eeuo pipefail
 
-REPO="${MONOCHROME_REPO:-$HOME/monochrome-plasma}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${MONOCHROME_REPO:-$SCRIPT_DIR}"
 DRY_RUN=0
 CHECK=0
 FAILED=0
@@ -28,7 +29,7 @@ Usage: ./sync.sh [options]
   -n, --dry-run    report what would change, write nothing
   -c, --check      sync, then sync again and fail if anything still moves
   -r, --repo DIR   checkout to write into (default: $MONOCHROME_REPO or
-                   ~/monochrome-plasma)
+                   the checkout containing sync.sh)
   -h, --help       this text
 EOF
 }
@@ -130,6 +131,8 @@ DIRS=(
     ".local/share/plasma/plasmoids/com.esra.monochrome-media|local/share/plasma/plasmoids/com.esra.monochrome-media"
     ".local/share/plasma/plasmoids/com.esra.monochrome-launcher|local/share/plasma/plasmoids/com.esra.monochrome-launcher"
     ".local/share/plasma/plasmoids/com.esra.monochrome-network|local/share/plasma/plasmoids/com.esra.monochrome-network"
+    ".local/share/plasma/plasmoids/com.esra.monochrome-control-center|local/share/plasma/plasmoids/com.esra.monochrome-control-center"
+    ".local/share/plasma/plasmoids/com.esra.monochrome-clock|local/share/plasma/plasmoids/com.esra.monochrome-clock"
     "/etc/sddm.conf.d|system/sddm/sddm.conf.d"
     "/usr/share/plymouth/themes/monochrome-plasma|system/plymouth/themes/monochrome-plasma"
 )

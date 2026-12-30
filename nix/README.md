@@ -2,8 +2,8 @@
 
 Two modules for the Monochrome Plasma dotfiles:
 
-- `module.nix`: NixOS. Plasma 6, the packages, fonts and the SDDM/GRUB themes.
-- `home.nix`: home-manager. The files under `config/` and `local/share/`.
+- `module.nix`: NixOS. Plasma 6, `kdecoration`, Milou/LayerShell/PySide6 dependencies, fonts and optional SDDM/GRUB/Plymouth themes.
+- `home.nix`: home-manager. The files under `config/` and `local/share/`, including all custom plasmoids (`launcher`, `media`, `network`, `control-center`, `clock`), the `monochrome-runner` user service, and the Plasma OSD override.
 
 Both are exported by the flake at the repo root as `nixosModules.default` and
 `homeManagerModules.default`.
@@ -70,9 +70,9 @@ nix profile install github:esrahmn/monochrome-plasma#sddm-theme   # or install i
 ## Checking it
 
 ```bash
-nix flake check                      # evaluates both modules
+nix flake check                      # evaluates both modules and compiles kdecoration
 nix build .#checks.x86_64-linux.nixos-module --print-out-paths && cat result
 ```
 
-`nix flake check` fails if an option name, type or a package attribute breaks,
-which is the part that rots when nixpkgs moves.
+`nix flake check` fails if an option name, type, package attribute, or the native
+`src/kdecoration` C++ build breaks when nixpkgs moves.

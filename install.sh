@@ -1247,10 +1247,21 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
             output_lines.append(value)
     new_text = "\n".join(output_lines).rstrip("\n") + "\n"
 
-    temp_file = Path("/tmp/monochrome-grub-default")
-    temp_file.write_text(new_text, encoding="utf-8")
-    subprocess.run(["sudo", "cp", str(temp_file), str(grub_default)], check=True)
-    temp_file.unlink(missing_ok=True)
+    temp_file: Optional[Path] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", prefix="monochrome-grub-default-", delete=False, encoding="utf-8"
+        ) as handle:
+            handle.write(new_text)
+            temp_file = Path(handle.name)
+        subprocess.run(["sudo", "cp", str(temp_file), str(grub_default)], check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        emit(f"[GRUB] updating /etc/default/grub failed; restoring backups: {exc}")
+        restore()
+        return False
+    finally:
+        if temp_file is not None:
+            temp_file.unlink(missing_ok=True)
 
     # The theme's icons are picked by menu-entry class; patch-entries.py adds the
     # classes to the stock /etc/grub.d scripts (idempotent, keeps its own backups).
@@ -1309,12 +1320,36 @@ def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> b
         return True
 
     conf_backed_up = False
+    theme_backed_up = False
     if plymouth_conf.exists():
         conf_backed_up = backup_path(plymouth_conf, backup_dir, elevate_cmd="sudo")
     if target_exists(dst_theme):
-        backup_path(dst_theme, backup_dir, elevate_cmd="sudo")
+        theme_backed_up = backup_path(dst_theme, backup_dir, elevate_cmd="sudo")
 
-    copy_sudo(src_theme, dst_theme, "sudo")
+    def restore_plymouth() -> None:
+        subprocess.run(["sudo", "rm", "-rf", str(dst_theme)], check=False)
+        if theme_backed_up:
+            saved_theme = backup_dir / "system" / dst_theme.relative_to("/")
+            if saved_theme.exists():
+                subprocess.run(
+                    ["sudo", "cp", "-a", str(saved_theme), str(dst_theme)],
+                    check=False,
+                )
+        if conf_backed_up:
+            saved_conf = backup_dir / "system" / plymouth_conf.relative_to("/")
+            if saved_conf.exists():
+                subprocess.run(
+                    ["sudo", "cp", "-a", str(saved_conf), str(plymouth_conf)],
+                    check=False,
+                )
+
+    try:
+        copy_sudo(src_theme, dst_theme, "sudo")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        emit(f"[PLYMOUTH] copying theme failed; restoring previous state: {exc}")
+        restore_plymouth()
+        return False
+
     emit("[PLYMOUTH] copied monochrome-plasma theme; rebuilding initramfs...")
 
     res = subprocess.run(
@@ -1325,12 +1360,8 @@ def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> b
         check=False,
     )
     if res.returncode != 0:
-        emit("[PLYMOUTH] plymouth-set-default-theme -R failed; restoring previous config.")
-        if conf_backed_up:
-            rel_conf = plymouth_conf.relative_to("/")
-            saved = backup_dir / "system" / rel_conf
-            if saved.exists():
-                subprocess.run(["sudo", "cp", "-a", str(saved), str(plymouth_conf)], check=False)
+        emit("[PLYMOUTH] plymouth-set-default-theme -R failed; restoring previous config and theme.")
+        restore_plymouth()
         return False
 
     emit("[PLYMOUTH] monochrome-plasma active and initramfs rebuilt.")
@@ -1379,6 +1410,13 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             TargetItem(
                 "local/bin/monochrome-runner",
                 home / ".local/bin/monochrome-runner",
+            )
+        )
+    if (repo_dir / "local/share/monochrome-plasma/fonts").exists():
+        plasma_targets.append(
+            TargetItem(
+                "local/share/monochrome-plasma/fonts",
+                home / ".local/share/monochrome-plasma/fonts",
             )
         )
     for unit_rel in (
@@ -1438,6 +1476,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "plasma/plasmoids/com.esra.monochrome-media",
         "plasma/plasmoids/com.esra.monochrome-launcher",
         "plasma/plasmoids/com.esra.monochrome-network",
+        "plasma/plasmoids/com.esra.monochrome-control-center",
+        "plasma/plasmoids/com.esra.monochrome-clock",
     ]
     theme_targets = [
         TargetItem(f"local/share/{sub}", home / ".local/share" / sub)
@@ -1554,8 +1594,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="themes",
             title="Icons + GTK + Colors + Plasma Themes",
-            subtitle="Monochrome Plasma icons, themes, Launcher, Media, Network & QML assets",
-            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, Look-and-Feel, Monochrome Launcher, Media Pill & Network plasmoids, and OSD/Runner QML assets.",
+            subtitle="Monochrome Plasma icons, themes, Launcher, Media, Network, Control Center & Clock",
+            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, Look-and-Feel, Monochrome Launcher, Media Pill, Network, Control Center & Clock plasmoids, and OSD/Runner QML assets.",
             scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes & plasmoids)",
             default_selected=True,
             targets=theme_targets,
@@ -1651,6 +1691,21 @@ def describe_source(src: Path) -> str:
     return f"file · {size_kb} KB"
 
 
+def _backup_tree_preserve(src: Path, dst: Path) -> None:
+    """Copy a directory into a backup location without clobbering earlier backups."""
+    dst.mkdir(parents=True, exist_ok=True)
+    for entry in src.iterdir():
+        target = dst / entry.name
+        if entry.is_symlink():
+            if not target.exists() and not target.is_symlink():
+                os.symlink(os.readlink(entry), target)
+        elif entry.is_dir():
+            _backup_tree_preserve(entry, target)
+        else:
+            if not target.exists() and not target.is_symlink():
+                shutil.copy2(entry, target)
+
+
 def backup_path(dst: Path, backup_dir: Path, elevate_cmd: str = "") -> bool:
     if not target_exists(dst):
         return False
@@ -1663,15 +1718,20 @@ def backup_path(dst: Path, backup_dir: Path, elevate_cmd: str = "") -> bool:
     backup_dst.parent.mkdir(parents=True, exist_ok=True)
     try:
         if dst.is_symlink():
-            os.symlink(os.readlink(dst), backup_dst)
+            if not backup_dst.exists() and not backup_dst.is_symlink():
+                os.symlink(os.readlink(dst), backup_dst)
         elif dst.is_dir():
-            shutil.copytree(dst, backup_dst, symlinks=True)
+            if backup_dst.exists() and not backup_dst.is_dir():
+                return True
+            _backup_tree_preserve(dst, backup_dst)
         else:
-            shutil.copy2(dst, backup_dst)
+            if not backup_dst.exists() and not backup_dst.is_symlink():
+                shutil.copy2(dst, backup_dst)
     except PermissionError:
         if not elevate_cmd:
             raise
-        subprocess.run([elevate_cmd, "cp", "-a", str(dst), str(backup_dst)], check=True)
+        if not backup_dst.exists() and not backup_dst.is_symlink():
+            subprocess.run([elevate_cmd, "cp", "-a", str(dst), str(backup_dst)], check=True)
     return True
 
 
@@ -1967,17 +2027,62 @@ def prune_missing_launchers(appletsrc: Path) -> None:
         appletsrc.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
 
 
+# Directories that commonly hold unrelated user files alongside Monochrome's
+# tracked files. These are merged file-by-file so unmanaged user files survive.
+MERGED_DIR_TARGETS = {
+    "config/gtk-3.0",
+    "config/gtk-4.0",
+    "config/kitty",
+    "config/fish",
+    "config/fastfetch",
+    "config/cava",
+    "local/share/color-schemes",
+    "local/share/plasma/desktoptheme",
+    "local/share/plasma/look-and-feel",
+    "local/share/konsole",
+    "local/share/kxmlgui5/konsole",
+    "local/share/monochrome-plasma",
+}
+
+
+def _merge_directory_tree(src: Path, dst: Path) -> None:
+    """Copy every file and symlink from src into dst without deleting unmanaged entries."""
+    if dst.is_symlink() or (dst.exists() and not dst.is_dir()):
+        dst.unlink()
+    dst.mkdir(parents=True, exist_ok=True)
+    for entry in src.iterdir():
+        target = dst / entry.name
+        if entry.is_symlink():
+            if target.exists() or target.is_symlink():
+                if target.is_dir() and not target.is_symlink():
+                    shutil.rmtree(target)
+                else:
+                    target.unlink()
+            os.symlink(os.readlink(entry), target)
+        elif entry.is_dir():
+            _merge_directory_tree(entry, target)
+        else:
+            if target.is_dir() and not target.is_symlink():
+                shutil.rmtree(target)
+            elif target.is_symlink():
+                target.unlink()
+            shutil.copy2(entry, target)
+
+
 def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists() or dst.is_symlink():
-        if dst.is_dir() and not dst.is_symlink():
-            shutil.rmtree(dst)
-        else:
-            dst.unlink()
-    if src.is_dir():
-        shutil.copytree(src, dst, symlinks=True)
+    if src.is_dir() and src_rel in MERGED_DIR_TARGETS:
+        _merge_directory_tree(src, dst)
     else:
-        shutil.copy2(src, dst)
+        if dst.exists() or dst.is_symlink():
+            if dst.is_dir() and not dst.is_symlink():
+                shutil.rmtree(dst)
+            else:
+                dst.unlink()
+        if src.is_dir():
+            shutil.copytree(src, dst, symlinks=True)
+        else:
+            shutil.copy2(src, dst)
 
     def substitute(path: Path, replacements: dict) -> None:
         if not path.is_file():

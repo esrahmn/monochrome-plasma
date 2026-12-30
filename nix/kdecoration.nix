@@ -13,6 +13,7 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     cmake
+    kdePackages.extra-cmake-modules
   ];
 
   buildInputs = [
@@ -21,6 +22,10 @@ stdenv.mkDerivation {
     kdePackages.kcoreaddons
     kdePackages.kconfig
     kdePackages.kcmutils
+  ];
+
+  cmakeFlags = [
+    "-DQT_PLUGIN_DIR=${qt6.qtbase.qtPluginPrefix}"
   ];
 
   meta = with lib; {

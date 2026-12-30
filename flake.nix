@@ -86,6 +86,7 @@
           home-module = pkgs.writeText "monochrome-plasma-home" ''
             config files: ${toString (builtins.length (builtins.attrNames (homeFiles system)))}
           '';
+          kdecoration = self.packages.${system}.kdecoration;
         });
     };
 }
