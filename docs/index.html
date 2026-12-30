@@ -58,6 +58,34 @@
     </section>
 
     <div class="ts-flow">
+      <!-- 01B. LIVE MOTION SHOWCASE -->
+      <section class="piece-gallery" id="motion">
+        <h2 class="heading">Desktop in motion</h2>
+        <p class="context">A 60fps capture of the Monochrome Plasma desktop running on KDE Plasma 6 Wayland with animated monochrome wallpaper, live top-bar Media Pill, and floating bottom dock.</p>
+        <div class="work">
+          <div class="studio-stage">
+            <video
+              id="showcase-video"
+              class="studio-video"
+              src="./screenshots/showcase.mp4"
+              poster="./screenshots/showcase-poster.jpg"
+              width="1920"
+              height="1080"
+              muted
+              loop
+              playsinline
+              controls
+              preload="metadata"
+              aria-label="Monochrome Plasma desktop video showcase">
+            </video>
+            <div class="studio-stage-bar">
+              <span class="video-meta">Monochrome Plasma · 1080p · 60fps</span>
+              <button type="button" id="video-toggle" class="stage-inspect" aria-pressed="false">Play video</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 02. INTERACTIVE DESKTOP STUDIO VIEWS -->
       <section class="piece-gallery" id="gallery">
         <h2 class="heading">Eight desktop states</h2>

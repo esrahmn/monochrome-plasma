@@ -344,6 +344,21 @@ nav[data-ts-menu] > .ts-routes[popover] {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.studio-video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: #050506;
+}
+
+.video-meta {
+  font-size: 0.84rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .studio-stage-trigger:hover img {
     transform: scale(1.012);

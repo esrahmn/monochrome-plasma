@@ -267,4 +267,54 @@
 
     map.forEach(function (_, section) { io.observe(section); });
   })();
+
+  /* 7. Showcase video playback (respects prefers-reduced-motion & manual pause) */
+  (function () {
+    var video = document.getElementById('showcase-video');
+    var toggle = document.getElementById('video-toggle');
+    if (!video) return;
+
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var userPaused = reducedMotion;
+
+    function syncButton() {
+      if (!toggle) return;
+      var playing = !video.paused && !video.ended;
+      toggle.textContent = playing ? 'Pause video' : 'Play video';
+      toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    }
+
+    video.addEventListener('play', syncButton);
+    video.addEventListener('pause', syncButton);
+    video.addEventListener('ended', syncButton);
+
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        if (video.paused) {
+          userPaused = false;
+          var p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        } else {
+          userPaused = true;
+          video.pause();
+        }
+      });
+    }
+
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      var vio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && !userPaused) {
+            var p = video.play();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          } else if (!entry.isIntersecting && !video.paused) {
+            video.pause();
+          }
+        });
+      }, { threshold: 0.35 });
+      vio.observe(video);
+    }
+
+    syncButton();
+  })();
 })();
