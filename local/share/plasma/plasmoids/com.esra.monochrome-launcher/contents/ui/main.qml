@@ -372,26 +372,27 @@ PlasmoidItem {
             // =================================================================
             // LEFT RAIL: User Profile + Categories + Power/Session Cluster
             // =================================================================
-            Rectangle {
+            Item {
                 id: leftRail
                 Layout.preferredWidth: 192
                 Layout.fillHeight: true
-                color: Qt.rgba(1, 1, 1, 0.025)
 
-                // Hairline right divider
+                // Subtle inset vertical hairline divider
                 Rectangle {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
+                    anchors.topMargin: 10
+                    anchors.bottomMargin: 10
                     anchors.right: parent.right
                     width: 1
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: Qt.rgba(1, 1, 1, 0.07)
                 }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 11
-                    anchors.topMargin: 12
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 10
+                    anchors.topMargin: 10
                     anchors.bottomMargin: 10
                     spacing: 8
 
@@ -400,13 +401,9 @@ PlasmoidItem {
                         id: userCard
                         Layout.fillWidth: true
                         Layout.preferredHeight: 46
-                        radius: 12
+                        radius: 8
                         color: userHover.hovered || sessionMenu.visible
                             ? Qt.rgba(1, 1, 1, 0.08)
-                            : "transparent"
-                        border.width: 1
-                        border.color: userHover.hovered || sessionMenu.visible
-                            ? Qt.rgba(1, 1, 1, 0.10)
                             : "transparent"
 
                         Behavior on color { ColorAnimation { duration: 110 } }
@@ -536,12 +533,10 @@ PlasmoidItem {
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 30
-                                radius: 9
+                                radius: 8
                                 color: active
-                                    ? Qt.rgba(1, 1, 1, 0.13)
-                                    : (itemHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-                                border.width: 1
-                                border.color: active ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                                    ? Qt.rgba(1, 1, 1, 0.11)
+                                    : (itemHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
 
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -568,14 +563,6 @@ PlasmoidItem {
                                         font.pixelSize: 13
                                         font.weight: active ? Font.Medium : Font.Normal
                                         color: active ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.68)
-                                    }
-
-                                    Rectangle {
-                                        visible: active
-                                        width: 4
-                                        height: 4
-                                        radius: 2
-                                        color: Qt.rgba(1, 1, 1, 0.72)
                                     }
                                 }
 
@@ -668,15 +655,11 @@ PlasmoidItem {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 32
-                            radius: 10
+                            radius: 8
                             opacity: enabledAction ? 1.0 : 0.30
                             color: highlighted
-                                ? Qt.rgba(1, 1, 1, 0.16)
-                                : (pHover.hovered && enabledAction ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.04))
-                            border.width: 1
-                            border.color: highlighted || (pHover.hovered && enabledAction)
-                                ? Qt.rgba(1, 1, 1, 0.15)
-                                : Qt.rgba(1, 1, 1, 0.06)
+                                ? Qt.rgba(1, 1, 1, 0.14)
+                                : (pHover.hovered && enabledAction ? Qt.rgba(1, 1, 1, 0.09) : "transparent")
 
                             Behavior on color { ColorAnimation { duration: 100 } }
 

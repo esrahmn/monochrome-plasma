@@ -58,13 +58,66 @@ def run_daemon(open_immediately: bool = False) -> int:
     sig_notifier.activated.connect(handle_signal)
 
     blur_fn = None
+    contrast_fn = None
     try:
         lib = ctypes.CDLL("libKF6WindowSystem.so.6")
         blur_fn = lib._ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion
         blur_fn.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_void_p]
         blur_fn.restype = None
+        contrast_fn = lib._ZN14KWindowEffects24enableBackgroundContrastEP7QWindowbdddRK7QRegion
+        contrast_fn.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_bool,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_void_p,
+        ]
+        contrast_fn.restype = None
     except Exception:
         blur_fn = None
+        contrast_fn = None
+
+    def read_theme_contrast() -> tuple[bool, float, float, float]:
+        enabled, contrast, intensity, saturation = True, 0.2, 1.0, 1.0
+        theme_name = "MonoPlasma"
+        plasmarc = Path.home() / ".config/plasmarc"
+        if plasmarc.is_file():
+            in_theme = False
+            for line in plasmarc.read_text(encoding="utf-8", errors="ignore").splitlines():
+                s = line.strip()
+                if s.startswith("["):
+                    in_theme = s == "[Theme]"
+                elif in_theme and s.startswith("name="):
+                    theme_name = s.split("=", 1)[1].strip() or theme_name
+        for base in (
+            Path.home() / ".local/share/plasma/desktoptheme" / theme_name / "plasmarc",
+            Path("/usr/share/plasma/desktoptheme") / theme_name / "plasmarc",
+        ):
+            if not base.is_file():
+                continue
+            in_ce = False
+            for line in base.read_text(encoding="utf-8", errors="ignore").splitlines():
+                s = line.strip()
+                if s.startswith("["):
+                    in_ce = s == "[ContrastEffect]"
+                elif in_ce and "=" in s:
+                    k, v = [p.strip() for p in s.split("=", 1)]
+                    try:
+                        if k == "enabled":
+                            enabled = v.lower() in ("true", "1", "yes")
+                        elif k == "contrast":
+                            contrast = float(v)
+                        elif k == "intensity":
+                            intensity = float(v)
+                        elif k == "saturation":
+                            saturation = float(v)
+                    except ValueError:
+                        pass
+            break
+        return enabled, contrast, intensity, saturation
+
+    ce_enabled, ce_contrast, ce_intensity, ce_saturation = read_theme_contrast()
 
     class RunnerBridge(QObject):
         def __init__(self) -> None:
@@ -81,6 +134,8 @@ def run_daemon(open_immediately: bool = False) -> int:
             w_ptr = shiboken6.getCppPointer(self.window)[0]
             r_ptr = shiboken6.getCppPointer(region)[0]
             blur_fn(w_ptr, True, r_ptr)
+            if contrast_fn is not None and ce_enabled:
+                contrast_fn(w_ptr, True, ce_contrast, ce_intensity, ce_saturation, r_ptr)
 
         @Slot(str, str, "qlonglong")
         def onGlobalShortcut(self, component: str, action: str, _timestamp: int) -> None:

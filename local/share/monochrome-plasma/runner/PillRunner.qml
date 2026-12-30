@@ -182,7 +182,7 @@ Window {
         }
     }
 
-    // Main floating Pill -> Card container
+    // Main floating Pill -> Card container matching MonoPlasma Top Bar glass (#000000 @ 45% + KWin Blur & Contrast)
     Rectangle {
         id: pillCard
 
@@ -201,9 +201,9 @@ Window {
         height: targetHeight
         radius: root.hasResults ? 16 : 25
 
-        color: Qt.rgba(0.08, 0.08, 0.09, 0.80)
+        color: Qt.rgba(0, 0, 0, 0.45)
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.11)
+        border.color: Qt.rgba(1, 1, 1, 0.14)
         clip: true
 
         onXChanged: root.syncBlur()
@@ -249,8 +249,8 @@ Window {
                         source: "search"
                         isMask: true
                         color: searchInput.text.length > 0
-                            ? Qt.rgba(1, 1, 1, 0.85)
-                            : Qt.rgba(1, 1, 1, 0.50)
+                            ? Qt.rgba(1, 1, 1, 0.92)
+                            : Qt.rgba(1, 1, 1, 0.68)
 
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
@@ -266,7 +266,7 @@ Window {
                             text: "Search..."
                             font.family: root.regularUiFont
                             font.pixelSize: 15
-                            color: Qt.rgba(1, 1, 1, 0.34)
+                            color: Qt.rgba(1, 1, 1, 0.56)
                             visible: searchInput.text.length === 0
                         }
 
@@ -407,20 +407,12 @@ Window {
                         anchors.rightMargin: 12
                         spacing: 11
 
-                        Rectangle {
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 24
+                            Layout.preferredHeight: 24
                             Layout.alignment: Qt.AlignVCenter
-                            radius: 8
-                            color: rowItem.isCurrent ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04)
-
-                            Kirigami.Icon {
-                                anchors.centerIn: parent
-                                width: 20
-                                height: 20
-                                source: model.decoration
-                                animated: false
-                            }
+                            source: model.decoration
+                            animated: false
                         }
 
                         ColumnLayout {
