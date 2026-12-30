@@ -38,9 +38,15 @@ plugin=org.kde.plasma.marginsseparator
 immutability=1
 plugin=com.esra.monochrome-media
 
+[Containments][76][Applets][108][Configuration][General]
+pillHoverControls=false
+pillMinWidth=160
+pillShowArtist=true
+pillShowProgress=false
+
 [Containments][76][Applets][109]
 immutability=1
-plugin=org.kde.plasma.panelspacer
+plugin=com.esra.monochrome-network
 
 [Containments][76][Applets][77]
 immutability=1
@@ -145,13 +151,6 @@ plugin=org.kde.plasma.dwellclicker
 immutability=1
 plugin=org.kde.plasma.keyboardlayout
 
-[Containments][76][Applets][83][Applets][95]
-immutability=1
-plugin=org.kde.plasma.networkmanagement
-
-[Containments][76][Applets][83][Applets][95][Configuration][General]
-currentDetailsTab=details
-
 [Containments][76][Applets][83][Applets][96]
 immutability=1
 plugin=org.kde.plasma.volume
@@ -164,7 +163,7 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][76][Applets][83][General]
-extraItems=org.kde.kdeconnect,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery
+extraItems=org.kde.kdeconnect,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery
 hiddenItems=org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,Cachy-Update,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery,1
 knownItems=org.kde.kdeconnect,org.kde.plasma.bluetooth,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.notifications,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume
 scaleIconsToFit=true
@@ -191,7 +190,7 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][76][General]
-AppletOrder=77;81;108;109;82;83;107;98
+AppletOrder=77;81;108;82;109;83;107;98
 
 [Containments][78]
 activityId=

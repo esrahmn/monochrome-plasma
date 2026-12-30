@@ -1437,6 +1437,7 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         "plasma/look-and-feel",
         "plasma/plasmoids/com.esra.monochrome-media",
         "plasma/plasmoids/com.esra.monochrome-launcher",
+        "plasma/plasmoids/com.esra.monochrome-network",
     ]
     theme_targets = [
         TargetItem(f"local/share/{sub}", home / ".local/share" / sub)
@@ -1553,8 +1554,8 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
         ComponentGroup(
             key="themes",
             title="Icons + GTK + Colors + Plasma Themes",
-            subtitle="Monochrome Plasma icons, themes, Media Pill & QML assets",
-            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, Look-and-Feel, Media Pill plasmoid, and OSD/Runner QML assets.",
+            subtitle="Monochrome Plasma icons, themes, Launcher, Media, Network & QML assets",
+            note="Installs monochrome icon pack, Monochrome Plasma GTK theme, Konsole/Plasma color schemes, Look-and-Feel, Monochrome Launcher, Media Pill & Network plasmoids, and OSD/Runner QML assets.",
             scope_label="~/.local/share/ (icons, themes, color-schemes, plasma themes & plasmoids)",
             default_selected=True,
             targets=theme_targets,

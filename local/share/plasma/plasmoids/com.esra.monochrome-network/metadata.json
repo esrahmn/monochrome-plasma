@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "esrahmn",
+                "WebAddress": "https://github.com/esrahmn"
+            }
+        ],
+        "BugReportUrl": "https://github.com/esrahmn/monochrome-plasma/issues",
+        "Category": "System Information",
+        "Copyright": "© 2026 esrahmn",
+        "Description": "Minimal monochrome network manager sheet on native Plasma glass",
+        "EnabledByDefault": true,
+        "Icon": "monochrome-plasma",
+        "Id": "com.esra.monochrome-network",
+        "License": "MIT",
+        "Name": "Monochrome Network",
+        "Version": "1.0",
+        "Website": "https://github.com/esrahmn/monochrome-plasma"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

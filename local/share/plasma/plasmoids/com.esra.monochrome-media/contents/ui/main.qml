@@ -17,6 +17,28 @@ PlasmoidItem {
 
     Mpris.Mpris2Model {
         id: mprisModel
+        onCurrentPlayerChanged: autoSelectTimer.restart()
+    }
+
+    // Watch all MPRIS rows so a dead/stopped browser tab can never hijack Auto (index 0)
+    Instantiator {
+        id: playerWatcher
+        model: mprisModel
+        delegate: QtObject {
+            readonly property int pStatus: model.playbackStatus !== undefined ? model.playbackStatus : 0
+            readonly property string pTrack: model.track || ""
+            onPStatusChanged: autoSelectTimer.restart()
+            onPTrackChanged: autoSelectTimer.restart()
+        }
+        onObjectAdded: autoSelectTimer.restart()
+        onObjectRemoved: autoSelectTimer.restart()
+    }
+
+    Timer {
+        id: autoSelectTimer
+        interval: 60
+        repeat: false
+        onTriggered: root.ensureActivePlayer()
     }
 
     readonly property var player: mprisModel.currentPlayer
@@ -30,13 +52,40 @@ PlasmoidItem {
     readonly property bool isPlaying: player !== null && player !== undefined
         && player.playbackStatus === Mpris.PlaybackStatus.Playing
 
-    function fallbackToAutoIfIdle() {
-        if (!root.expanded && !root.currentPlayerActive && mprisModel.currentIndex !== 0) {
-            mprisModel.currentIndex = 0;
+    function ensureActivePlayer() {
+        if (root.expanded) return;
+
+        // If current selection is already actively playing, keep it
+        if (root.isPlaying) return;
+
+        let playingIdx = -1;
+        let pausedIdx = -1;
+        for (let i = 1; i < playerWatcher.count; ++i) {
+            const obj = playerWatcher.objectAt(i);
+            if (!obj) continue;
+            if (obj.pStatus === Mpris.PlaybackStatus.Playing && playingIdx === -1) {
+                playingIdx = i;
+            } else if ((obj.pStatus === Mpris.PlaybackStatus.Paused || obj.pTrack.length > 0) && pausedIdx === -1) {
+                pausedIdx = i;
+            }
+        }
+
+        if (playingIdx !== -1) {
+            if (mprisModel.currentIndex !== playingIdx) {
+                mprisModel.currentIndex = playingIdx;
+            }
+            return;
+        }
+        if (!root.currentPlayerActive) {
+            const target = pausedIdx !== -1 ? pausedIdx : 0;
+            if (mprisModel.currentIndex !== target) {
+                mprisModel.currentIndex = target;
+            }
         }
     }
 
-    onCurrentPlayerActiveChanged: fallbackToAutoIfIdle()
+    onCurrentPlayerActiveChanged: autoSelectTimer.restart()
+    Component.onCompleted: autoSelectTimer.restart()
 
     readonly property string trackTitle: {
         if (!player) return "";
@@ -81,7 +130,7 @@ PlasmoidItem {
         return m + ":" + ss;
     }
 
-    Plasmoid.status: root.hasPlayer ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.HiddenStatus
+    Plasmoid.status: root.hasPlayer ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground
     preferredRepresentation: compactRepresentation
 
@@ -99,10 +148,10 @@ PlasmoidItem {
     }
 
     onExpandedChanged: {
-        if (expanded && root.player) {
+        if (root.expanded && root.player) {
             root.player.updatePosition();
-        } else if (!expanded) {
-            root.fallbackToAutoIfIdle();
+        } else if (!root.expanded) {
+            autoSelectTimer.restart();
         }
     }
 
@@ -148,10 +197,10 @@ PlasmoidItem {
         Layout.preferredWidth: targetWidth
         Layout.maximumWidth: targetWidth
         Layout.fillHeight: true
-        visible: root.hasPlayer
 
         Rectangle {
             id: pillBody
+            visible: root.hasPlayer
             anchors.centerIn: parent
             width: compactRoot.targetWidth
             height: compactRoot.pillHeight

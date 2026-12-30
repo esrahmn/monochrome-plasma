@@ -48,6 +48,7 @@ let
     "plasma/look-and-feel"
     "plasma/plasmoids/com.esra.monochrome-media"
     "plasma/plasmoids/com.esra.monochrome-launcher"
+    "plasma/plasmoids/com.esra.monochrome-network"
     "monochrome-plasma"
     "kwin/scripts/krohnkite"
     "kwin/tabbox/monochrome_tabbox"
