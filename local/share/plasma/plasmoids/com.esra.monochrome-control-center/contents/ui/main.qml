@@ -211,6 +211,27 @@ PlasmoidItem {
         return entry.model.decoration ? String(entry.model.decoration) : "";
     }
 
+    function resolveToastIcon(itemModel) {
+        const raw = String(itemModel.iconName || itemModel.applicationIconName || "notifications").trim();
+        const app = String(itemModel.applicationName || "").toLowerCase();
+        const body = String(itemModel.body || "").toLowerCase();
+        const sum = String(itemModel.summary || "").toLowerCase();
+        if (raw === "applications-internet"
+                || raw === "preferences-system-network"
+                || app.indexOf("network management") !== -1) {
+            if (body.indexOf("deactivated") !== -1
+                    || body.indexOf("disconnected") !== -1
+                    || body.indexOf("failed") !== -1) {
+                return "network-wireless-disconnected";
+            }
+            if (sum === "lo" || body.indexOf("wired") !== -1 || body.indexOf("ethernet") !== -1) {
+                return "network-wired-symbolic";
+            }
+            return "network-wireless-symbolic";
+        }
+        return raw || "notifications";
+    }
+
     function activateNotification(modelObj, rowIdx, win, itemModel) {
         if (!modelObj || rowIdx < 0 || rowIdx >= modelObj.count) return;
         const idx = modelObj.index(rowIdx, 0);
@@ -376,13 +397,18 @@ PlasmoidItem {
                             border.color: Qt.rgba(1, 1, 1, 0.14)
 
                             Kirigami.Icon {
+                                readonly property string resolvedIcon: root.resolveToastIcon(toastWin.model)
                                 anchors.centerIn: parent
                                 width: 22
                                 height: 22
                                 roundToIconSize: false
                                 smooth: true
-                                source: model.applicationIconName || model.iconName || "notifications"
+                                source: resolvedIcon
                                 fallback: "notifications"
+                                isMask: resolvedIcon.indexOf("-symbolic") !== -1
+                                    || resolvedIcon === "notifications"
+                                    || resolvedIcon === "network-wireless-disconnected"
+                                color: "#ffffff"
                             }
                         }
 
