@@ -536,54 +536,19 @@ nav[data-ts-menu] > .ts-routes[popover] {
 .ts-flow > * > .records { grid-area: records; }
 .ts-flow > * > .action { grid-area: action; }
 
-/* Piece 2: Hinge scroll leaf reveal */
-.ts-flow > .piece-2 {
-  margin-block-start: clamp(3.5rem, 7vw, 6.5rem);
-  grid-template-areas:
-    "work work work work work work"
-    ". context context context context .";
-}
-
-.hinge-frame {
-  border: 1px solid var(--line);
-  border-top-color: var(--line-strong);
-  border-radius: var(--radius-lg);
-  overflow: clip;
-  background: var(--surface);
-}
-
-.hinge-wrap [data-taste-shift="hinge"] {
-  --shift-ratio: 1.7778;
-}
-
-.hinge-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  align-items: baseline;
-  max-inline-size: none;
-}
-
-.hinge-meta p {
-  margin: 0;
-  max-inline-size: 56ch;
-  color: var(--ink-2);
-}
-
-.hinge-legend {
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-
 /* Piece gallery: Interactive 5-view studio stage */
 .ts-flow > .piece-gallery {
-  margin-block-start: clamp(4.5rem, 9vw, 8.5rem);
+  margin-block-start: clamp(3.75rem, 7.5vw, 6.5rem);
   grid-template-areas:
     "heading heading heading context context context"
     "work work work work work work";
   align-items: end;
+}
+
+.ts-flow > .piece-gallery > .work {
+  width: 100%;
+  max-inline-size: 940px;
+  justify-self: center;
 }
 
 /* Piece 3: Cross-distro install matrix */
@@ -1439,10 +1404,6 @@ dialog.lightbox::backdrop {
   .ts-flow > * {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.15rem;
-  }
-
-  .ts-flow > .piece-2 {
-    grid-template-areas: "work" "context";
   }
 
   .ts-flow > .piece-gallery {

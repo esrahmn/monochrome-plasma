@@ -13,7 +13,6 @@
   <link rel="icon" type="image/png" href="./brand-logo.png">
   <link rel="stylesheet" href="./font.css">
   <link rel="stylesheet" href="./menu.css">
-  <link rel="stylesheet" href="./transition.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -59,32 +58,10 @@
     </section>
 
     <div class="ts-flow">
-      <!-- 02. HINGE SCROLL REVEAL: CLEAN DESKTOP -> TILED WORKSPACE -->
-      <section class="piece-2 hinge-wrap" id="reveal" aria-label="Idle desktop to tiled workspace reveal">
-        <div class="work">
-          <div class="hinge-frame">
-            <div data-taste-shift="hinge" aria-hidden="true">
-              <div class="ts-scene">
-                <div class="ts-base">
-                  <img src="./screenshots/rice.png" alt="" width="1920" height="1080" loading="lazy" decoding="async">
-                </div>
-                <div class="ts-top">
-                  <img src="./screenshots/desktop.png" alt="" width="1919" height="1079" loading="lazy" decoding="async">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="context hinge-meta">
-          <p>Scroll turns the idle desktop leaf to reveal the tiled terminal workspace underneath: Kitty with the EseaChrome palette, Cava audio bars, Fish, Starship, and Krohnkite tiling.</p>
-          <span class="hinge-legend">Desktop / Tiled · 1920x1080</span>
-        </div>
-      </section>
-
-      <!-- 03. INTERACTIVE DESKTOP STUDIO VIEWS -->
+      <!-- 02. INTERACTIVE DESKTOP STUDIO VIEWS -->
       <section class="piece-gallery" id="gallery">
         <h2 class="heading">Five desktop states</h2>
-        <p class="context">Switch between the idle desktop, Split Command Dock launcher, liquid-glass lockscreen, blurred logout screen, and tiled workspace, or open any frame full size.</p>
+        <p class="context">Switch between the idle desktop, Split Command Dock launcher, liquid-glass lockscreen, blurred logout screen, and tiled terminal workspace (Kitty, Cava, Fish, Starship, Krohnkite), or open any frame full size.</p>
         <div class="work">
           <div class="studio-stage">
             <button
@@ -468,7 +445,6 @@ fastfetch cava milou qt6-shadertools pyside6 inter-font ttf-jetbrains-mono-nerd<
   </dialog>
 
   <script src="./menu.js" defer></script>
-  <script src="./transition.js" defer></script>
   <script src="./site.js" defer></script>
 </body>
 </html>
