@@ -298,6 +298,7 @@ PlasmoidItem {
             required property var model
 
             property bool ready: false
+            property bool actionHovered: false
             readonly property bool isCritical: model.urgency === NotificationManager.Notifications.CriticalUrgency
             readonly property bool allowedByDnd: !root.dndActive
                 || (isCritical && notifSettings.criticalPopupsInDoNotDisturbMode)
@@ -337,6 +338,7 @@ PlasmoidItem {
                 repeat: false
                 running: toastWin.visible
                     && !toastHover.hovered
+                    && !toastDrag.active
                     && !toastWin.isCritical
                     && model.timeout !== 0
                 onTriggered: {
@@ -365,17 +367,50 @@ PlasmoidItem {
                 readonly property string previewUrl: urlImageSource.length > 0
                     ? urlImageSource
                     : (isClipboardScreenshot ? root.latestClipboardImageUrl(root.clipboardTick) : "")
+                readonly property var dragUriList: {
+                    const out = [];
+                    const urls = model.urls || [];
+                    for (let i = 0; i < urls.length; i++) {
+                        const u = String(urls[i] || "").trim();
+                        if (u.length > 0) out.push(u);
+                    }
+                    if (out.length === 0 && previewUrl.length > 0) {
+                        out.push(previewUrl);
+                    }
+                    return out;
+                }
+                property url dragThumb: ""
 
-                HoverHandler { id: toastHover }
+                Drag.active: toastDrag.active
+                Drag.dragType: Drag.Automatic
+                Drag.supportedActions: Qt.CopyAction
+                Drag.imageSource: dragThumb
+                Drag.mimeData: ({
+                    "text/uri-list": toastContent.dragUriList
+                })
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: (model.hasDefaultAction
-                        || (model.urls || []).length > 0
-                        || (model.desktopEntry || "").length > 0
-                        || (model.applicationName || "").length > 0)
-                        ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
+                HoverHandler {
+                    id: toastHover
+                    cursorShape: toastDrag.active
+                        ? Qt.ClosedHandCursor
+                        : (toastContent.dragUriList.length > 0
+                            ? Qt.OpenHandCursor
+                            : ((model.hasDefaultAction
+                                || (model.desktopEntry || "").length > 0
+                                || (model.applicationName || "").length > 0)
+                                ? Qt.PointingHandCursor : Qt.ArrowCursor))
+                }
+
+                DragHandler {
+                    id: toastDrag
+                    enabled: toastContent.dragUriList.length > 0 && !toastCloseHover.hovered && !toastWin.actionHovered
+                    target: null
+                }
+
+                TapHandler {
+                    id: toastTap
+                    enabled: !toastCloseHover.hovered && !toastWin.actionHovered
+                    onTapped: {
                         root.activateNotification(popupModel, toastWin.index, toastWin, toastWin.model);
                     }
                 }
@@ -554,11 +589,25 @@ PlasmoidItem {
                                 }
 
                                 MultiEffect {
+                                    id: toastUrlVisual
                                     anchors.fill: toastUrlImg
                                     source: toastUrlImg
                                     maskEnabled: true
                                     maskSource: toastUrlMask
                                     visible: toastUrlImg.status === Image.Ready
+                                    onVisibleChanged: {
+                                        if (visible) {
+                                            Qt.callLater(function() {
+                                                if (toastUrlVisual && toastUrlVisual.visible && toastUrlVisual.width > 0 && toastUrlVisual.height > 0) {
+                                                    toastUrlVisual.grabToImage(function(res) {
+                                                        if (toastContent && res && res.url) {
+                                                            toastContent.dragThumb = res.url;
+                                                        }
+                                                    }, Qt.size(160, 90));
+                                                }
+                                            });
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -641,7 +690,10 @@ PlasmoidItem {
                                     color: "#ffffff"
                                 }
 
-                                HoverHandler { id: actHover }
+                                HoverHandler {
+                                    id: actHover
+                                    onHoveredChanged: toastWin.actionHovered = hovered
+                                }
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
