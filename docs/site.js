@@ -272,21 +272,42 @@
   (function () {
     var video = document.getElementById('showcase-video');
     var toggle = document.getElementById('video-toggle');
+    var muteBtn = document.getElementById('video-mute');
     if (!video) return;
 
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var userPaused = reducedMotion;
 
     function syncButton() {
-      if (!toggle) return;
-      var playing = !video.paused && !video.ended;
-      toggle.textContent = playing ? 'Pause video' : 'Play video';
-      toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      if (toggle) {
+        var playing = !video.paused && !video.ended;
+        toggle.textContent = playing ? 'Pause video' : 'Play video';
+        toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      }
+      if (muteBtn) {
+        var soundOn = !video.muted && video.volume > 0;
+        muteBtn.textContent = soundOn ? 'Mute sound' : 'Unmute sound';
+        muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      }
     }
 
     video.addEventListener('play', syncButton);
     video.addEventListener('pause', syncButton);
     video.addEventListener('ended', syncButton);
+    video.addEventListener('volumechange', syncButton);
+
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function () {
+        video.muted = !video.muted;
+        if (!video.muted && video.volume === 0) video.volume = 1;
+        if (!video.muted && video.paused) {
+          userPaused = false;
+          var p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+        syncButton();
+      });
+    }
 
     if (toggle) {
       toggle.addEventListener('click', function () {
