@@ -106,6 +106,33 @@ PlasmoidItem {
         }
     }
 
+    // Configuration bindings (from contents/config/main.xml)
+    readonly property int cfgPillMinWidth: Plasmoid.configuration.pillMinWidth !== undefined ? Plasmoid.configuration.pillMinWidth : 120
+    readonly property int cfgPillMaxWidth: Math.max(cfgPillMinWidth, Plasmoid.configuration.pillMaxWidth !== undefined ? Plasmoid.configuration.pillMaxWidth : 440)
+    readonly property bool cfgPillBackground: Plasmoid.configuration.pillBackground === true
+    readonly property bool cfgPillShowArtist: Plasmoid.configuration.pillShowArtist === true
+    readonly property bool cfgPillShowArt: Plasmoid.configuration.pillShowArt !== false
+    readonly property bool cfgPillShowEq: Plasmoid.configuration.pillShowEq !== false
+    readonly property bool cfgPillHoverControls: Plasmoid.configuration.pillHoverControls !== false
+    readonly property bool cfgPillShowProgress: Plasmoid.configuration.pillShowProgress !== false
+    readonly property string cfgWheelAction: Plasmoid.configuration.wheelAction || "none"
+
+    readonly property int cfgPopupWidth: Plasmoid.configuration.popupWidth !== undefined ? Plasmoid.configuration.popupWidth : 430
+    readonly property int cfgCoverSize: Math.min(cfgPopupWidth - 48, Plasmoid.configuration.coverSize !== undefined ? Plasmoid.configuration.coverSize : 284)
+    readonly property int cfgCoverRadius: Plasmoid.configuration.coverRadius !== undefined ? Plasmoid.configuration.coverRadius : 16
+    readonly property bool cfgMonochromeArt: Plasmoid.configuration.monochromeArt === true
+    readonly property bool cfgAmbientGlow: Plasmoid.configuration.ambientGlow !== false
+    readonly property real cfgAmbientGlowOpacity: (Plasmoid.configuration.ambientGlowOpacity !== undefined ? Plasmoid.configuration.ambientGlowOpacity : 20) / 100.0
+    readonly property bool cfgShowAlbumName: Plasmoid.configuration.showAlbumName !== false
+    readonly property bool cfgShowExtraControls: Plasmoid.configuration.showExtraControls !== false
+
+    readonly property string pillDisplayText: {
+        if (cfgPillShowArtist && artistName.length > 0 && artistName !== trackTitle) {
+            return trackTitle + " — " + artistName;
+        }
+        return trackTitle;
+    }
+
     // =========================================================================
     // Compact Representation — B. Progress Pill on Top Bar
     // =========================================================================
@@ -114,7 +141,7 @@ PlasmoidItem {
 
         readonly property int pillHeight: Math.min(Math.max(22, height - 4), 26)
         readonly property int targetWidth: root.hasPlayer
-            ? Math.min(440, Math.max(230, Math.ceil(pillRow.implicitWidth) + 32))
+            ? Math.min(root.cfgPillMaxWidth, Math.max(root.cfgPillMinWidth, Math.ceil(pillRow.implicitWidth) + 18))
             : 0
 
         Layout.minimumWidth: targetWidth
@@ -128,12 +155,19 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: compactRoot.targetWidth
             height: compactRoot.pillHeight
-            radius: height / 2
+            radius: root.cfgPillBackground ? height / 2 : 7
             clip: true
-            color: pillHover.hovered || root.expanded
-                ? Qt.rgba(1, 1, 1, 0.13)
-                : Qt.rgba(1, 1, 1, 0.08)
-            border.width: 1
+            color: {
+                if (root.cfgPillBackground) {
+                    return pillHover.hovered || root.expanded
+                        ? Qt.rgba(1, 1, 1, 0.13)
+                        : Qt.rgba(1, 1, 1, 0.08);
+                }
+                return pillHover.hovered || root.expanded
+                    ? Qt.rgba(1, 1, 1, 0.08)
+                    : "transparent";
+            }
+            border.width: root.cfgPillBackground ? 1 : 0
             border.color: pillHover.hovered || root.expanded
                 ? Qt.rgba(1, 1, 1, 0.16)
                 : Qt.rgba(1, 1, 1, 0.10)
@@ -155,6 +189,19 @@ PlasmoidItem {
                         root.expanded = !root.expanded;
                     }
                 }
+                onWheel: (wheel) => {
+                    if (!root.player || root.cfgWheelAction === "none") return;
+                    if (root.cfgWheelAction === "track") {
+                        if (wheel.angleDelta.y > 0 && root.player.canGoPrevious) {
+                            root.player.Previous();
+                        } else if (wheel.angleDelta.y < 0 && root.player.canGoNext) {
+                            root.player.Next();
+                        }
+                    } else if (root.cfgWheelAction === "volume") {
+                        const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                        root.player.volume = Math.max(0.0, Math.min(1.0, (root.player.volume || 0) + step));
+                    }
+                }
             }
 
             RowLayout {
@@ -169,8 +216,9 @@ PlasmoidItem {
 
                 Behavior on opacity { NumberAnimation { duration: 140 } }
 
-                // Natural rounded album cover (or minimal note icon fallback)
+                // Rounded album cover (or minimal note icon fallback)
                 Item {
+                    visible: root.cfgPillShowArt
                     Layout.preferredWidth: 18
                     Layout.preferredHeight: 18
                     Layout.alignment: Qt.AlignVCenter
@@ -178,15 +226,13 @@ PlasmoidItem {
                     Rectangle {
                         anchors.fill: parent
                         radius: 4
+                        visible: miniArt.status !== Image.Ready
                         color: Qt.rgba(1, 1, 1, 0.10)
-                        border.width: 0.5
-                        border.color: Qt.rgba(1, 1, 1, 0.18)
                     }
 
                     Image {
                         id: miniArt
                         anchors.fill: parent
-                        anchors.margins: 0.5
                         source: root.artUrl
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
@@ -208,6 +254,7 @@ PlasmoidItem {
                         visible: miniArt.status === Image.Ready
                         maskEnabled: true
                         maskSource: miniArtMask
+                        saturation: root.cfgMonochromeArt ? -1.0 : 0.0
                     }
 
                     Kirigami.Icon {
@@ -221,12 +268,12 @@ PlasmoidItem {
                     }
                 }
 
-                // Track title
+                // Track title (+ optional artist)
                 Text {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: 320
+                    Layout.maximumWidth: Math.max(120, root.cfgPillMaxWidth - 96)
                     Layout.alignment: Qt.AlignVCenter
-                    text: root.trackTitle
+                    text: root.pillDisplayText
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.family: root.uiFont
@@ -239,7 +286,7 @@ PlasmoidItem {
                 Row {
                     id: eqBars
                     Layout.alignment: Qt.AlignVCenter
-                    visible: !pillHover.hovered
+                    visible: root.cfgPillShowEq && !(root.cfgPillHoverControls && pillHover.hovered)
                     spacing: 2
                     height: 10
                     opacity: root.isPlaying ? 0.85 : 0.32
@@ -258,7 +305,7 @@ PlasmoidItem {
                             color: Qt.rgba(1, 1, 1, 0.90)
 
                             SequentialAnimation on height {
-                                running: root.isPlaying && !pillHover.hovered && root.hasPlayer
+                                running: root.cfgPillShowEq && root.isPlaying && !(root.cfgPillHoverControls && pillHover.hovered) && root.hasPlayer
                                 loops: Animation.Infinite
                                 NumberAnimation {
                                     from: modelData.minH
@@ -280,7 +327,7 @@ PlasmoidItem {
                 // Compact hover controls (< || >)
                 Row {
                     Layout.alignment: Qt.AlignVCenter
-                    visible: pillHover.hovered
+                    visible: root.cfgPillHoverControls && pillHover.hovered
                     spacing: 4
 
                     Item {
@@ -346,7 +393,7 @@ PlasmoidItem {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 height: 2
-                visible: root.trackLengthUs > 0
+                visible: root.cfgPillShowProgress && root.trackLengthUs > 0
 
                 Rectangle {
                     anchors.fill: parent
@@ -376,9 +423,9 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: fullRoot
 
-        Layout.minimumWidth: 410
-        Layout.preferredWidth: 430
-        Layout.maximumWidth: 460
+        Layout.minimumWidth: root.cfgPopupWidth
+        Layout.preferredWidth: root.cfgPopupWidth
+        Layout.maximumWidth: root.cfgPopupWidth + 24
         Layout.minimumHeight: popupCol.implicitHeight + 44
         Layout.preferredHeight: popupCol.implicitHeight + 44
 
@@ -387,11 +434,12 @@ PlasmoidItem {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 12
-            width: 310
-            height: 310
+            width: root.cfgCoverSize + 26
+            height: root.cfgCoverSize + 26
             source: bigArt
-            visible: bigArt.status === Image.Ready
-            opacity: 0.20
+            visible: root.cfgAmbientGlow && root.cfgAmbientGlowOpacity > 0 && bigArt.status === Image.Ready
+            opacity: root.cfgAmbientGlowOpacity
+            saturation: root.cfgMonochromeArt ? -1.0 : 0.0
             blurEnabled: true
             blur: 1.0
             blurMax: 64
@@ -459,15 +507,15 @@ PlasmoidItem {
                 }
             }
 
-            // Big Centered Album Cover Art (natural full color, 284x284)
+            // Big Centered Album Cover Art
             Item {
-                Layout.preferredWidth: 284
-                Layout.preferredHeight: 284
+                Layout.preferredWidth: root.cfgCoverSize
+                Layout.preferredHeight: root.cfgCoverSize
                 Layout.alignment: Qt.AlignHCenter
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 16
+                    radius: root.cfgCoverRadius
                     visible: bigArt.status !== Image.Ready
                     color: Qt.rgba(1, 1, 1, 0.07)
                 }
@@ -480,13 +528,13 @@ PlasmoidItem {
                     asynchronous: true
                     smooth: true
                     visible: false
-                    sourceSize: Qt.size(568, 568)
+                    sourceSize: Qt.size(Math.max(512, root.cfgCoverSize * 2), Math.max(512, root.cfgCoverSize * 2))
                 }
 
                 Rectangle {
                     id: bigArtMask
                     anchors.fill: parent
-                    radius: 16
+                    radius: root.cfgCoverRadius
                     visible: false
                     layer.enabled: true
                 }
@@ -497,6 +545,7 @@ PlasmoidItem {
                     visible: bigArt.status === Image.Ready
                     maskEnabled: true
                     maskSource: bigArtMask
+                    saturation: root.cfgMonochromeArt ? -1.0 : 0.0
                     shadowEnabled: true
                     shadowColor: Qt.rgba(0, 0, 0, 0.45)
                     shadowBlur: 0.7
@@ -549,11 +598,11 @@ PlasmoidItem {
                     visible: text.length > 0
                     horizontalAlignment: Text.AlignHCenter
                     text: {
-                        if (root.artistName.length > 0 && root.albumName.length > 0) {
+                        if (root.artistName.length > 0 && root.cfgShowAlbumName && root.albumName.length > 0) {
                             return root.artistName + "  ·  " + root.albumName;
                         }
                         if (root.artistName.length > 0) return root.artistName;
-                        if (root.albumName.length > 0) return root.albumName;
+                        if (root.cfgShowAlbumName && root.albumName.length > 0) return root.albumName;
                         return root.player ? (root.player.identity || "") : "";
                     }
                     textFormat: Text.PlainText
@@ -678,7 +727,7 @@ PlasmoidItem {
                     Layout.alignment: Qt.AlignVCenter
                     readonly property bool supported: root.player && root.player.shuffle !== Mpris.ShuffleStatus.Unknown
                     readonly property bool active: root.player && root.player.shuffle === Mpris.ShuffleStatus.On
-                    visible: supported
+                    visible: root.cfgShowExtraControls && supported
 
                     Rectangle {
                         anchors.fill: parent
@@ -808,7 +857,7 @@ PlasmoidItem {
                     Layout.alignment: Qt.AlignVCenter
                     readonly property bool supported: root.player && root.player.loopStatus !== Mpris.LoopStatus.Unknown
                     readonly property bool active: root.player && root.player.loopStatus !== Mpris.LoopStatus.None
-                    visible: supported
+                    visible: root.cfgShowExtraControls && supported
 
                     Rectangle {
                         anchors.fill: parent

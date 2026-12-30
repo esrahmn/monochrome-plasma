@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- Top Bar Pill -->
+    <entry name="pillMinWidth" type="Int">
+      <default>120</default>
+    </entry>
+    <entry name="pillMaxWidth" type="Int">
+      <default>440</default>
+    </entry>
+    <entry name="pillBackground" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="pillShowArtist" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="pillShowArt" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="pillShowEq" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="pillHoverControls" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="pillShowProgress" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="wheelAction" type="String">
+      <default>none</default>
+    </entry>
+
+    <!-- Popup Player -->
+    <entry name="popupWidth" type="Int">
+      <default>430</default>
+    </entry>
+    <entry name="coverSize" type="Int">
+      <default>284</default>
+    </entry>
+    <entry name="coverRadius" type="Int">
+      <default>16</default>
+    </entry>
+    <entry name="monochromeArt" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="ambientGlow" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="ambientGlowOpacity" type="Int">
+      <default>20</default>
+    </entry>
+    <entry name="showAlbumName" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showExtraControls" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>
