@@ -31,6 +31,7 @@ import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.private.clipboard as ClipboardPrivate
 import org.kde.plasma.workspace.dbus as DBus
 import org.kde.taskmanager as TaskManager
+import "ToastOwner.js" as ToastOwner
 
 PlasmoidItem {
     id: root
@@ -66,6 +67,28 @@ PlasmoidItem {
     property string btErrorAddress: ""
     property string btErrorText: ""
     property int toastLayoutTick: 0
+    property int notifTimeTick: 0
+    property bool isToastOwner: false
+
+    readonly property var toastOwnerCallback: function() {
+        root.isToastOwner = ToastOwner.claim(Plasmoid.id, root.toastOwnerCallback);
+    }
+
+    Component.onCompleted: {
+        root.isToastOwner = ToastOwner.claim(Plasmoid.id, root.toastOwnerCallback);
+    }
+
+    Component.onDestruction: {
+        ToastOwner.release(Plasmoid.id, root.toastOwnerCallback);
+    }
+
+    Timer {
+        id: notifTimeRefreshTimer
+        interval: 60000
+        repeat: true
+        running: root.expanded && root.currentView === "notif" && notifModel.count > 0
+        onTriggered: root.notifTimeTick++
+    }
 
     // System Inter typography
     readonly property string uiFont: "Inter"
@@ -194,7 +217,8 @@ PlasmoidItem {
         const targetApp = (appName || "").toLowerCase().trim();
         if (!targetDesktop && !targetApp) return false;
         const n = tasksModel.count;
-        let fallbackIdx = null;
+        let exactNameIdx = null;
+        let partialNameIdx = null;
         for (let i = 0; i < n; i++) {
             const idx = tasksModel.index(i, 0);
             const isWin = tasksModel.data(idx, TaskManager.AbstractTasksModel.IsWindow);
@@ -207,12 +231,15 @@ PlasmoidItem {
                 tasksModel.requestActivate(idx);
                 return true;
             }
-            if (!fallbackIdx && targetApp && (winAppName === targetApp || winAppId === targetApp || winAppName.indexOf(targetApp) !== -1)) {
-                fallbackIdx = idx;
+            if (!exactNameIdx && targetApp && (winAppName === targetApp || winAppId === targetApp)) {
+                exactNameIdx = idx;
+            } else if (!partialNameIdx && targetApp.length >= 4 && winAppName.indexOf(targetApp) !== -1) {
+                partialNameIdx = idx;
             }
         }
-        if (fallbackIdx) {
-            tasksModel.requestActivate(fallbackIdx);
+        const chosen = exactNameIdx || partialNameIdx;
+        if (chosen) {
+            tasksModel.requestActivate(chosen);
             return true;
         }
         return false;
@@ -310,7 +337,27 @@ PlasmoidItem {
         }
     }
 
-    function toastTopMargin(idx, _tick) {
+    readonly property int toastPopupPos: notifSettings.popupPosition !== undefined
+        ? notifSettings.popupPosition
+        : NotificationManager.Settings.TopRight
+    readonly property bool toastAtBottom: toastPopupPos === NotificationManager.Settings.BottomLeft
+        || toastPopupPos === NotificationManager.Settings.BottomCenter
+        || toastPopupPos === NotificationManager.Settings.BottomRight
+        || (toastPopupPos === NotificationManager.Settings.CloseToWidget
+            && Plasmoid.location === PlasmaCore.Types.BottomEdge)
+    readonly property string toastHorizontalAlign: {
+        if (toastPopupPos === NotificationManager.Settings.TopLeft
+                || toastPopupPos === NotificationManager.Settings.BottomLeft) {
+            return "left";
+        }
+        if (toastPopupPos === NotificationManager.Settings.TopCenter
+                || toastPopupPos === NotificationManager.Settings.BottomCenter) {
+            return "center";
+        }
+        return "right";
+    }
+
+    function toastStackOffset(idx, _tick) {
         let y = 10;
         for (let i = 0; i < idx; i++) {
             const win = toastInstantiator.objectAt(i);
@@ -321,10 +368,10 @@ PlasmoidItem {
         return y;
     }
 
-    // Native KDE Plasma glass notification toasts (top-right, non-focus-stealing)
+    // Native KDE Plasma glass notification toasts (follows KDE popupPosition, non-focus-stealing)
     Instantiator {
         id: toastInstantiator
-        active: root.cfgShowToasts
+        active: root.cfgShowToasts && root.isToastOwner
         model: popupModel
         onObjectAdded: root.toastLayoutTick++
         onObjectRemoved: root.toastLayoutTick++
@@ -341,7 +388,7 @@ PlasmoidItem {
             readonly property bool allowedByDnd: !root.dndActive
                 || (isCritical && notifSettings.criticalPopupsInDoNotDisturbMode)
 
-            visible: ready && root.cfgShowToasts && allowedByDnd && width > 0 && height > 0
+            visible: ready && root.cfgShowToasts && root.isToastOwner && allowedByDnd && width > 0 && height > 0
             backgroundHints: PlasmaCore.Window.StandardBackground
             flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
 
@@ -352,14 +399,19 @@ PlasmoidItem {
             height: targetHeight
 
             LayerShell.Window.layer: LayerShell.Window.LayerTop
-            LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
+            LayerShell.Window.anchors: (root.toastAtBottom ? LayerShell.Window.AnchorBottom : LayerShell.Window.AnchorTop)
+                | (root.toastHorizontalAlign === "left"
+                    ? LayerShell.Window.AnchorLeft
+                    : (root.toastHorizontalAlign === "right" ? LayerShell.Window.AnchorRight : 0))
             LayerShell.Window.exclusionZone: 0
             LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
             LayerShell.Window.activateOnShow: false
             LayerShell.Window.wantsToBeOnActiveScreen: true
             LayerShell.Window.scope: "notification"
-            LayerShell.Window.margins.right: 12
-            LayerShell.Window.margins.top: root.toastTopMargin(index, root.toastLayoutTick)
+            LayerShell.Window.margins.left: root.toastHorizontalAlign === "left" ? 12 : 0
+            LayerShell.Window.margins.right: root.toastHorizontalAlign === "right" ? 12 : 0
+            LayerShell.Window.margins.top: root.toastAtBottom ? 0 : root.toastStackOffset(index, root.toastLayoutTick)
+            LayerShell.Window.margins.bottom: root.toastAtBottom ? root.toastStackOffset(index, root.toastLayoutTick) : 0
 
             onHeightChanged: root.toastLayoutTick++
             onVisibleChanged: root.toastLayoutTick++
@@ -1026,7 +1078,7 @@ PlasmoidItem {
         powerProfiles.setProfile(next);
     }
 
-    function formatRelativeTime(dt) {
+    function formatRelativeTime(dt, _tick) {
         if (!dt) return "";
         const diffSec = Math.max(0, Math.floor((Date.now() - dt.valueOf()) / 1000));
         if (diffSec < 60) return "now";
@@ -1040,6 +1092,7 @@ PlasmoidItem {
 
     onExpandedChanged: {
         root.dndNowMs = Date.now();
+        root.notifTimeTick++;
         if (!root.expanded) {
             root.currentView = "home";
             root.btErrorAddress = "";
@@ -2786,7 +2839,7 @@ PlasmoidItem {
                                     }
 
                                     Text {
-                                        text: root.formatRelativeTime(model.created)
+                                        text: root.formatRelativeTime(model.created, root.notifTimeTick)
                                         textFormat: Text.PlainText
                                         font.family: root.regularUiFont
                                         font.pixelSize: 11
