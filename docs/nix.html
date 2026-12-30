@@ -4,41 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NixOS module: Monochrome Plasma</title>
-  <meta name="description" content="The NixOS and Home Manager modules for Monochrome Plasma, plus standalone MacSDDM and Plymouth packages.">
-  <meta name="theme-color" content="#070708">
+  <meta name="description" content="Declarative NixOS and Home Manager modules for Monochrome Plasma, plus standalone KDecoration3, MacSDDM, and Plymouth packages.">
+  <meta name="theme-color" content="#080809">
   <link rel="icon" type="image/png" href="./brand-logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="./font.css">
+  <link rel="stylesheet" href="./menu.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="site-header">
-    <div class="wrap bar">
-      <a class="brand" href="./index.html"><img class="mark" src="./brand-logo.png" alt="" width="36" height="36">Monochrome Plasma</a>
-      <nav class="site-nav" aria-label="Main">
+  <header class="sub-header">
+    <div class="sub-header-inner">
+      <a class="brand-link" href="./index.html">
+        <img class="brand-mark" src="./brand-logo.png" alt="" width="34" height="34">
+        <span>Monochrome Plasma</span>
+      </a>
+      <nav data-ts-menu="Menu" aria-label="Primary">
         <a href="./index.html">Overview</a>
         <a href="./manual-install.html">Manual</a>
         <a href="./nix.html" aria-current="page">NixOS</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma" data-ts-keep>GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
-    <div class="page-head">
-      <div class="wrap narrow">
-        <h1>NixOS module</h1>
-        <p class="lead">Declarative Flake, NixOS, and Home Manager modules shipped straight from the repo root: <code>nix/module.nix</code> for NixOS and <code>nix/home.nix</code> for Home Manager. Full notes in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
-      </div>
+  <main id="main" class="sub-main">
+    <div class="sub-intro">
+      <h1 class="ts-title">NixOS module</h1>
+      <p class="lead">Declarative Flake, NixOS, and Home Manager modules exported straight from the repo root: <code>nix/module.nix</code> for the system profile (including the native C++ window decoration) and <code>nix/home.nix</code> for user files. Full notes in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
     </div>
 
-    <section>
-      <div class="wrap narrow">
+    <div class="nix-sections">
+      <section class="doc-section">
         <h2>Quick start</h2>
-        <div class="code" data-copy-label="NixOS and Home Manager quick start snippet"><pre><code># flake.nix
+        <div class="code" data-copy-label="NixOS and Home Manager flake snippet"><pre><code># flake.nix
 monochrome.url = "github:esrahmn/monochrome-plasma";
 
 # NixOS configuration
@@ -48,84 +48,83 @@ monochrome.enable = true;
 # home-manager configuration
 imports = [ inputs.monochrome.homeManagerModules.default ];
 monochrome.enable = true;</code></pre></div>
-        <p class="dim">Not using flakes? Clone the repo and import <code>./monochrome-plasma/nix/module.nix</code> directly, or run <code>./install.sh</code> to generate a short <code>monochrome-plasma.nix</code> snippet.</p>
-      </div>
-    </section>
+        <p class="dim">Without flakes, clone the repository and import <code>./monochrome-plasma/nix/module.nix</code> directly, or run <code>./install.sh</code> on NixOS to generate a <code>monochrome-plasma.nix</code> snippet.</p>
+      </section>
 
-    <section>
-      <div class="wrap narrow">
-        <h2>Options</h2>
-        <dl class="rows">
-          <div class="row three">
-            <dt>monochrome.enable</dt>
+      <section class="doc-section">
+        <h2>Module options</h2>
+        <dl class="ledger">
+          <div class="ledger-row three">
+            <dt class="mono-term">monochrome.enable</dt>
             <dd class="def">default: false</dd>
-            <dd>Turns the module on in either NixOS or Home Manager.</dd>
+            <dd>Enables the module in NixOS or Home Manager. Includes the native MonoPlasma C++ window decoration, Darkly, Bibata cursor, and JetBrains Mono Nerd Font.</dd>
           </div>
-          <div class="row three">
-            <dt>monochrome.apps</dt>
+          <div class="ledger-row three">
+            <dt class="mono-term">monochrome.apps</dt>
             <dd class="def">default: true</dd>
-            <dd>Adds Dolphin, Discord and Steam alongside base packages. Discord and Steam are unfree.</dd>
+            <dd>Adds Dolphin, Discord, and Steam alongside base packages. Discord and Steam require unfree packages enabled.</dd>
           </div>
-          <div class="row three">
-            <dt>monochrome.sddm</dt>
+          <div class="ledger-row three">
+            <dt class="mono-term">monochrome.sddm</dt>
             <dd class="def">default: false</dd>
-            <dd>Installs the MacSDDM theme from <code>system/sddm</code> and selects it.</dd>
+            <dd>Installs the MacSDDM login theme from <code>system/sddm</code> and activates it.</dd>
           </div>
-          <div class="row three">
-            <dt>monochrome.grub</dt>
+          <div class="ledger-row three">
+            <dt class="mono-term">monochrome.grub</dt>
             <dd class="def">default: false</dd>
-            <dd>Points <code>boot.loader.grub.theme</code> at <code>system/grub/themes/monogrub</code>. NixOS rebuilds <code>grub.cfg</code> itself, so the icon patches do not apply.</dd>
+            <dd>Sets <code>boot.loader.grub.theme</code> to <code>system/grub/themes/monogrub</code>. NixOS generates <code>grub.cfg</code> itself, so the Arch icon patches do not apply.</dd>
           </div>
-          <div class="row three">
-            <dt>monochrome.plymouth</dt>
+          <div class="ledger-row three">
+            <dt class="mono-term">monochrome.plymouth</dt>
             <dd class="def">default: false</dd>
-            <dd>Enables Plymouth with the lightweight <code>monochrome-plasma</code> boot animation packaged from <code>system/plymouth</code>.</dd>
+            <dd>Enables Plymouth with the 60-frame <code>monochrome-plasma</code> boot animation packaged from <code>system/plymouth</code>.</dd>
           </div>
         </dl>
-      </div>
-    </section>
+      </section>
 
-    <section>
-      <div class="wrap narrow">
+      <section class="doc-section">
         <h2>Standalone packages</h2>
-        <p class="dim">The native window decoration and boot/login themes can be built or installed independently without enabling the full module:</p>
-        <div class="code" data-copy-label="Nix standalone package build commands"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
+        <p>Build or install the native window decoration or either boot/login theme on its own without enabling the full module:</p>
+        <div class="code" data-copy-label="Nix standalone package builds"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
 nix build github:esrahmn/monochrome-plasma#sddm-theme
 nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
-      </div>
-    </section>
+      </section>
 
-    <section>
-      <div class="wrap narrow">
+      <section class="doc-section">
         <h2>What stays outside the module</h2>
-        <ul class="plain">
-          <li><strong>Panel layout.</strong> <code>config/plasma-org.kde.plasma.desktop-appletsrc</code> carries the activity ID and wallpaper placeholder that only the running session resolves, so <code>install.sh</code> handles it.</li>
-          <li><strong>Lock screen settings.</strong> <code>install.sh</code> merges only the greeter theme and keeps your own lockscreen wallpaper and timings.</li>
+        <ul class="plain-list">
+          <li><strong>Panel layout.</strong> <code>config/plasma-org.kde.plasma.desktop-appletsrc</code> embeds your running Plasma activity ID and wallpaper placeholder, so <code>install.sh</code> applies it.</li>
+          <li><strong>Lock screen settings.</strong> <code>install.sh</code> merges only the greeter theme and leaves your lockscreen wallpaper and timeout untouched.</li>
         </ul>
 
         <h3>Evaluating the flake</h3>
         <div class="code" data-copy-label="Nix flake check commands"><pre><code>nix flake check
 nix build .#checks.x86_64-linux.nixos-module --print-out-paths &amp;&amp; cat result</code></pre></div>
+
         <div class="callout">
-          <span class="callout-tag">NOTE</span>
-          <p>Only the Arch install path has been tested on bare metal; the NixOS path is verified via <code>nix flake check</code>.</p>
+          <span class="callout-label">Verification</span>
+          <p>The Arch install path is tested on bare metal; the NixOS and Home Manager modules are verified through <code>nix flake check</code>.</p>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer>
-    <div class="wrap foot">
-      <span class="foot-brand"><img class="mark mark-sm" src="./brand-logo.png" alt="" width="28" height="28" loading="lazy">Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
+  <footer class="site-footer">
+    <div class="foot-inner">
+      <span class="foot-brand">
+        <img class="brand-mark-sm" src="./brand-logo.png" alt="" width="26" height="26" loading="lazy">
+        <span>Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT License</span>
+      </span>
       <div class="foot-links">
         <a href="./index.html">Overview</a>
         <a href="./manual-install.html">Manual</a>
-        <a href="./nix.html">NixOS</a>
+        <a href="./nix.html" aria-current="page">NixOS</a>
         <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
       </div>
     </div>
   </footer>
 
+  <script src="./menu.js" defer></script>
   <script src="./site.js" defer></script>
 </body>
 </html>
