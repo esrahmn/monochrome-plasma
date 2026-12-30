@@ -16,6 +16,8 @@ stdenv.mkDerivation {
     kdePackages.extra-cmake-modules
   ];
 
+  dontWrapQtApps = true;
+
   buildInputs = [
     qt6.qtbase
     kdePackages.kdecoration
