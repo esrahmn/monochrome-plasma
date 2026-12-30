@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="use24hFormat" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showSecondsBar" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="showDateBar" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="barFontSize" type="Int">
+      <default>13</default>
+    </entry>
+    <entry name="popupWidth" type="Int">
+      <default>380</default>
+    </entry>
+    <entry name="showSecondsPopup" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showTimeZone" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showWeekNumbers" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="firstDayOfWeek" type="Int">
+      <default>-1</default>
+    </entry>
+    <entry name="activeFillOpacity" type="Int">
+      <default>19</default>
+    </entry>
+  </group>
+</kcfg>

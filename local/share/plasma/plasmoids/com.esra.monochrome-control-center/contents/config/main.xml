@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="iconSize" type="Int">
+      <default>25</default>
+    </entry>
+    <entry name="wheelAction" type="String">
+      <default>volume</default>
+    </entry>
+    <entry name="wheelVolumeStep" type="Int">
+      <default>5</default>
+    </entry>
+    <entry name="middleClickAction" type="String">
+      <default>mute</default>
+    </entry>
+    <entry name="popupWidth" type="Int">
+      <default>396</default>
+    </entry>
+    <entry name="sliderHeight" type="Int">
+      <default>32</default>
+    </entry>
+    <entry name="moduleRadius" type="Int">
+      <default>17</default>
+    </entry>
+    <entry name="moduleOpacity" type="Int">
+      <default>5</default>
+    </entry>
+    <entry name="activeFillOpacity" type="Int">
+      <default>19</default>
+    </entry>
+    <entry name="showBluetooth" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showNightLight" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showPower" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showBatteryPercent" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showFocus" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showDisplaySlider" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showSoundSlider" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showNotifications" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showClipboard" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showClipboardImages" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showToasts" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="toastTimeoutSec" type="Int">
+      <default>5</default>
+    </entry>
+  </group>
+</kcfg>

@@ -42,6 +42,17 @@ Log out or reboot after installing so Plasma saves the new layout.
 
 Full component list and screenshots: [showcase](https://esrahmn.github.io/monochrome-plasma/). Prefer copying files by hand? The [manual guide](https://esrahmn.github.io/monochrome-plasma/manual-install.html) has every command.
 
+## Custom Plasma 6 widgets & overlays
+
+All desktop widgets and overlays share native KDE Plasma 6.8 glass blur, dark translucent grey active surfaces, `MonoPlasma` iconography, and `Inter` typography (Lockscreen, Logout, and MacSDDM keep `OpenRunde`):
+
+- **Monochrome Launcher** (`com.esra.monochrome-launcher`): top-left split command dock with pinned apps, favorites, search, and session actions.
+- **Monochrome Media** (`com.esra.monochrome-media`): borderless top-bar media pill with auto-switching MPRIS playback and album-hero popup.
+- **Monochrome Network** (`com.esra.monochrome-network`): minimal glass Wi-Fi switcher with speed readout, Airplane Mode, and password prompt.
+- **Monochrome Control Center** (`com.esra.monochrome-control-center`): modular control center replacing the bulky default tray popup with Bluetooth device picker, Night Light, Power profiles, Focus (Do Not Disturb), Notifications history, native glass notification toasts with screenshot previews, Clipboard history with image thumbnails, thick Display and Sound sliders, and an Audio & Mixer view.
+- **Monochrome Clock** (`com.esra.monochrome-clock`): unified borderless top-bar clock and calendar sheet.
+- **Pill Runner, Glass OSD & TabBox**: floating Milou/KRunner pill (`monochrome-runner`), glass volume/brightness OSD, and monochrome strip window switcher.
+
 ## Installer keys
 
 `↑/↓` move, `Space` toggle, `A` select all, `D` dry run, `V` verbose, `Enter` apply, `R` reload KWin and Plasma after a live install, `Q` quit.
@@ -103,12 +114,12 @@ monochrome.enable = true;
 
 No flakes? Clone the repo and `imports = [ ./monochrome-plasma/nix/module.nix ];`. Running `./install.sh` on NixOS still works: it copies the user files and writes a five-line file that imports the module with the components you picked, then you run `sudo nixos-rebuild switch`.
 
-One thing stays outside the module: the panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, so `install.sh` applies it. The native MonoPlasma window decoration (`src/kdecoration/`), Darkly widget style, colors, icons and wallpaper all build and apply declaratively. `nix flake check` evaluates both modules.
+One thing stays outside the module: the panel layout (`plasma-org.kde.plasma.desktop-appletsrc`) needs the activity id of the running session, so `install.sh` applies it. The native MonoPlasma window decoration (`src/kdecoration/`), Darkly widget style, custom plasmoid suite, Pill Runner user service, colors, icons and wallpaper all build and apply declaratively. `nix flake check` evaluates both modules and compiles `src/kdecoration`.
 
 ## Before you run it
 
-- **Everything gets backed up** to `~/.backup-monochrome-plasma-<timestamp>/` before it's replaced. Nothing gets deleted.
-- **GRUB can brick your boot** if something goes wrong. It's opt-in for that reason. The installer backs up `/etc/default/grub` and `grub.cfg` and restores them if the rebuild fails, but run the dry run and keep a live USB around anyway.
+- **Everything gets backed up** to `~/.backup-monochrome-plasma-<timestamp>/` before it's replaced, and shared user directories (such as `~/.config/fish`, `~/.config/kitty`, `~/.local/share/color-schemes`, and `~/.local/share/plasma/desktoptheme`) are merged file-by-file so your other personal files stay untouched.
+- **GRUB and Plymouth roll back on failure.** Both are opt-in. The installer backs up `/etc/default/grub`, `grub.cfg`, `plymouthd.conf`, and any existing Plymouth theme and restores them automatically if rebuilding fails, though keeping a live USB around is still smart.
 - **Pinned apps** (Dolphin, Chrome, Spotify, Discord, VS Code, Steam, Claude) get installed when they're available. If not, they're skipped and their pins removed.
 - **GRUB package upgrades** reset the stock `/etc/grub.d` scripts and the menu icons. Run `sudo python3 system/grub/patch-entries.py && sudo grub-mkconfig -o /boot/grub/grub.cfg` to bring them back.
 

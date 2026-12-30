@@ -41,23 +41,8 @@ PlasmoidItem {
         return localIcon && localIcon.toString().length > 0 ? localIcon : "monochrome-plasma";
     }
 
-    readonly property string uiFont: semiboldFont.status === FontLoader.Ready
-        ? semiboldFont.name
-        : (regularFont.status === FontLoader.Ready ? regularFont.name : "Inter")
-
-    readonly property string regularUiFont: regularFont.status === FontLoader.Ready
-        ? regularFont.name
-        : "Inter"
-
-    FontLoader {
-        id: regularFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Regular.otf")
-    }
-
-    FontLoader {
-        id: semiboldFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Semibold.otf")
-    }
+    readonly property string uiFont: "Inter"
+    readonly property string regularUiFont: "Inter"
 
     // =========================================================================
     // KDE Native Backends (User, Session/Power, Apps, Favorites, Places, Search)

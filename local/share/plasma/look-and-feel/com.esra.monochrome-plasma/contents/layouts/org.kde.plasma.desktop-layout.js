@@ -13,49 +13,42 @@ top.lengthMode = "fit";
 top.floating = true;
 top.opacity = "translucent";
 
-var menu = top.addWidget("org.kde.plasma.kickoff");
+var menu = top.addWidget("com.esra.monochrome-launcher");
 menu.currentConfigGroup = ["General"];
-// Nama ikon (bukan path): file-nya ikut tema di icons/hicolor/256x256/apps/.
-menu.writeConfig("icon", "monochrome-plasma-menu");
+menu.writeConfig("favoritesPortedToKAstats", true);
 menu.writeConfig("highlightNewlyInstalledApps", false);
+menu.writeConfig("icon", "monochrome-plasma");
 menu.writeConfig("systemFavorites", "suspend\\,hibernate\\,reboot\\,shutdown");
 
 top.addWidget("org.kde.plasma.panelspacer");
 
-var clock = top.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("autoFontAndSize", false);
-clock.writeConfig("boldText", true);
-clock.writeConfig("fontFamily", "Inter");
-clock.writeConfig("fontStyleName", "Bold");
-clock.writeConfig("fontWeight", 700);
-clock.writeConfig("showDate", false);
-clock.writeConfig("use24hFormat", 2);
+var media = top.addWidget("com.esra.monochrome-media");
+media.currentConfigGroup = ["General"];
+media.writeConfig("pillHoverControls", false);
+media.writeConfig("pillMinWidth", 160);
+media.writeConfig("pillShowArtist", true);
+media.writeConfig("pillShowProgress", false);
 
-top.addWidget("org.kde.plasma.panelspacer");
 top.addWidget("org.kde.plasma.marginsseparator");
+
+top.addWidget("com.esra.monochrome-network");
 
 var tray = top.addWidget("org.kde.plasma.systemtray");
 tray.currentConfigGroup = ["General"];
 tray.writeConfig("scaleIconsToFit", true);
-tray.writeConfig("extraItems", [
-    "org.kde.kdeconnect", "org.kde.plasma.devicenotifier",
-    "org.kde.plasma.manage-inputmethod", "org.kde.plasma.mediacontroller",
-    "org.kde.plasma.keyboardindicator", "org.kde.kscreen",
-    "org.kde.plasma.dwellclicker", "org.kde.plasma.keyboardlayout",
-    "org.kde.plasma.networkmanagement", "org.kde.plasma.addons.katesessions",
-    "org.kde.plasma.volume", "org.kde.plasma.bluetooth",
-    "org.kde.plasma.brightness", "org.kde.plasma.clipboard",
-    "org.kde.plasma.cameraindicator", "org.kde.plasma.notifications",
-    "org.kde.plasma.battery"
-].join(","));
-tray.writeConfig("hiddenItems", [
-    "org.kde.plasma.addons.katesessions", "org.kde.plasma.volume",
-    "org.kde.plasma.bluetooth", "org.kde.plasma.brightness", "Cachy-Update",
-    "org.kde.plasma.clipboard", "org.kde.plasma.cameraindicator",
-    "org.kde.plasma.notifications", "org.kde.plasma.battery"
-].join(","));
+tray.writeConfig("showAllItems", true);
+tray.writeConfig("extraItems", "");
+tray.writeConfig("hiddenItems", "");
 tray.reloadConfig();
+
+top.addWidget("com.esra.monochrome-control-center");
+
+top.addWidget("org.kde.plasma.marginsseparator");
+
+var clock = top.addWidget("com.esra.monochrome-clock");
+clock.currentConfigGroup = ["General"];
+clock.writeConfig("use24hFormat", true);
+clock.writeConfig("showDateBar", false);
 
 // ---------------- Dock ----------------
 var dock = new Panel;

@@ -23,23 +23,8 @@ PlasmoidItem {
     readonly property bool cfgShowSearch: Plasmoid.configuration.showSearch === true
     readonly property bool cfgAutoScanOnOpen: Plasmoid.configuration.autoScanOnOpen !== false
 
-    readonly property string uiFont: semiboldFont.status === FontLoader.Ready
-        ? semiboldFont.name
-        : (regularFont.status === FontLoader.Ready ? regularFont.name : "Inter")
-
-    readonly property string regularUiFont: regularFont.status === FontLoader.Ready
-        ? regularFont.name
-        : "Inter"
-
-    FontLoader {
-        id: regularFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Regular.otf")
-    }
-
-    FontLoader {
-        id: semiboldFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Semibold.otf")
-    }
+    readonly property string uiFont: "Inter"
+    readonly property string regularUiFont: "Inter"
 
     // Native KDE NetworkManager backend objects
     PlasmaNM.Handler {
@@ -163,11 +148,11 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: fullRoot
 
-        Layout.minimumWidth: Math.max(310, root.cfgPopupWidth - 10)
+        Layout.minimumWidth: Math.max(320, root.cfgPopupWidth - 10)
         Layout.preferredWidth: root.cfgPopupWidth
         Layout.maximumWidth: root.cfgPopupWidth + 40
-        Layout.minimumHeight: 280
-        Layout.preferredHeight: Math.min(500, Math.max(280, headerArea.implicitHeight + netList.contentHeight + 48))
+        Layout.minimumHeight: 200
+        Layout.preferredHeight: Math.min(500, Math.max(200, headerArea.implicitHeight + netList.contentHeight + 30))
         Layout.maximumHeight: 540
 
         // Minimal borderless translucent hover hint (matches Monochrome Launcher)
@@ -190,11 +175,11 @@ PlasmoidItem {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            anchors.topMargin: 14
-            anchors.bottomMargin: 14
-            spacing: 12
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            anchors.topMargin: 8
+            anchors.bottomMargin: 8
+            spacing: 11
 
             // Top Header + Quick Pills + Optional Search
             ColumnLayout {
@@ -216,7 +201,7 @@ PlasmoidItem {
                         color: Qt.rgba(1, 1, 1, 0.96)
                     }
 
-                    // Clean borderless monochrome toggle switch
+                    // Dark translucent monochrome toggle switch
                     Item {
                         visible: root.wifiAvailable
                         Layout.preferredWidth: 36
@@ -228,18 +213,23 @@ PlasmoidItem {
                             anchors.fill: parent
                             radius: 10
                             color: root.wifiEnabled
-                                ? Qt.rgba(1, 1, 1, 0.92)
-                                : Qt.rgba(1, 1, 1, 0.18)
+                                ? Qt.rgba(1, 1, 1, 0.24)
+                                : Qt.rgba(1, 1, 1, 0.07)
+                            border.width: 1
+                            border.color: root.wifiEnabled
+                                ? Qt.rgba(1, 1, 1, 0.36)
+                                : Qt.rgba(1, 1, 1, 0.14)
 
                             Behavior on color { ColorAnimation { duration: 140 } }
+                            Behavior on border.color { ColorAnimation { duration: 140 } }
 
                             Rectangle {
-                                width: 16
-                                height: 16
-                                radius: 8
+                                width: 14
+                                height: 14
+                                radius: 7
                                 anchors.verticalCenter: parent.verticalCenter
-                                x: root.wifiEnabled ? parent.width - width - 2 : 2
-                                color: root.wifiEnabled ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.85)
+                                x: root.wifiEnabled ? parent.width - width - 3 : 3
+                                color: root.wifiEnabled ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.62)
 
                                 Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -256,7 +246,7 @@ PlasmoidItem {
 
                     Item { Layout.fillWidth: true }
 
-                    // Scan button
+                    // Scan button (circular glass matching Clock & Control Center)
                     Item {
                         visible: root.wifiAvailable && root.wifiEnabled && !root.airplaneEnabled
                         Layout.preferredWidth: 28
@@ -264,19 +254,21 @@ PlasmoidItem {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 8
-                            color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                            radius: 14
+                            color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                            border.width: 1
+                            border.color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10)
                             Behavior on color { ColorAnimation { duration: 100 } }
                         }
 
                         Kirigami.Icon {
                             id: scanIcon
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
+                            width: 14
+                            height: 14
                             source: "view-refresh-symbolic"
                             isMask: true
-                            color: scanHover.hovered ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.65)
+                            color: scanHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
 
                             RotationAnimation on rotation {
                                 from: 0
@@ -301,25 +293,27 @@ PlasmoidItem {
                         }
                     }
 
-                    // Open System Settings -> Wi-Fi & Networking
+                    // Open System Settings -> Wi-Fi & Networking (circular glass)
                     Item {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 8
-                            color: cfgHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                            radius: 14
+                            color: cfgHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                            border.width: 1
+                            border.color: cfgHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10)
                             Behavior on color { ColorAnimation { duration: 100 } }
                         }
 
                         Kirigami.Icon {
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
+                            width: 14
+                            height: 14
                             source: "configure"
                             isMask: true
-                            color: cfgHover.hovered ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.65)
+                            color: cfgHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
                         }
 
                         HoverHandler { id: cfgHover }
@@ -349,14 +343,19 @@ PlasmoidItem {
                     Rectangle {
                         visible: handler.hotspotSupported
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
-                        radius: 8
+                        Layout.preferredHeight: 34
+                        radius: 12
                         readonly property bool active: handler.hotspotActive
                         color: active
-                            ? Qt.rgba(1, 1, 1, 0.92)
+                            ? (hsHover.hovered ? Qt.rgba(1, 1, 1, 0.23) : Qt.rgba(1, 1, 1, 0.18))
                             : (hsHover.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.06))
+                        border.width: 1
+                        border.color: active
+                            ? Qt.rgba(1, 1, 1, 0.32)
+                            : (hsHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
 
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -367,7 +366,7 @@ PlasmoidItem {
                                 Layout.preferredHeight: 14
                                 source: "network-wireless-hotspot"
                                 isMask: true
-                                color: parent.parent.active ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.78)
+                                color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.78)
                             }
 
                             Text {
@@ -376,7 +375,7 @@ PlasmoidItem {
                                 font.family: parent.parent.active ? root.uiFont : root.regularUiFont
                                 font.pixelSize: 12
                                 font.weight: parent.parent.active ? Font.Medium : Font.Normal
-                                color: parent.parent.active ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.80)
+                                color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
                             }
                         }
 
@@ -391,14 +390,19 @@ PlasmoidItem {
                     // Airplane Mode pill
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
-                        radius: 8
+                        Layout.preferredHeight: 34
+                        radius: 12
                         readonly property bool active: root.airplaneEnabled
                         color: active
-                            ? Qt.rgba(1, 1, 1, 0.92)
+                            ? (apHover.hovered ? Qt.rgba(1, 1, 1, 0.23) : Qt.rgba(1, 1, 1, 0.18))
                             : (apHover.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.06))
+                        border.width: 1
+                        border.color: active
+                            ? Qt.rgba(1, 1, 1, 0.32)
+                            : (apHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
 
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -409,7 +413,7 @@ PlasmoidItem {
                                 Layout.preferredHeight: 14
                                 source: "network-flightmode-on"
                                 isMask: true
-                                color: parent.parent.active ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.78)
+                                color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.78)
                             }
 
                             Text {
@@ -418,7 +422,7 @@ PlasmoidItem {
                                 font.family: parent.parent.active ? root.uiFont : root.regularUiFont
                                 font.pixelSize: 12
                                 font.weight: parent.parent.active ? Font.Medium : Font.Normal
-                                color: parent.parent.active ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.80)
+                                color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
                             }
                         }
 
@@ -617,13 +621,16 @@ PlasmoidItem {
                             // Main row
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: netDelegate.isConnected ? 52 : 38
-                                radius: 10
+                                Layout.preferredHeight: netDelegate.isConnected ? 54 : 40
+                                radius: netDelegate.isConnected ? 13 : 11
                                 color: netDelegate.isConnected
-                                    ? Qt.rgba(1, 1, 1, rowHover.hovered ? 0.13 : 0.10)
+                                    ? Qt.rgba(1, 1, 1, rowHover.hovered ? 0.11 : 0.07)
                                     : (rowHover.hovered || netDelegate.showingPassword ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                border.width: netDelegate.isConnected ? 1 : 0
+                                border.color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.11)
 
                                 Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on border.color { ColorAnimation { duration: 100 } }
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -631,7 +638,7 @@ PlasmoidItem {
                                     anchors.rightMargin: 10
                                     spacing: 10
 
-                                    // Left icon (circular white badge when connected, crisp 22px Wi-Fi icon otherwise)
+                                    // Left icon (dark translucent circle when connected, crisp 22px Wi-Fi icon otherwise)
                                     Item {
                                         Layout.preferredWidth: netDelegate.isConnected ? 34 : 24
                                         Layout.preferredHeight: netDelegate.isConnected ? 34 : 24
@@ -641,18 +648,20 @@ PlasmoidItem {
                                             anchors.fill: parent
                                             radius: 17
                                             visible: netDelegate.isConnected
-                                            color: "#ffffff"
+                                            color: Qt.rgba(1, 1, 1, 0.19)
+                                            border.width: 1
+                                            border.color: Qt.rgba(1, 1, 1, 0.30)
                                         }
 
                                         Kirigami.Icon {
                                             anchors.centerIn: parent
-                                            width: 22
-                                            height: 22
+                                            width: netDelegate.isConnected ? 18 : 22
+                                            height: width
                                             roundToIconSize: false
                                             visible: !netDelegate.isConnecting
                                             source: model.ConnectionIcon || "network-wireless-connected-100"
                                             isMask: netDelegate.isConnected
-                                            color: netDelegate.isConnected ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.88)
+                                            color: netDelegate.isConnected ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
                                             smooth: true
                                         }
 
@@ -706,10 +715,10 @@ PlasmoidItem {
                                     // Right action: Disconnect for connected, subtle lock for secured available
                                     Rectangle {
                                         visible: netDelegate.isConnected || netDelegate.isConnecting
-                                        Layout.preferredWidth: discLabel.implicitWidth + 16
+                                        Layout.preferredWidth: discLabel.implicitWidth + 18
                                         Layout.preferredHeight: 26
                                         Layout.alignment: Qt.AlignVCenter
-                                        radius: 7
+                                        radius: 13
                                         color: discHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
 
                                         Behavior on color { ColorAnimation { duration: 100 } }
@@ -872,7 +881,11 @@ PlasmoidItem {
                                     Layout.preferredHeight: 30
                                     radius: 8
                                     color: pwField.text.length > 0
-                                        ? (joinHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.90))
+                                        ? (joinHover.hovered ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.20))
+                                        : Qt.rgba(1, 1, 1, 0.08)
+                                    border.width: 1
+                                    border.color: pwField.text.length > 0
+                                        ? Qt.rgba(1, 1, 1, 0.34)
                                         : Qt.rgba(1, 1, 1, 0.12)
 
                                     Text {
@@ -882,7 +895,7 @@ PlasmoidItem {
                                         font.family: root.uiFont
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: pwField.text.length > 0 ? "#0d0d0f" : Qt.rgba(1, 1, 1, 0.35)
+                                        color: pwField.text.length > 0 ? "#ffffff" : Qt.rgba(1, 1, 1, 0.38)
                                     }
 
                                     HoverHandler { id: joinHover }

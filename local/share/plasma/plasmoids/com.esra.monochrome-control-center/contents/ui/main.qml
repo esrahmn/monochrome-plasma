@@ -1,0 +1,2873 @@
+/*
+    Monochrome Plasma - Style 1 Mac Modular Control Center
+    Pure native KDE Plasma 6.8 glass & backends:
+    - Audio: org.kde.plasma.private.volume
+    - Brightness & Night Light: org.kde.plasma.private.brightnesscontrolplugin
+    - Bluetooth: org.kde.bluezqt
+    - Power Profiles & Battery: org.kde.plasma.private.batterymonitor / battery
+    - Notifications & DND: org.kde.notificationmanager
+    - Clipboard: org.kde.plasma.private.clipboard
+
+    Design rule: dark translucent grey active fills (never solid/bright white blocks,
+    no decorative status dots).
+*/
+
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import QtQuick.Effects
+import QtQml.Models
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+import org.kde.layershell 1.0 as LayerShell
+import org.kde.plasma.private.volume as PulseAudio
+import org.kde.plasma.private.brightnesscontrolplugin as Brightness
+import org.kde.bluezqt as BluezQt
+import org.kde.plasma.private.batterymonitor as BatteryMonitor
+import org.kde.plasma.private.battery as BatteryControl
+import org.kde.notificationmanager as NotificationManager
+import org.kde.plasma.private.clipboard as ClipboardPrivate
+import org.kde.taskmanager as TaskManager
+
+PlasmoidItem {
+    id: root
+
+    // Configuration
+    readonly property int cfgIconSize: Plasmoid.configuration.iconSize !== undefined ? Plasmoid.configuration.iconSize : 25
+    readonly property string cfgWheelAction: Plasmoid.configuration.wheelAction || "volume"
+    readonly property int cfgWheelStep: Plasmoid.configuration.wheelVolumeStep !== undefined ? Plasmoid.configuration.wheelVolumeStep : 5
+    readonly property string cfgMiddleClickAction: Plasmoid.configuration.middleClickAction || "mute"
+
+    readonly property int cfgPopupWidth: Plasmoid.configuration.popupWidth !== undefined ? Plasmoid.configuration.popupWidth : 396
+    readonly property int cfgSliderHeight: Plasmoid.configuration.sliderHeight !== undefined ? Plasmoid.configuration.sliderHeight : 32
+    readonly property int cfgModuleRadius: Plasmoid.configuration.moduleRadius !== undefined ? Plasmoid.configuration.moduleRadius : 17
+    readonly property real cfgModuleOpacity: (Plasmoid.configuration.moduleOpacity !== undefined ? Plasmoid.configuration.moduleOpacity : 5) / 100.0
+    readonly property real cfgActiveFillOpacity: (Plasmoid.configuration.activeFillOpacity !== undefined ? Plasmoid.configuration.activeFillOpacity : 19) / 100.0
+
+    readonly property bool cfgShowBluetooth: Plasmoid.configuration.showBluetooth !== false
+    readonly property bool cfgShowNightLight: Plasmoid.configuration.showNightLight !== false
+    readonly property bool cfgShowPower: Plasmoid.configuration.showPower !== false
+    readonly property bool cfgShowBatteryPercent: Plasmoid.configuration.showBatteryPercent !== false
+    readonly property bool cfgShowFocus: Plasmoid.configuration.showFocus !== false
+    readonly property bool cfgShowDisplaySlider: Plasmoid.configuration.showDisplaySlider !== false
+    readonly property bool cfgShowSoundSlider: Plasmoid.configuration.showSoundSlider !== false
+    readonly property bool cfgShowNotifications: Plasmoid.configuration.showNotifications !== false
+    readonly property bool cfgShowClipboard: Plasmoid.configuration.showClipboard !== false
+    readonly property bool cfgShowClipboardImages: Plasmoid.configuration.showClipboardImages !== false
+    readonly property bool cfgShowToasts: Plasmoid.configuration.showToasts !== false
+    readonly property int cfgToastTimeoutSec: Plasmoid.configuration.toastTimeoutSec !== undefined ? Plasmoid.configuration.toastTimeoutSec : 5
+
+    // Navigation state: "home" | "audio" | "bt" | "notif" | "clip"
+    property string currentView: "home"
+    property string btBusyAddress: ""
+    property int toastLayoutTick: 0
+
+    // System Inter typography
+    readonly property string uiFont: "Inter"
+    readonly property string regularUiFont: "Inter"
+
+    // =========================================================================
+    // Native KDE Backends
+    // =========================================================================
+    readonly property int paNormalVolume: 65536
+    readonly property int paMaxVolume: audioConfig.raiseMaximumVolume
+        ? Math.round(paNormalVolume * 1.5)
+        : paNormalVolume
+
+    PulseAudio.GlobalConfig {
+        id: audioConfig
+    }
+
+    PulseAudio.PulseObjectFilterModel {
+        id: sinkModel
+        filterOutInactiveDevices: true
+        sourceModel: PulseAudio.SinkModel {}
+    }
+
+    PulseAudio.PulseObjectFilterModel {
+        id: sourceModel
+        filterOutInactiveDevices: true
+        sourceModel: PulseAudio.SourceModel {}
+    }
+
+    PulseAudio.PulseObjectFilterModel {
+        id: sinkInputModel
+        filters: [{ role: "VirtualStream", value: false }]
+        sourceModel: PulseAudio.SinkInputModel {}
+    }
+
+    Brightness.ScreenBrightnessControl {
+        id: screenBrightness
+    }
+
+    BatteryMonitor.PowerProfilesControl {
+        id: powerProfiles
+    }
+
+    BatteryControl.BatteryControlModel {
+        id: batteryModel
+    }
+
+    NotificationManager.Settings {
+        id: notifSettings
+        live: true
+    }
+
+    NotificationManager.Notifications {
+        id: notifModel
+        showExpired: true
+        showDismissed: false
+        showJobs: true
+        showNotifications: true
+        sortMode: NotificationManager.Notifications.SortByDate
+        groupMode: NotificationManager.Notifications.GroupDisabled
+    }
+
+    NotificationManager.Notifications {
+        id: popupModel
+        limit: 3
+        showExpired: false
+        showDismissed: false
+        showJobs: false
+        showNotifications: true
+        sortMode: NotificationManager.Notifications.SortByDate
+        groupMode: NotificationManager.Notifications.GroupDisabled
+    }
+
+    TaskManager.TasksModel {
+        id: tasksModel
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        filterByVirtualDesktop: false
+        filterByActivity: false
+        filterByScreen: false
+    }
+
+    function cleanNotifText(raw) {
+        if (!raw) return "";
+        let s = String(raw);
+        s = s.replace(/<\?xml[\s\S]*?\?>/gi, "");
+        s = s.replace(/<br\s*\/?>/gi, "\n");
+        s = s.replace(/<\/(p|div|li)>/gi, "\n");
+        s = s.replace(/<[^>]+>/g, "");
+        s = s.replace(/&nbsp;/gi, " ")
+             .replace(/&lt;/gi, "<")
+             .replace(/&gt;/gi, ">")
+             .replace(/&quot;/gi, "\"")
+             .replace(/&apos;|&#39;|&#x27;/gi, "'")
+             .replace(/&#(\d+);/g, function(_, code) { return String.fromCharCode(parseInt(code, 10)); })
+             .replace(/&#x([0-9a-fA-F]+);/g, function(_, hex) { return String.fromCharCode(parseInt(hex, 16)); })
+             .replace(/&amp;/gi, "&");
+        s = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        return s;
+    }
+
+    function focusRunningApp(desktopEntry, appName) {
+        const targetDesktop = (desktopEntry || "").toLowerCase().replace(/\.desktop$/, "").trim();
+        const targetApp = (appName || "").toLowerCase().trim();
+        if (!targetDesktop && !targetApp) return false;
+        const n = tasksModel.count;
+        let fallbackIdx = null;
+        for (let i = 0; i < n; i++) {
+            const idx = tasksModel.index(i, 0);
+            const isWin = tasksModel.data(idx, TaskManager.AbstractTasksModel.IsWindow);
+            if (!isWin) continue;
+            const winAppId = String(tasksModel.data(idx, TaskManager.AbstractTasksModel.AppId) || "")
+                .toLowerCase().replace(/\.desktop$/, "").trim();
+            const winAppName = String(tasksModel.data(idx, TaskManager.AbstractTasksModel.AppName) || "")
+                .toLowerCase().trim();
+            if (targetDesktop && winAppId && (winAppId === targetDesktop || winAppId.endsWith("." + targetDesktop))) {
+                tasksModel.requestActivate(idx);
+                return true;
+            }
+            if (!fallbackIdx && targetApp && (winAppName === targetApp || winAppId === targetApp || winAppName.indexOf(targetApp) !== -1)) {
+                fallbackIdx = idx;
+            }
+        }
+        if (fallbackIdx) {
+            tasksModel.requestActivate(fallbackIdx);
+            return true;
+        }
+        return false;
+    }
+
+    function extractImageUrl(urls) {
+        if (!urls || urls.length === 0) return "";
+        for (let i = 0; i < urls.length; i++) {
+            const u = String(urls[i] || "");
+            if (/\.(png|jpe?g|webp|gif|bmp|avif|tiff?)(\?.*)?$/i.test(u)) {
+                return u;
+            }
+        }
+        return "";
+    }
+
+    function latestClipboardImageUrl(_tick) {
+        if (!clipTopDelegate || clipTopDelegate.items.count <= 0) return "";
+        const entry = clipTopDelegate.items.get(0);
+        if (!entry || !entry.model) return "";
+        if (entry.model.type !== 4) return "";
+        return entry.model.decoration ? String(entry.model.decoration) : "";
+    }
+
+    function activateNotification(modelObj, rowIdx, win, itemModel) {
+        if (!modelObj || rowIdx < 0 || rowIdx >= modelObj.count) return;
+        const idx = modelObj.index(rowIdx, 0);
+        if (win) {
+            modelObj.window = win;
+        }
+        const desktopEntry = itemModel.desktopEntry || "";
+        const appName = itemModel.applicationName || "";
+        const urls = itemModel.urls || [];
+        const hasDefault = itemModel.hasDefaultAction === true;
+
+        if (hasDefault) {
+            modelObj.invokeDefaultAction(idx, NotificationManager.Notifications.Close);
+            root.focusRunningApp(desktopEntry, appName);
+        } else if (urls.length > 0) {
+            Qt.openUrlExternally(urls[0]);
+            modelObj.close(idx);
+        } else if (root.focusRunningApp(desktopEntry, appName)) {
+            modelObj.close(idx);
+        } else {
+            modelObj.expire(idx);
+        }
+    }
+
+    function toastTopMargin(idx, _tick) {
+        let y = 10;
+        for (let i = 0; i < idx; i++) {
+            const win = toastInstantiator.objectAt(i);
+            if (win && win.visible) {
+                y += win.height + 10;
+            }
+        }
+        return y;
+    }
+
+    // Native KDE Plasma glass notification toasts (top-right, non-focus-stealing)
+    Instantiator {
+        id: toastInstantiator
+        active: root.cfgShowToasts
+        model: popupModel
+        onObjectAdded: root.toastLayoutTick++
+        onObjectRemoved: root.toastLayoutTick++
+
+        delegate: PlasmaCore.Window {
+            id: toastWin
+            required property int index
+            required property var model
+
+            property bool ready: false
+            readonly property bool isCritical: model.urgency === NotificationManager.Notifications.CriticalUrgency
+            readonly property bool allowedByDnd: !root.dndActive
+                || (isCritical && notifSettings.criticalPopupsInDoNotDisturbMode)
+
+            visible: ready && root.cfgShowToasts && allowedByDnd && width > 0 && height > 0
+            backgroundHints: PlasmaCore.Window.StandardBackground
+            flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+
+            readonly property int targetWidth: Math.max(408, Math.ceil(toastContent.implicitWidth + leftPadding + rightPadding))
+            readonly property int targetHeight: Math.max(88, Math.ceil(toastContent.implicitHeight + topPadding + bottomPadding))
+
+            width: targetWidth
+            height: targetHeight
+
+            LayerShell.Window.layer: LayerShell.Window.LayerTop
+            LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
+            LayerShell.Window.exclusionZone: 0
+            LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+            LayerShell.Window.activateOnShow: false
+            LayerShell.Window.wantsToBeOnActiveScreen: true
+            LayerShell.Window.scope: "notification"
+            LayerShell.Window.margins.right: 12
+            LayerShell.Window.margins.top: root.toastTopMargin(index, root.toastLayoutTick)
+
+            onHeightChanged: root.toastLayoutTick++
+            onVisibleChanged: root.toastLayoutTick++
+            Component.onCompleted: Qt.callLater(function() {
+                if (toastWin) {
+                    toastWin.ready = true;
+                    root.toastLayoutTick++;
+                }
+            })
+
+            Timer {
+                id: toastExpireTimer
+                interval: (model.timeout > 0) ? model.timeout : (root.cfgToastTimeoutSec * 1000)
+                repeat: false
+                running: toastWin.visible
+                    && !toastHover.hovered
+                    && !toastWin.isCritical
+                    && model.timeout !== 0
+                onTriggered: {
+                    if (index >= 0 && index < popupModel.count) {
+                        popupModel.expire(popupModel.index(index, 0));
+                    }
+                }
+            }
+
+            mainItem: Item {
+                id: toastContent
+                implicitWidth: 396
+                implicitHeight: toastCol.implicitHeight + 20
+
+                readonly property string appLabel: model.applicationName || "Notification"
+                readonly property string summaryText: root.cleanNotifText(model.summary)
+                readonly property string bodyText: root.cleanNotifText(model.body)
+                readonly property bool duplicateSummary: summaryText.length > 0
+                    && summaryText.toLowerCase() === appLabel.toLowerCase()
+
+                readonly property string urlImageSource: root.extractImageUrl(model.urls)
+                readonly property bool isClipboardScreenshot: urlImageSource.length === 0
+                    && ((model.desktopEntry || "").toLowerCase().indexOf("spectacle") !== -1
+                        || appLabel.toLowerCase() === "spectacle")
+                    && bodyText.toLowerCase().indexOf("clipboard") !== -1
+                readonly property string previewUrl: urlImageSource.length > 0
+                    ? urlImageSource
+                    : (isClipboardScreenshot ? root.latestClipboardImageUrl(root.clipboardTick) : "")
+
+                HoverHandler { id: toastHover }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: (model.hasDefaultAction
+                        || (model.urls || []).length > 0
+                        || (model.desktopEntry || "").length > 0
+                        || (model.applicationName || "").length > 0)
+                        ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        root.activateNotification(popupModel, toastWin.index, toastWin, toastWin.model);
+                    }
+                }
+
+                Kirigami.Icon {
+                    id: toastPreviewProbe
+                    visible: false
+                    width: 1
+                    height: 1
+                    source: toastContent.previewUrl.length === 0 ? (model.image || "") : ""
+                }
+
+                ColumnLayout {
+                    id: toastCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    anchors.topMargin: 10
+                    anchors.bottomMargin: 10
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        // App icon in dark translucent circle
+                        Rectangle {
+                            Layout.preferredWidth: 40
+                            Layout.preferredHeight: 40
+                            Layout.alignment: Qt.AlignTop
+                            radius: 20
+                            color: Qt.rgba(1, 1, 1, 0.09)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 22
+                                height: 22
+                                roundToIconSize: false
+                                smooth: true
+                                source: model.applicationIconName || model.iconName || "notifications"
+                                fallback: "notifications"
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 3
+
+                            Text {
+                                visible: !toastContent.duplicateSummary
+                                Layout.fillWidth: true
+                                text: toastContent.appLabel
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.family: root.uiFont
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: Qt.rgba(1, 1, 1, 0.60)
+                            }
+
+                            Text {
+                                visible: toastContent.summaryText.length > 0
+                                Layout.fillWidth: true
+                                text: toastContent.summaryText
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.family: root.uiFont
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                color: "#ffffff"
+                            }
+
+                            Text {
+                                visible: toastContent.bodyText.length > 0
+                                Layout.fillWidth: true
+                                text: toastContent.bodyText
+                                textFormat: Text.PlainText
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 4
+                                elide: Text.ElideRight
+                                font.family: root.regularUiFont
+                                font.pixelSize: 13
+                                color: Qt.rgba(1, 1, 1, 0.80)
+                            }
+                        }
+
+                        // Circular dismiss button
+                        Item {
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            Layout.alignment: Qt.AlignTop
+                            z: 2
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 14
+                                color: toastCloseHover.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1
+                                border.color: toastCloseHover.hovered ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.10)
+                            }
+
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 13
+                                height: 13
+                                roundToIconSize: false
+                                source: "window-close-symbolic"
+                                isMask: true
+                                color: toastCloseHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.76)
+                            }
+
+                            HoverHandler { id: toastCloseHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: (mouse) => {
+                                    mouse.accepted = true;
+                                    popupModel.close(popupModel.index(toastWin.index, 0));
+                                }
+                            }
+                        }
+                    }
+
+                    // Rounded image preview for saved files (model.urls), clipboard screenshots, or image-data hints
+                    Loader {
+                        id: toastPreviewLoader
+                        active: toastContent.previewUrl.length > 0 || toastPreviewProbe.valid
+                        visible: active
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: active ? 212 : 0
+                        sourceComponent: toastContent.previewUrl.length > 0 ? toastUrlPreviewComp : toastHintPreviewComp
+
+                        Component {
+                            id: toastUrlPreviewComp
+                            Item {
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 11
+                                    color: Qt.rgba(0, 0, 0, 0.28)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.12)
+                                }
+
+                                Image {
+                                    id: toastUrlImg
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    visible: false
+                                    cache: false
+                                    asynchronous: true
+                                    smooth: true
+                                    fillMode: (implicitWidth > 0 && implicitHeight > 0
+                                        && (implicitWidth / implicitHeight > 3.2 || implicitHeight / implicitWidth > 2.0))
+                                        ? Image.PreserveAspectFit
+                                        : Image.PreserveAspectCrop
+                                    sourceSize.width: 800
+                                    source: toastContent.previewUrl
+                                }
+
+                                Rectangle {
+                                    id: toastUrlMask
+                                    anchors.fill: toastUrlImg
+                                    radius: 10
+                                    visible: false
+                                    layer.enabled: true
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: toastUrlImg
+                                    source: toastUrlImg
+                                    maskEnabled: true
+                                    maskSource: toastUrlMask
+                                    visible: toastUrlImg.status === Image.Ready
+                                }
+                            }
+                        }
+
+                        Component {
+                            id: toastHintPreviewComp
+                            Item {
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 11
+                                    color: Qt.rgba(0, 0, 0, 0.28)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.12)
+                                }
+
+                                Kirigami.Icon {
+                                    id: toastPreviewIcon
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: toastWin.model.image || ""
+                                    roundToIconSize: false
+                                    smooth: true
+                                    visible: false
+                                }
+
+                                Rectangle {
+                                    id: toastPreviewMask
+                                    anchors.fill: toastPreviewIcon
+                                    radius: 9
+                                    visible: false
+                                    layer.enabled: true
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: toastPreviewIcon
+                                    source: toastPreviewIcon
+                                    maskEnabled: true
+                                    maskSource: toastPreviewMask
+                                    visible: toastPreviewIcon.valid
+                                }
+                            }
+                        }
+                    }
+
+                    // Action buttons (dark translucent pills, only when notification defines actions)
+                    RowLayout {
+                        visible: (model.actionNames || []).length > 0
+                        Layout.fillWidth: true
+                        Layout.leftMargin: toastPreviewLoader.active ? 0 : 52
+                        spacing: 8
+
+                        Repeater {
+                            model: Math.min(3, (toastWin.model.actionNames || []).length)
+                            delegate: Item {
+                                required property int index
+                                readonly property string actId: (toastWin.model.actionNames || [])[index] || ""
+                                readonly property string actLabel: (toastWin.model.actionLabels || [])[index] || actId
+
+                                Layout.fillWidth: true
+                                implicitHeight: 34
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 10
+                                    color: actHover.hovered
+                                        ? Qt.rgba(1, 1, 1, Math.min(0.36, root.cfgActiveFillOpacity + 0.04))
+                                        : Qt.rgba(1, 1, 1, Math.max(0.11, root.cfgActiveFillOpacity * 0.75))
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, Math.min(0.38, root.cfgActiveFillOpacity + 0.10))
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: actLabel
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.uiFont
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: "#ffffff"
+                                }
+
+                                HoverHandler { id: actHover }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: (mouse) => {
+                                        mouse.accepted = true;
+                                        popupModel.window = toastWin;
+                                        popupModel.invokeAction(
+                                            popupModel.index(toastWin.index, 0),
+                                            actId,
+                                            NotificationManager.Notifications.Close
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    property int clipboardTick: 0
+
+    ClipboardPrivate.HistoryModel {
+        id: clipboardModel
+        onRowsInserted: root.clipboardTick++
+        onModelReset: root.clipboardTick++
+        onDataChanged: root.clipboardTick++
+        onCountChanged: root.clipboardTick++
+    }
+
+    DelegateModel {
+        id: clipTopDelegate
+        model: clipboardModel
+    }
+
+    // =========================================================================
+    // Derived State Helpers
+    // =========================================================================
+    readonly property var activeSink: PulseAudio.PreferredDevice.sink
+    readonly property var activeSource: PulseAudio.PreferredDevice.source
+
+    readonly property int masterVolumePercent: {
+        if (!activeSink) return 0;
+        return Math.round((activeSink.volume / paNormalVolume) * 100);
+    }
+
+    readonly property bool masterMuted: activeSink ? activeSink.muted : false
+
+    readonly property int micVolumePercent: {
+        if (!activeSource) return 0;
+        return Math.round((activeSource.volume / paNormalVolume) * 100);
+    }
+
+    readonly property bool micMuted: activeSource ? activeSource.muted : false
+
+    readonly property bool btActive: BluezQt.Manager.bluetoothOperational
+
+    readonly property string btSubtext: {
+        if (!btActive) return "Off";
+        const connected = BluezQt.Manager.connectedDevices;
+        if (connected && connected.length === 1 && connected[0]) {
+            return connected[0].name || "Connected";
+        }
+        if (connected && connected.length > 1) {
+            return connected.length + " connected";
+        }
+        return "On";
+    }
+
+    readonly property bool dndActive: {
+        const until = notifSettings.notificationsInhibitedUntil;
+        if (!until) return false;
+        const ms = until.valueOf();
+        return !isNaN(ms) && ms > Date.now();
+    }
+
+    readonly property bool nightActive: !Brightness.NightLightInhibitor.inhibited
+
+    readonly property string powerProfileLabel: {
+        const p = powerProfiles.activeProfile || "";
+        if (p === "power-saver") return "Power Saver";
+        if (p === "performance") return "Performance";
+        if (p === "balanced") return "Balanced";
+        return batteryModel.hasBatteries ? (batteryModel.percent + "%") : "Standard";
+    }
+
+    readonly property string powerSubtext: {
+        const base = powerProfileLabel;
+        if (root.cfgShowBatteryPercent && batteryModel.hasBatteries && powerProfiles.isPowerProfileDaemonInstalled) {
+            return base + " · " + batteryModel.percent + "%";
+        }
+        return base;
+    }
+
+    function stepDisplayBrightness(deltaPct) {
+        if (!screenBrightness.isBrightnessAvailable) {
+            return;
+        }
+        if (typeof screenBrightness.adjustBrightnessStep === "function") {
+            screenBrightness.adjustBrightnessStep(
+                deltaPct > 0
+                    ? Brightness.ScreenBrightnessControl.StepAction.Increase
+                    : Brightness.ScreenBrightnessControl.StepAction.Decrease
+            );
+        }
+    }
+
+    function setMasterVolumePercent(pct) {
+        if (!activeSink) return;
+        const maxPct = audioConfig.raiseMaximumVolume ? 150 : 100;
+        const clamped = Math.max(0, Math.min(maxPct, Math.round(pct)));
+        activeSink.volume = Math.round((clamped / 100.0) * paNormalVolume);
+        if (clamped > 0 && activeSink.muted) {
+            activeSink.muted = false;
+        }
+    }
+
+    function stepMasterVolume(deltaPct) {
+        setMasterVolumePercent(masterVolumePercent + deltaPct);
+    }
+
+    function toggleMasterMute() {
+        if (!activeSink) return;
+        activeSink.muted = !activeSink.muted;
+    }
+
+    readonly property var pairedBtDevices: {
+        const all = BluezQt.Manager.devices;
+        if (!all || all.length === 0) return [];
+        const list = [];
+        for (let i = 0; i < all.length; i++) {
+            const d = all[i];
+            if (d && (d.paired || d.connected)) {
+                list.push(d);
+            }
+        }
+        list.sort((a, b) => {
+            if (a.connected !== b.connected) return a.connected ? -1 : 1;
+            const an = String(a.friendlyName || a.name || "").toLowerCase();
+            const bn = String(b.friendlyName || b.name || "").toLowerCase();
+            return an < bn ? -1 : (an > bn ? 1 : 0);
+        });
+        return list;
+    }
+
+    function toggleBtDevice(dev) {
+        if (!dev) return;
+        root.btBusyAddress = String(dev.address || "");
+        const call = dev.connected ? dev.disconnectFromDevice() : dev.connectToDevice();
+        if (call && call.finished) {
+            call.finished.connect(function() {
+                if (root.btBusyAddress === String(dev.address || "")) {
+                    root.btBusyAddress = "";
+                }
+            });
+        } else {
+            root.btBusyAddress = "";
+        }
+    }
+
+    function toggleBluetooth() {
+        const turnOn = !BluezQt.Manager.bluetoothOperational;
+        BluezQt.Manager.bluetoothBlocked = !turnOn;
+        const adapters = BluezQt.Manager.adapters;
+        if (adapters) {
+            for (let i = 0; i < adapters.length; i++) {
+                if (adapters[i]) {
+                    adapters[i].powered = turnOn;
+                }
+            }
+        }
+    }
+
+    function toggleDnd() {
+        if (root.dndActive) {
+            notifSettings.notificationsInhibitedUntil = undefined;
+            notifSettings.revokeApplicationInhibitions();
+        } else {
+            const d = new Date();
+            d.setFullYear(d.getFullYear() + 1);
+            notifSettings.notificationsInhibitedUntil = d;
+        }
+        notifSettings.save();
+    }
+
+    function cyclePowerProfile() {
+        if (!powerProfiles.isPowerProfileDaemonInstalled) {
+            KCM.KCMLauncher.openSystemSettings("kcm_powerdevilprofilesconfig");
+            return;
+        }
+        const list = powerProfiles.profiles;
+        if (!list || list.length === 0) return;
+        const idx = list.indexOf(powerProfiles.activeProfile);
+        const next = list[(idx + 1) % list.length];
+        powerProfiles.setProfile(next);
+    }
+
+    function formatRelativeTime(dt) {
+        if (!dt) return "";
+        const diffSec = Math.max(0, Math.floor((Date.now() - dt.valueOf()) / 1000));
+        if (diffSec < 60) return "now";
+        if (diffSec < 3600) return Math.floor(diffSec / 60) + "m";
+        if (diffSec < 86400) return Math.floor(diffSec / 3600) + "h";
+        return Math.floor(diffSec / 86400) + "d";
+    }
+
+    Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground
+    preferredRepresentation: compactRepresentation
+
+    onExpandedChanged: {
+        if (!root.expanded) {
+            root.currentView = "home";
+        }
+    }
+
+    // =========================================================================
+    // Compact Representation - Exact MonoPlasma 2-Toggle Top Bar Icon
+    // =========================================================================
+    compactRepresentation: Item {
+        id: compactRoot
+
+        readonly property int iconBox: Math.min(Math.max(22, height - 2), 28)
+
+        Layout.minimumWidth: iconBox
+        Layout.preferredWidth: iconBox
+        Layout.maximumWidth: iconBox
+        Layout.fillHeight: true
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: compactRoot.iconBox
+            height: compactRoot.iconBox
+            radius: 7
+            color: compactHover.hovered || root.expanded
+                ? Qt.rgba(1, 1, 1, 0.08)
+                : "transparent"
+
+            Behavior on color { ColorAnimation { duration: 110 } }
+        }
+
+        // Exact MonoPlasma 2-toggle icon (matches actions/32/arrow-up.svg when
+        // closed and arrow-down.svg when open, with smooth knob slide).
+        Item {
+            id: toggleIcon
+            anchors.centerIn: parent
+            readonly property real s: Math.min(root.cfgIconSize, compactRoot.iconBox)
+            width: s
+            height: s
+            opacity: root.expanded || compactHover.hovered ? 1.0 : 0.90
+
+            Behavior on opacity { NumberAnimation { duration: 110 } }
+
+            Rectangle {
+                id: topPill
+                x: toggleIcon.s * (2.5 / 16.0)
+                y: toggleIcon.s * (3.5 / 16.0)
+                width: toggleIcon.s * (11.0 / 16.0)
+                height: toggleIcon.s * (4.0 / 16.0)
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.35)
+
+                Rectangle {
+                    readonly property real pad: (parent.height - width) / 2
+                    width: toggleIcon.s * (3.0 / 16.0)
+                    height: width
+                    radius: width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.expanded ? pad : (parent.width - width - pad)
+                    color: "#dedede"
+
+                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
+            }
+
+            Rectangle {
+                id: bottomPill
+                x: toggleIcon.s * (2.5 / 16.0)
+                y: toggleIcon.s * (8.5 / 16.0)
+                width: toggleIcon.s * (11.0 / 16.0)
+                height: toggleIcon.s * (4.0 / 16.0)
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.35)
+
+                Rectangle {
+                    readonly property real pad: (parent.height - width) / 2
+                    width: toggleIcon.s * (3.0 / 16.0)
+                    height: width
+                    radius: width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.expanded ? (parent.width - width - pad) : pad
+                    color: "#dedede"
+
+                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
+            }
+        }
+
+        HoverHandler { id: compactHover }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.MiddleButton) {
+                    if (root.cfgMiddleClickAction === "mute") {
+                        root.toggleMasterMute();
+                    } else if (root.cfgMiddleClickAction === "dnd") {
+                        root.toggleDnd();
+                    }
+                } else {
+                    root.expanded = !root.expanded;
+                }
+            }
+            onWheel: (wheel) => {
+                if (root.cfgWheelAction === "none") return;
+                const delta = wheel.angleDelta.y > 0 ? root.cfgWheelStep : -root.cfgWheelStep;
+                if (root.cfgWheelAction === "volume") {
+                    root.stepMasterVolume(delta);
+                } else if (root.cfgWheelAction === "brightness") {
+                    root.stepDisplayBrightness(delta);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // Full Representation - Style 1: Mac Modular (Dark Translucent Monochrome)
+    // =========================================================================
+    fullRepresentation: Item {
+        id: fullRoot
+
+        readonly property int contentHeight: Math.ceil(mainStack.implicitHeight + 8)
+        readonly property int minViewHeight: root.currentView === "home"
+            ? contentHeight
+            : Math.min(contentHeight, 320)
+
+        Layout.minimumWidth: Math.max(350, root.cfgPopupWidth - 20)
+        Layout.preferredWidth: root.cfgPopupWidth
+        Layout.maximumWidth: root.cfgPopupWidth + 60
+        Layout.minimumHeight: minViewHeight
+        Layout.preferredHeight: Math.min(600, Math.max(minViewHeight, contentHeight))
+        Layout.maximumHeight: root.currentView === "home" ? (contentHeight + 60) : 640
+
+        Keys.onEscapePressed: (event) => {
+            if (root.currentView !== "home") {
+                root.currentView = "home";
+                event.accepted = true;
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        // Minimal translucent hover tooltip
+        component MiniTip: QQC2.ToolTip {
+            id: tipControl
+            delay: 420
+            horizontalPadding: 7
+            verticalPadding: 3
+            contentItem: Text {
+                text: tipControl.text
+                font.family: root.regularUiFont
+                font.pixelSize: 11
+                color: Qt.rgba(1, 1, 1, 0.90)
+            }
+            background: Rectangle {
+                radius: 6
+                color: Qt.rgba(0, 0, 0, 0.52)
+            }
+        }
+
+        // Thick Mac-style Pill Slider with dark translucent grey fill (never bright white)
+        component MonoThickSlider: Item {
+            id: sliderRoot
+            property real from: 0
+            property real to: 100
+            property real value: 0
+            property bool enabledControl: true
+            property string iconName: ""
+            property string iconTip: ""
+            property int barHeight: 28
+            signal movedValue(real newVal)
+            signal iconClicked()
+
+            readonly property real ratio: to > from
+                ? Math.max(0.0, Math.min(1.0, (value - from) / (to - from)))
+                : 0.0
+
+            implicitHeight: barHeight
+            Layout.fillWidth: true
+            opacity: enabledControl ? 1.0 : 0.42
+
+            Rectangle {
+                id: trackShell
+                anchors.fill: parent
+                radius: height / 2
+                clip: true
+                color: sliderHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1
+                border.color: sliderHover.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.11)
+
+                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on border.color { ColorAnimation { duration: 100 } }
+
+                // Dark translucent frosted grey active fill
+                Rectangle {
+                    id: fillBar
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    radius: height / 2
+                    visible: sliderRoot.ratio > 0.001
+                    width: sliderRoot.ratio > 0.001
+                        ? Math.max(height, Math.min(parent.width, parent.width * sliderRoot.ratio))
+                        : 0
+                    color: sliderArea.pressed
+                        ? Qt.rgba(1, 1, 1, Math.min(0.42, root.cfgActiveFillOpacity + 0.06))
+                        : Qt.rgba(1, 1, 1, root.cfgActiveFillOpacity)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, Math.min(0.45, root.cfgActiveFillOpacity + 0.09))
+
+                    Behavior on color { ColorAnimation { duration: 90 } }
+                }
+
+                // Embedded left icon button (click to mute / open settings)
+                Item {
+                    id: leftIconBtn
+                    anchors.left: parent.left
+                    anchors.leftMargin: 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.height - 4
+                    height: width
+                    z: 3
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: Math.min(20, parent.width - 4)
+                        height: width
+                        roundToIconSize: false
+                        smooth: true
+                        source: sliderRoot.iconName
+                        isMask: true
+                        color: iconHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
+                    }
+
+                    HoverHandler { id: iconHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: sliderRoot.iconClicked()
+                    }
+
+                    MiniTip {
+                        visible: iconHover.hovered && sliderRoot.iconTip.length > 0
+                        text: sliderRoot.iconTip
+                    }
+                }
+            }
+
+            HoverHandler { id: sliderHover }
+
+            MouseArea {
+                id: sliderArea
+                anchors.fill: parent
+                anchors.leftMargin: leftIconBtn.width + 4
+                enabled: sliderRoot.enabledControl
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                function updateFromX(mx) {
+                    const globalX = mx + leftIconBtn.width + 4;
+                    const norm = Math.max(0.0, Math.min(1.0, globalX / Math.max(1, sliderRoot.width)));
+                    sliderRoot.movedValue(sliderRoot.from + norm * (sliderRoot.to - sliderRoot.from));
+                }
+
+                onPressed: (mouse) => updateFromX(mouse.x)
+                onPositionChanged: (mouse) => {
+                    if (pressed) updateFromX(mouse.x);
+                }
+                onWheel: (wheel) => {
+                    const step = (sliderRoot.to - sliderRoot.from) * 0.05;
+                    const next = sliderRoot.value + (wheel.angleDelta.y > 0 ? step : -step);
+                    sliderRoot.movedValue(Math.max(sliderRoot.from, Math.min(sliderRoot.to, next)));
+                }
+            }
+        }
+
+        // Left-column compact Mac row (circular icon well + label + optional chevron)
+        component MacRowItem: Item {
+            id: rowRoot
+            property bool active: false
+            property string iconName: ""
+            property int iconSize: 20
+            property string title: ""
+            property string subtitle: ""
+            property string tooltipText: ""
+            property bool showChevron: false
+            signal clicked()
+            signal secondaryClicked()
+            signal chevronClicked()
+
+            Layout.fillWidth: true
+            implicitHeight: 48
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 12
+                color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                Behavior on color { ColorAnimation { duration: 100 } }
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 7
+                anchors.rightMargin: rowRoot.showChevron ? 4 : 7
+                spacing: 10
+
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    radius: 17
+                    color: rowRoot.active ? Qt.rgba(1, 1, 1, Math.min(0.38, root.cfgActiveFillOpacity + 0.02)) : Qt.rgba(1, 1, 1, 0.07)
+                    border.width: 1
+                    border.color: rowRoot.active ? Qt.rgba(1, 1, 1, Math.min(0.46, root.cfgActiveFillOpacity + 0.14)) : Qt.rgba(1, 1, 1, 0.10)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: rowRoot.iconSize
+                        height: rowRoot.iconSize
+                        roundToIconSize: false
+                        smooth: true
+                        source: rowRoot.iconName
+                        isMask: true
+                        color: rowRoot.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.78)
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: rowRoot.title
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.family: root.uiFont
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: rowRoot.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: rowRoot.subtitle
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.family: root.regularUiFont
+                        font.pixelSize: 11
+                        color: rowRoot.active ? Qt.rgba(1, 1, 1, 0.80) : Qt.rgba(1, 1, 1, 0.56)
+                    }
+                }
+
+                Item {
+                    visible: rowRoot.showChevron
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 30
+                    z: 2
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 8
+                        color: chevHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                    }
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: 12
+                        height: 12
+                        source: "go-next"
+                        isMask: true
+                        color: chevHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.60)
+                    }
+
+                    HoverHandler { id: chevHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: (mouse) => {
+                            mouse.accepted = true;
+                            rowRoot.chevronClicked();
+                        }
+                    }
+                }
+            }
+
+            HoverHandler { id: rowHover }
+            MouseArea {
+                anchors.fill: parent
+                anchors.rightMargin: rowRoot.showChevron ? 28 : 0
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) rowRoot.secondaryClicked();
+                    else rowRoot.clicked();
+                }
+            }
+
+            MiniTip {
+                visible: rowHover.hovered && rowRoot.tooltipText.length > 0
+                text: rowRoot.tooltipText
+            }
+        }
+
+        // Circular Translucent Icon Button (sub-view headers & dismiss)
+        component GlassCircleBtn: Item {
+            id: cBtn
+            property string iconName: ""
+            property bool active: false
+            property string tip: ""
+            property int boxSize: 28
+            signal clicked()
+
+            Layout.preferredWidth: boxSize
+            Layout.preferredHeight: boxSize
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: cBtn.active
+                    ? Qt.rgba(1, 1, 1, 0.21)
+                    : (cHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+                border.width: 1
+                border.color: cBtn.active
+                    ? Qt.rgba(1, 1, 1, 0.34)
+                    : (cHover.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.10))
+                Behavior on color { ColorAnimation { duration: 100 } }
+            }
+
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: Math.min(14, cBtn.boxSize - 12)
+                height: width
+                source: cBtn.iconName
+                isMask: true
+                color: cBtn.active || cHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.82)
+            }
+
+            HoverHandler { id: cHover }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: cBtn.clicked()
+            }
+
+            MiniTip {
+                visible: cHover.hovered && cBtn.tip.length > 0
+                text: cBtn.tip
+            }
+        }
+
+        // Dark Translucent Switch
+        component GlassSwitch: Item {
+            id: swRoot
+            property bool checked: false
+            signal toggled()
+
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 20
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 10
+                color: swRoot.checked ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.07)
+                border.width: 1
+                border.color: swRoot.checked ? Qt.rgba(1, 1, 1, 0.36) : Qt.rgba(1, 1, 1, 0.14)
+                Behavior on color { ColorAnimation { duration: 130 } }
+
+                Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 7
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: swRoot.checked ? parent.width - width - 3 : 3
+                    color: swRoot.checked ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.62)
+                    Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: swRoot.toggled()
+            }
+        }
+
+        // =====================================================================
+        // Main Content Container
+        // =====================================================================
+        Item {
+            id: mainStack
+            anchors.fill: parent
+            anchors.margins: 4
+
+            implicitHeight: root.currentView === "home"
+                ? homeView.implicitHeight
+                : (root.currentView === "audio"
+                    ? audioView.implicitHeight
+                    : (root.currentView === "bt"
+                        ? btView.implicitHeight
+                        : (root.currentView === "notif" ? notifView.implicitHeight : clipView.implicitHeight)))
+
+            // -----------------------------------------------------------------
+            // VIEW 1: HOME (Style 1 - Mac Modular Asymmetric Grid)
+            // -----------------------------------------------------------------
+            ColumnLayout {
+                id: homeView
+                visible: root.currentView === "home"
+                anchors.fill: parent
+                spacing: 12
+
+                // Top Asymmetric Mac Row (Left tall 3-item module + Right Focus & Twin Squares)
+                RowLayout {
+                    readonly property bool hasLeftCol: root.cfgShowBluetooth || root.cfgShowNightLight || root.cfgShowPower
+                    readonly property bool hasRightCol: root.cfgShowFocus || root.cfgShowNotifications || root.cfgShowClipboard
+                    visible: hasLeftCol || hasRightCol
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    // Left Tall Glass Module: Bluetooth, Night Light, Power
+                    Rectangle {
+                        visible: parent.hasLeftCol
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        implicitHeight: leftCol.implicitHeight + 16
+                        radius: root.cfgModuleRadius
+                        color: Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+
+                        ColumnLayout {
+                            id: leftCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 3
+
+                            MacRowItem {
+                                visible: root.cfgShowBluetooth
+                                Layout.fillHeight: true
+                                active: root.btActive
+                                iconName: "bluetooth-active-symbolic"
+                                title: "Bluetooth"
+                                subtitle: root.btSubtext
+                                tooltipText: "Click to toggle, right-click for settings"
+                                showChevron: true
+                                onClicked: root.toggleBluetooth()
+                                onChevronClicked: root.currentView = "bt"
+                                onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_bluetooth")
+                            }
+
+                            MacRowItem {
+                                visible: root.cfgShowNightLight
+                                Layout.fillHeight: true
+                                active: root.nightActive
+                                iconName: "redshift-status-on-symbolic"
+                                title: "Night Light"
+                                subtitle: root.nightActive ? "Active" : "Paused"
+                                tooltipText: "Click to pause/resume, right-click for settings"
+                                onClicked: Brightness.NightLightInhibitor.toggleInhibition()
+                                onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_nightlight")
+                            }
+
+                            MacRowItem {
+                                visible: root.cfgShowPower
+                                Layout.fillHeight: true
+                                active: powerProfiles.activeProfile === "performance"
+                                iconName: "quickopen"
+                                iconSize: 22
+                                title: "Power"
+                                subtitle: root.powerSubtext
+                                tooltipText: "Click to cycle profile, right-click for settings"
+                                onClicked: root.cyclePowerProfile()
+                                onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_powerdevilprofilesconfig")
+                            }
+                        }
+                    }
+
+                    // Right Stacked Column: Focus / DND + Twin Squares (Notif & Clip)
+                    ColumnLayout {
+                        visible: parent.hasRightCol
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        spacing: 12
+
+                        // Top Right: Focus / Do Not Disturb Module
+                        Item {
+                            visible: root.cfgShowFocus
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            implicitHeight: 78
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: root.cfgModuleRadius
+                                color: root.dndActive
+                                    ? (dndHover.hovered ? Qt.rgba(1, 1, 1, Math.min(0.40, root.cfgActiveFillOpacity + 0.04)) : Qt.rgba(1, 1, 1, Math.max(0.12, root.cfgActiveFillOpacity - 0.02)))
+                                    : (dndHover.hovered ? Qt.rgba(1, 1, 1, root.cfgModuleOpacity + 0.05) : Qt.rgba(1, 1, 1, root.cfgModuleOpacity))
+                                border.width: 1
+                                border.color: root.dndActive
+                                    ? Qt.rgba(1, 1, 1, Math.min(0.46, root.cfgActiveFillOpacity + 0.11))
+                                    : (dndHover.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04)))
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 13
+                                anchors.rightMargin: 13
+                                spacing: 11
+
+                                Rectangle {
+                                    Layout.preferredWidth: 36
+                                    Layout.preferredHeight: 36
+                                    radius: 18
+                                    color: root.dndActive ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.07)
+                                    border.width: 1
+                                    border.color: root.dndActive ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.10)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        anchors.horizontalCenterOffset: 1
+                                        width: 20
+                                        height: 20
+                                        roundToIconSize: false
+                                        smooth: true
+                                        source: "weather-clear-night-100"
+                                        isMask: true
+                                        color: root.dndActive ? "#ffffff" : Qt.rgba(1, 1, 1, 0.82)
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "Focus"
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: root.uiFont
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        color: root.dndActive ? "#ffffff" : Qt.rgba(1, 1, 1, 0.90)
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: root.dndActive ? "DND On" : "DND Off"
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 12
+                                        color: root.dndActive ? Qt.rgba(1, 1, 1, 0.82) : Qt.rgba(1, 1, 1, 0.56)
+                                    }
+                                }
+                            }
+
+                            HoverHandler { id: dndHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) KCM.KCMLauncher.openSystemSettings("kcm_notifications");
+                                    else root.toggleDnd();
+                                }
+                            }
+
+                            MiniTip {
+                                visible: dndHover.hovered
+                                text: "Toggle Do Not Disturb, right-click for settings"
+                            }
+                        }
+
+                        // Bottom Right: Twin Square Shortcuts (Notif & Clip)
+                        RowLayout {
+                            visible: root.cfgShowNotifications || root.cfgShowClipboard
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 12
+
+                            // Notifications Square
+                            Item {
+                                visible: root.cfgShowNotifications
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                implicitHeight: 74
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: root.cfgModuleRadius
+                                    color: notifSqHover.hovered ? Qt.rgba(1, 1, 1, root.cfgModuleOpacity + 0.06) : Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                                    border.width: 1
+                                    border.color: notifSqHover.hovered ? Qt.rgba(1, 1, 1, 0.17) : Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+                                    Behavior on color { ColorAnimation { duration: 110 } }
+                                }
+
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Kirigami.Icon {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.preferredWidth: 21
+                                        Layout.preferredHeight: 21
+                                        roundToIconSize: false
+                                        smooth: true
+                                        source: root.dndActive ? "notifications-disabled" : "notifications"
+                                        isMask: true
+                                        color: Qt.rgba(1, 1, 1, 0.90)
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: "Notif"
+                                        textFormat: Text.PlainText
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 12
+                                        color: Qt.rgba(1, 1, 1, 0.84)
+                                    }
+                                }
+
+                                HoverHandler { id: notifSqHover }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentView = "notif"
+                                }
+                            }
+
+                            // Clipboard Square
+                            Item {
+                                visible: root.cfgShowClipboard
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                implicitHeight: 74
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: root.cfgModuleRadius
+                                    color: clipSqHover.hovered ? Qt.rgba(1, 1, 1, root.cfgModuleOpacity + 0.06) : Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                                    border.width: 1
+                                    border.color: clipSqHover.hovered ? Qt.rgba(1, 1, 1, 0.17) : Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+                                    Behavior on color { ColorAnimation { duration: 110 } }
+                                }
+
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Kirigami.Icon {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.preferredWidth: 21
+                                        Layout.preferredHeight: 21
+                                        roundToIconSize: false
+                                        smooth: true
+                                        source: "clipboard-text-outline-symbolic"
+                                        isMask: true
+                                        color: Qt.rgba(1, 1, 1, 0.90)
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: "Clip"
+                                        textFormat: Text.PlainText
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 12
+                                        color: Qt.rgba(1, 1, 1, 0.84)
+                                    }
+                                }
+
+                                HoverHandler { id: clipSqHover }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentView = "clip"
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Middle Full-Width Module: Display Brightness (Thick Pill Slider)
+                Repeater {
+                    model: (root.cfgShowDisplaySlider && screenBrightness.isBrightnessAvailable) ? screenBrightness.displays : null
+
+                    delegate: Rectangle {
+                        required property string displayName
+                        required property string label
+                        required property int brightness
+                        required property int maxBrightness
+                        required property int index
+
+                        visible: index === 0 && maxBrightness > 0
+                        Layout.fillWidth: true
+                        implicitHeight: dispCol.implicitHeight + 24
+                        radius: root.cfgModuleRadius
+                        color: Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+
+                        ColumnLayout {
+                            id: dispCol
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            anchors.topMargin: 11
+                            anchors.bottomMargin: 13
+                            spacing: 9
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Text {
+                                    text: "Display"
+                                    textFormat: Text.PlainText
+                                    font.family: root.uiFont
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: Qt.rgba(1, 1, 1, 0.92)
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Text {
+                                    text: Math.round((brightness / Math.max(1, maxBrightness)) * 100) + "%"
+                                    textFormat: Text.PlainText
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 12
+                                    color: Qt.rgba(1, 1, 1, 0.74)
+                                }
+                            }
+
+                            MonoThickSlider {
+                                from: 0
+                                to: maxBrightness
+                                value: brightness
+                                barHeight: root.cfgSliderHeight
+                                iconName: "brightness-high"
+                                iconTip: "Display settings"
+                                onIconClicked: KCM.KCMLauncher.openSystemSettings("kcm_kscreen")
+                                onMovedValue: (v) => screenBrightness.setBrightness(displayName, Math.round(v))
+                            }
+                        }
+                    }
+                }
+
+                // Bottom Full-Width Module: Sound (Thick Pill Slider + Mixer Drill-Down)
+                Rectangle {
+                    visible: root.cfgShowSoundSlider
+                    Layout.fillWidth: true
+                    implicitHeight: soundCol.implicitHeight + 24
+                    radius: root.cfgModuleRadius
+                    color: Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+
+                    ColumnLayout {
+                        id: soundCol
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        anchors.topMargin: 11
+                        anchors.bottomMargin: 13
+                        spacing: 9
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: "Sound"
+                                textFormat: Text.PlainText
+                                font.family: root.uiFont
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: Qt.rgba(1, 1, 1, 0.92)
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Item {
+                                implicitWidth: soundDrillRow.implicitWidth + 10
+                                implicitHeight: 24
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 6
+                                    color: soundDrillHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                                }
+
+                                RowLayout {
+                                    id: soundDrillRow
+                                    anchors.centerIn: parent
+                                    spacing: 3
+
+                                    Text {
+                                        text: root.masterMuted ? "Muted" : (root.masterVolumePercent + "%")
+                                        textFormat: Text.PlainText
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 12
+                                        color: soundDrillHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.76)
+                                    }
+
+                                    Kirigami.Icon {
+                                        Layout.preferredWidth: 13
+                                        Layout.preferredHeight: 13
+                                        source: "go-next"
+                                        isMask: true
+                                        color: soundDrillHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
+                                    }
+                                }
+
+                                HoverHandler { id: soundDrillHover }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentView = "audio"
+                                }
+
+                                MiniTip {
+                                    visible: soundDrillHover.hovered
+                                    text: "Audio devices & app mixer"
+                                }
+                            }
+                        }
+
+                        MonoThickSlider {
+                            from: 0
+                            to: audioConfig.raiseMaximumVolume ? 150 : 100
+                            value: root.masterMuted ? 0 : root.masterVolumePercent
+                            barHeight: root.cfgSliderHeight
+                            enabledControl: root.activeSink !== null && root.activeSink !== undefined
+                            iconName: root.masterMuted
+                                ? "audio-volume-muted"
+                                : (root.masterVolumePercent > 65
+                                    ? "audio-volume-high"
+                                    : (root.masterVolumePercent > 25 ? "audio-volume-medium" : "audio-volume-low"))
+                            iconTip: root.masterMuted ? "Unmute" : "Mute"
+                            onIconClicked: root.toggleMasterMute()
+                            onMovedValue: (v) => root.setMasterVolumePercent(v)
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 2: AUDIO & MIXER SUB-VIEW
+            // -----------------------------------------------------------------
+            ColumnLayout {
+                id: audioView
+                visible: root.currentView === "audio"
+                anchors.fill: parent
+                spacing: 10
+                implicitHeight: Math.min(480, audioHeader.implicitHeight + audioScroll.contentHeight + 24)
+
+                RowLayout {
+                    id: audioHeader
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "go-previous"
+                        tip: "Back"
+                        onClicked: root.currentView = "home"
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Sound & Mixer"
+                        textFormat: Text.PlainText
+                        font.family: root.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#ffffff"
+                    }
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "configure"
+                        tip: "Audio settings"
+                        onClicked: KCM.KCMLauncher.openSystemSettings("kcm_pulseaudio")
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(1, 1, 1, 0.10)
+                }
+
+                Flickable {
+                    id: audioScroll
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.min(410, audioContentCol.implicitHeight)
+                    contentWidth: width
+                    contentHeight: audioContentCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ColumnLayout {
+                        id: audioContentCol
+                        width: audioScroll.width
+                        spacing: 12
+
+                        // Output Devices
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                text: "Output Devices"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 11
+                                color: Qt.rgba(1, 1, 1, 0.60)
+                            }
+
+                            Repeater {
+                                model: sinkModel
+                                delegate: Item {
+                                    required property var model
+                                    readonly property var dev: model.PulseObject
+                                    readonly property bool isDefault: dev ? dev.default : false
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 36
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 11
+                                        color: isDefault
+                                            ? Qt.rgba(1, 1, 1, 0.15)
+                                            : (devHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
+                                        border.width: 1
+                                        border.color: isDefault ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.07)
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 11
+                                        anchors.rightMargin: 11
+                                        spacing: 8
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: dev ? (dev.description || dev.name || "Output") : "Output"
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
+                                            font.family: isDefault ? root.uiFont : root.regularUiFont
+                                            font.pixelSize: 12
+                                            color: isDefault ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
+                                        }
+
+                                        Text {
+                                            text: isDefault ? "Active" : "Select"
+                                            textFormat: Text.PlainText
+                                            font.family: root.regularUiFont
+                                            font.pixelSize: 11
+                                            color: isDefault ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(1, 1, 1, 0.50)
+                                        }
+                                    }
+
+                                    HoverHandler { id: devHover }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (dev) dev.default = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Qt.rgba(1, 1, 1, 0.08)
+                        }
+
+                        // Microphone Input
+                        ColumnLayout {
+                            visible: root.activeSource !== null && root.activeSource !== undefined
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.activeSource ? (root.activeSource.description || "Microphone") : "Microphone"
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    color: Qt.rgba(1, 1, 1, 0.62)
+                                }
+
+                                Text {
+                                    text: root.micMuted ? "Muted" : (root.micVolumePercent + "%")
+                                    textFormat: Text.PlainText
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    color: Qt.rgba(1, 1, 1, 0.78)
+                                }
+                            }
+
+                            MonoThickSlider {
+                                from: 0
+                                to: 100
+                                value: root.micMuted ? 0 : root.micVolumePercent
+                                barHeight: 26
+                                iconName: root.micMuted ? "mic-off" : "mic-on"
+                                iconTip: root.micMuted ? "Unmute mic" : "Mute mic"
+                                onIconClicked: {
+                                    if (root.activeSource) root.activeSource.muted = !root.activeSource.muted;
+                                }
+                                onMovedValue: (v) => {
+                                    if (!root.activeSource) return;
+                                    const c = Math.max(0, Math.min(100, Math.round(v)));
+                                    root.activeSource.volume = Math.round((c / 100.0) * root.paNormalVolume);
+                                    if (c > 0 && root.activeSource.muted) root.activeSource.muted = false;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Qt.rgba(1, 1, 1, 0.08)
+                        }
+
+                        // Applications Mixer
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Applications"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 11
+                                color: Qt.rgba(1, 1, 1, 0.60)
+                            }
+
+                            Text {
+                                visible: sinkInputModel.count === 0
+                                text: "No active audio streams"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: Qt.rgba(1, 1, 1, 0.48)
+                            }
+
+                            Repeater {
+                                model: sinkInputModel
+                                delegate: ColumnLayout {
+                                    required property var model
+                                    readonly property var stream: model.PulseObject
+                                    readonly property int streamPct: stream ? Math.round((stream.volume / root.paNormalVolume) * 100) : 0
+
+                                    Layout.fillWidth: true
+                                    spacing: 5
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: stream ? (stream.client ? stream.client.name : (stream.name || "Application")) : "Application"
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
+                                            font.family: root.regularUiFont
+                                            font.pixelSize: 12
+                                            color: Qt.rgba(1, 1, 1, 0.88)
+                                        }
+
+                                        Text {
+                                            text: (stream && stream.muted) ? "Muted" : (streamPct + "%")
+                                            textFormat: Text.PlainText
+                                            font.family: root.regularUiFont
+                                            font.pixelSize: 11
+                                            color: Qt.rgba(1, 1, 1, 0.72)
+                                        }
+                                    }
+
+                                    MonoThickSlider {
+                                        from: 0
+                                        to: 100
+                                        value: (stream && !stream.muted) ? streamPct : 0
+                                        barHeight: 24
+                                        iconName: (stream && stream.muted) ? "audio-volume-muted" : "audio-volume-high"
+                                        iconTip: (stream && stream.muted) ? "Unmute" : "Mute"
+                                        onIconClicked: {
+                                            if (stream) stream.muted = !stream.muted;
+                                        }
+                                        onMovedValue: (v) => {
+                                            if (!stream) return;
+                                            const c = Math.max(0, Math.min(100, Math.round(v)));
+                                            stream.volume = Math.round((c / 100.0) * root.paNormalVolume);
+                                            if (c > 0 && stream.muted) stream.muted = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Qt.rgba(1, 1, 1, 0.08)
+                        }
+
+                        // Raise maximum volume toggle
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Raise maximum volume (150%)"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: Qt.rgba(1, 1, 1, 0.82)
+                            }
+
+                            GlassSwitch {
+                                checked: audioConfig.raiseMaximumVolume
+                                onToggled: audioConfig.raiseMaximumVolume = !audioConfig.raiseMaximumVolume
+                            }
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 2B: BLUETOOTH DEVICES SUB-VIEW
+            // -----------------------------------------------------------------
+            ColumnLayout {
+                id: btView
+                visible: root.currentView === "bt"
+                anchors.fill: parent
+                spacing: 10
+                implicitHeight: Math.min(480, Math.max(240, btHeader.implicitHeight + (root.btActive && root.pairedBtDevices.length > 0 ? btList.contentHeight : 145) + 34))
+
+                RowLayout {
+                    id: btHeader
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "go-previous"
+                        tip: "Back"
+                        onClicked: root.currentView = "home"
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Bluetooth"
+                        textFormat: Text.PlainText
+                        font.family: root.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#ffffff"
+                    }
+
+                    GlassSwitch {
+                        checked: root.btActive
+                        onToggled: root.toggleBluetooth()
+                    }
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "configure"
+                        tip: "Bluetooth settings"
+                        onClicked: {
+                            root.expanded = false;
+                            KCM.KCMLauncher.openSystemSettings("kcm_bluetooth");
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(1, 1, 1, 0.10)
+                }
+
+                // Bluetooth Off State
+                Item {
+                    visible: !root.btActive
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    implicitHeight: 140
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Kirigami.Icon {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            source: "bluetooth-disabled-symbolic"
+                            isMask: true
+                            color: Qt.rgba(1, 1, 1, 0.45)
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Bluetooth is off"
+                            textFormat: Text.PlainText
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.86)
+                        }
+
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: turnOnTxt.implicitWidth + 24
+                            implicitHeight: 30
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 15
+                                color: turnOnHover.hovered
+                                    ? Qt.rgba(1, 1, 1, Math.min(0.38, root.cfgActiveFillOpacity + 0.05))
+                                    : Qt.rgba(1, 1, 1, root.cfgActiveFillOpacity)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, Math.min(0.45, root.cfgActiveFillOpacity + 0.12))
+                            }
+
+                            Text {
+                                id: turnOnTxt
+                                anchors.centerIn: parent
+                                text: "Turn On"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: "#ffffff"
+                            }
+
+                            HoverHandler { id: turnOnHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleBluetooth()
+                            }
+                        }
+                    }
+                }
+
+                // Empty Paired Devices State
+                Item {
+                    visible: root.btActive && root.pairedBtDevices.length === 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    implicitHeight: 140
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "No paired devices"
+                            textFormat: Text.PlainText
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.86)
+                        }
+
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: pairBtnTxt.implicitWidth + 24
+                            implicitHeight: 30
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 15
+                                color: pairBtnHover.hovered
+                                    ? Qt.rgba(1, 1, 1, Math.min(0.38, root.cfgActiveFillOpacity + 0.05))
+                                    : Qt.rgba(1, 1, 1, root.cfgActiveFillOpacity)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, Math.min(0.45, root.cfgActiveFillOpacity + 0.12))
+                            }
+
+                            Text {
+                                id: pairBtnTxt
+                                anchors.centerIn: parent
+                                text: "Pair New Device"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: "#ffffff"
+                            }
+
+                            HoverHandler { id: pairBtnHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.expanded = false;
+                                    KCM.KCMLauncher.openSystemSettings("kcm_bluetooth");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Paired & Connected Devices List
+                ListView {
+                    id: btList
+                    visible: root.btActive && root.pairedBtDevices.length > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.min(370, contentHeight)
+                    clip: true
+                    spacing: 6
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.pairedBtDevices
+
+                    delegate: Item {
+                        required property var modelData
+                        readonly property var dev: modelData
+                        readonly property bool isConnected: dev ? dev.connected : false
+                        readonly property bool isBusy: dev && root.btBusyAddress === String(dev.address || "")
+                        readonly property int devBat: (dev && dev.battery && dev.battery.percentage !== undefined) ? dev.battery.percentage : -1
+
+                        width: btList.width
+                        implicitHeight: 50
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 13
+                            color: isConnected
+                                ? Qt.rgba(1, 1, 1, btRowHover.hovered ? Math.min(0.36, root.cfgActiveFillOpacity + 0.02) : root.cfgActiveFillOpacity * 0.78)
+                                : (btRowHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.04))
+                            border.width: 1
+                            border.color: isConnected
+                                ? Qt.rgba(1, 1, 1, Math.min(0.42, root.cfgActiveFillOpacity + 0.10))
+                                : Qt.rgba(1, 1, 1, 0.08)
+                            Behavior on color { ColorAnimation { duration: 110 } }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                radius: 16
+                                color: isConnected ? Qt.rgba(1, 1, 1, Math.min(0.36, root.cfgActiveFillOpacity + 0.03)) : Qt.rgba(1, 1, 1, 0.07)
+                                border.width: 1
+                                border.color: isConnected ? Qt.rgba(1, 1, 1, Math.min(0.44, root.cfgActiveFillOpacity + 0.12)) : Qt.rgba(1, 1, 1, 0.10)
+
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 19
+                                    height: 19
+                                    roundToIconSize: false
+                                    smooth: true
+                                    source: (dev && dev.icon) ? dev.icon : "bluetooth-active-symbolic"
+                                    fallback: "bluetooth-active-symbolic"
+                                    isMask: true
+                                    color: isConnected ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: dev ? (dev.friendlyName || dev.name || dev.address || "Device") : "Device"
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: isConnected ? root.uiFont : root.regularUiFont
+                                    font.pixelSize: 12
+                                    font.weight: isConnected ? Font.DemiBold : Font.Normal
+                                    color: isConnected ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        if (isBusy) return isConnected ? "Disconnecting..." : "Connecting...";
+                                        if (isConnected) {
+                                            return devBat >= 0 ? ("Connected · " + devBat + "%") : "Connected";
+                                        }
+                                        return "Paired";
+                                    }
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    color: isConnected ? Qt.rgba(1, 1, 1, 0.76) : Qt.rgba(1, 1, 1, 0.52)
+                                }
+                            }
+
+                            Text {
+                                text: isBusy ? "..." : (isConnected ? "Disconnect" : "Connect")
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 11
+                                color: btRowHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.72)
+                            }
+                        }
+
+                        HoverHandler { id: btRowHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !isBusy
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.toggleBtDevice(dev)
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 3: NOTIFICATIONS SUB-VIEW
+            // -----------------------------------------------------------------
+            ColumnLayout {
+                id: notifView
+                visible: root.currentView === "notif"
+                anchors.fill: parent
+                spacing: 10
+                implicitHeight: Math.min(480, Math.max(240, notifHeader.implicitHeight + notifDndRow.implicitHeight + notifList.contentHeight + 44))
+
+                RowLayout {
+                    id: notifHeader
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "go-previous"
+                        tip: "Back"
+                        onClicked: root.currentView = "home"
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Notifications"
+                        textFormat: Text.PlainText
+                        font.family: root.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#ffffff"
+                    }
+
+                    Item {
+                        visible: notifModel.count > 0
+                        implicitWidth: clearNotifTxt.implicitWidth + 16
+                        implicitHeight: 28
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 14
+                            color: clearNotifHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.12)
+                        }
+
+                        Text {
+                            id: clearNotifTxt
+                            anchors.centerIn: parent
+                            text: "Clear"
+                            textFormat: Text.PlainText
+                            font.family: root.regularUiFont
+                            font.pixelSize: 11
+                            color: Qt.rgba(1, 1, 1, 0.90)
+                        }
+
+                        HoverHandler { id: clearNotifHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                for (let i = notifModel.count - 1; i >= 0; i--) {
+                                    notifModel.close(notifModel.index(i, 0));
+                                }
+                                notifModel.clear(NotificationManager.Notifications.ClearExpired);
+                            }
+                        }
+                    }
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "configure"
+                        tip: "Notification settings"
+                        onClicked: KCM.KCMLauncher.openSystemSettings("kcm_notifications")
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(1, 1, 1, 0.10)
+                }
+
+                RowLayout {
+                    id: notifDndRow
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 14
+                        Layout.preferredHeight: 14
+                        source: "weather-clear-night-100"
+                        isMask: true
+                        color: Qt.rgba(1, 1, 1, 0.80)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Do Not Disturb"
+                        textFormat: Text.PlainText
+                        font.family: root.regularUiFont
+                        font.pixelSize: 12
+                        color: Qt.rgba(1, 1, 1, 0.88)
+                    }
+
+                    GlassSwitch {
+                        checked: root.dndActive
+                        onToggled: root.toggleDnd()
+                    }
+                }
+
+                Item {
+                    visible: notifModel.count === 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    implicitHeight: 130
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "No notifications"
+                            textFormat: Text.PlainText
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.86)
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: root.dndActive ? "Do Not Disturb is active" : "You are all caught up"
+                            textFormat: Text.PlainText
+                            font.family: root.regularUiFont
+                            font.pixelSize: 11
+                            color: Qt.rgba(1, 1, 1, 0.54)
+                        }
+                    }
+                }
+
+                ListView {
+                    id: notifList
+                    visible: notifModel.count > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.min(360, contentHeight)
+                    clip: true
+                    spacing: 6
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: notifModel
+
+                    delegate: Item {
+                        required property int index
+                        required property var model
+
+                        width: notifList.width
+                        implicitHeight: notifRowCol.implicitHeight + 16
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 13
+                            color: notifItemHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.09)
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 8
+
+                            ColumnLayout {
+                                id: notifRowCol
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        text: model.applicationName || "System"
+                                        textFormat: Text.PlainText
+                                        font.family: root.uiFont
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        color: Qt.rgba(1, 1, 1, 0.92)
+                                    }
+
+                                    Text {
+                                        text: root.formatRelativeTime(model.created)
+                                        textFormat: Text.PlainText
+                                        font.family: root.regularUiFont
+                                        font.pixelSize: 11
+                                        color: Qt.rgba(1, 1, 1, 0.50)
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+                                }
+
+                                Text {
+                                    readonly property string cleanSum: root.cleanNotifText(model.summary)
+                                    visible: cleanSum.length > 0
+                                        && cleanSum.toLowerCase() !== (model.applicationName || "").toLowerCase()
+                                    Layout.fillWidth: true
+                                    text: cleanSum
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 12
+                                    color: Qt.rgba(1, 1, 1, 0.88)
+                                }
+
+                                Text {
+                                    readonly property string cleanBody: root.cleanNotifText(model.body)
+                                    visible: cleanBody.length > 0
+                                    Layout.fillWidth: true
+                                    text: cleanBody
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    color: Qt.rgba(1, 1, 1, 0.64)
+                                }
+                            }
+
+                            GlassCircleBtn {
+                                Layout.alignment: Qt.AlignTop
+                                boxSize: 24
+                                iconName: "window-close-symbolic"
+                                tip: "Dismiss"
+                                onClicked: notifModel.close(notifModel.index(index, 0))
+                            }
+                        }
+
+                        HoverHandler { id: notifItemHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.rightMargin: 34
+                            cursorShape: (model.hasDefaultAction
+                                || (model.urls || []).length > 0
+                                || (model.desktopEntry || "").length > 0
+                                || (model.applicationName || "").length > 0)
+                                ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                root.activateNotification(notifModel, index, notifList.Window.window, model);
+                                root.expanded = false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 4: CLIPBOARD SUB-VIEW
+            // -----------------------------------------------------------------
+            ColumnLayout {
+                id: clipView
+                visible: root.currentView === "clip"
+                anchors.fill: parent
+                spacing: 10
+                implicitHeight: Math.min(480, Math.max(240, clipHeader.implicitHeight + clipList.contentHeight + 30))
+
+                RowLayout {
+                    id: clipHeader
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    GlassCircleBtn {
+                        boxSize: 30
+                        iconName: "go-previous"
+                        tip: "Back"
+                        onClicked: root.currentView = "home"
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Clipboard"
+                        textFormat: Text.PlainText
+                        font.family: root.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#ffffff"
+                    }
+
+                    Item {
+                        visible: clipboardModel.count > 0
+                        implicitWidth: clearClipTxt.implicitWidth + 16
+                        implicitHeight: 28
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 14
+                            color: clearClipHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.12)
+                        }
+
+                        Text {
+                            id: clearClipTxt
+                            anchors.centerIn: parent
+                            text: "Clear"
+                            textFormat: Text.PlainText
+                            font.family: root.regularUiFont
+                            font.pixelSize: 11
+                            color: Qt.rgba(1, 1, 1, 0.90)
+                        }
+
+                        HoverHandler { id: clearClipHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: clipboardModel.clearHistory()
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(1, 1, 1, 0.10)
+                }
+
+                Item {
+                    visible: clipboardModel.count === 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    implicitHeight: 130
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Clipboard empty"
+                            textFormat: Text.PlainText
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.86)
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Copy text or links to save them here"
+                            textFormat: Text.PlainText
+                            font.family: root.regularUiFont
+                            font.pixelSize: 11
+                            color: Qt.rgba(1, 1, 1, 0.54)
+                        }
+                    }
+                }
+
+                ListView {
+                    id: clipList
+                    visible: clipboardModel.count > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: Math.min(410, contentHeight)
+                    clip: true
+                    spacing: 7
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: clipboardModel
+
+                    delegate: Item {
+                        required property int index
+                        required property var model
+
+                        readonly property bool isImage: root.cfgShowClipboardImages && Number(model.type) === 4
+
+                        width: clipList.width
+                        implicitHeight: isImage ? 104 : 42
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 12
+                            color: index === 0
+                                ? Qt.rgba(1, 1, 1, 0.15)
+                                : (clipItemHover.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05))
+                            border.width: 1
+                            border.color: index === 0 ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.08)
+                        }
+
+                        // Image clipboard item: real thumbnail preview + dimensions
+                        RowLayout {
+                            visible: isImage
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 10
+
+                            Item {
+                                Layout.preferredWidth: 146
+                                Layout.fillHeight: true
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 8
+                                    color: Qt.rgba(0, 0, 0, 0.32)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.10)
+                                }
+
+                                Image {
+                                    id: clipThumb
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    visible: false
+                                    cache: false
+                                    asynchronous: true
+                                    source: isImage ? model.decoration : ""
+                                    sourceSize.height: 160
+                                    fillMode: Image.PreserveAspectCrop
+                                    smooth: true
+                                }
+
+                                Rectangle {
+                                    id: clipThumbMask
+                                    anchors.fill: clipThumb
+                                    radius: 7
+                                    visible: false
+                                    layer.enabled: true
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: clipThumb
+                                    source: clipThumb
+                                    visible: clipThumb.status === Image.Ready
+                                    maskEnabled: true
+                                    maskSource: clipThumbMask
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 3
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Image"
+                                    textFormat: Text.PlainText
+                                    font.family: root.uiFont
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    color: index === 0 ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (model.imageSize && model.imageSize.width > 0)
+                                        ? (model.imageSize.width + " x " + model.imageSize.height)
+                                        : String(model.display || "").trim()
+                                    textFormat: Text.PlainText
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    color: Qt.rgba(1, 1, 1, 0.64)
+                                }
+
+                                Text {
+                                    visible: index === 0
+                                    text: "Active"
+                                    textFormat: Text.PlainText
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 10
+                                    color: Qt.rgba(1, 1, 1, 0.80)
+                                }
+                            }
+
+                            GlassCircleBtn {
+                                Layout.alignment: Qt.AlignTop
+                                boxSize: 24
+                                iconName: "window-close-symbolic"
+                                tip: "Remove"
+                                onClicked: clipboardModel.remove(model.uuid)
+                            }
+                        }
+
+                        // Text / URL clipboard item
+                        RowLayout {
+                            visible: !isImage
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 8
+                            spacing: 6
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: String(model.display || "").replace(/\s+/g, " ").trim()
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: index === 0 ? "#ffffff" : Qt.rgba(1, 1, 1, 0.84)
+                            }
+
+                            Text {
+                                visible: index === 0
+                                text: "Active"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 10
+                                color: Qt.rgba(1, 1, 1, 0.78)
+                            }
+
+                            GlassCircleBtn {
+                                boxSize: 24
+                                iconName: "window-close-symbolic"
+                                tip: "Remove"
+                                onClicked: clipboardModel.remove(model.uuid)
+                            }
+                        }
+
+                        HoverHandler { id: clipItemHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.rightMargin: 34
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: clipboardModel.moveToTop(model.uuid)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -26,23 +26,8 @@ KWin.TabBoxSwitcher {
                 id: dialogMainItem
                 focus: true
 
-                readonly property string uiFont: semiboldFont.status === FontLoader.Ready
-                    ? semiboldFont.name
-                    : (regularFont.status === FontLoader.Ready ? regularFont.name : "Inter")
-
-                readonly property string regularUiFont: regularFont.status === FontLoader.Ready
-                    ? regularFont.name
-                    : "Inter"
-
-                FontLoader {
-                    id: regularFont
-                    source: Qt.resolvedUrl("../../../../../plasma/shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Regular.otf")
-                }
-
-                FontLoader {
-                    id: semiboldFont
-                    source: Qt.resolvedUrl("../../../../../plasma/shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Semibold.otf")
-                }
+                readonly property string uiFont: "Inter"
+                readonly property string regularUiFont: "Inter"
 
                 readonly property real screenRatio: Math.max(1.2, Math.min(2.2,
                     tabBox.screenGeometry.width / Math.max(1, tabBox.screenGeometry.height)))

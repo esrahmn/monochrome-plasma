@@ -1,0 +1,28 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "redrexid@gmail.com",
+                "Name": "esrahmn",
+                "WebAddress": "https://github.com/esrahmn"
+            }
+        ],
+        "BugReportUrl": "https://github.com/esrahmn/monochrome-plasma/issues",
+        "Category": "System Information",
+        "Copyright": "© 2026 esrahmn",
+        "Description": "Monochrome Control Center for audio, display brightness, Bluetooth, power profiles, notifications, and clipboard",
+        "EnabledByDefault": true,
+        "Icon": "monochrome-plasma",
+        "Id": "com.esra.monochrome-control-center",
+        "License": "MIT",
+        "Name": "Monochrome Control Center",
+        "Version": "1.0",
+        "Website": "https://github.com/esrahmn/monochrome-plasma"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.volume",
+        "org.kde.plasma.notifications"
+    ]
+}

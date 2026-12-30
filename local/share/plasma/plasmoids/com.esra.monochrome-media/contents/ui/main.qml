@@ -99,23 +99,8 @@ PlasmoidItem {
     readonly property real trackPosUs: player && player.position > 0 ? Math.min(player.position, trackLengthUs || player.position) : 0
     readonly property real progressRatio: trackLengthUs > 0 ? Math.max(0.0, Math.min(1.0, trackPosUs / trackLengthUs)) : 0.0
 
-    readonly property string uiFont: semiboldFont.status === FontLoader.Ready
-        ? semiboldFont.name
-        : (regularFont.status === FontLoader.Ready ? regularFont.name : "Inter")
-
-    readonly property string regularUiFont: regularFont.status === FontLoader.Ready
-        ? regularFont.name
-        : "Inter"
-
-    FontLoader {
-        id: regularFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Regular.otf")
-    }
-
-    FontLoader {
-        id: semiboldFont
-        source: Qt.resolvedUrl("../../../../shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Semibold.otf")
-    }
+    readonly property string uiFont: "Inter"
+    readonly property string regularUiFont: "Inter"
 
     function formatTime(us) {
         const totalSec = Math.max(0, Math.floor((us || 0) / 1000000));
@@ -693,7 +678,7 @@ PlasmoidItem {
                             anchors.bottom: parent.bottom
                             radius: height / 2
                             width: Math.round(parent.width * scrubArea.shownRatio)
-                            color: Qt.rgba(1, 1, 1, 0.95)
+                            color: Qt.rgba(1, 1, 1, 0.42)
                         }
                     }
 
@@ -702,7 +687,9 @@ PlasmoidItem {
                         width: 12
                         height: 12
                         radius: 6
-                        color: "#ffffff"
+                        color: Qt.rgba(1, 1, 1, 0.88)
+                        border.width: 1
+                        border.color: Qt.rgba(0, 0, 0, 0.45)
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width, Math.round(parent.width * scrubArea.shownRatio) - width / 2))
                     }
@@ -836,17 +823,20 @@ PlasmoidItem {
                     }
                 }
 
-                // Primary circular Play / Pause button (bare symbolic glyph, no double circle)
+                // Primary circular Play / Pause button (dark translucent glass)
                 Rectangle {
                     Layout.preferredWidth: 50
                     Layout.preferredHeight: 50
                     Layout.alignment: Qt.AlignVCenter
                     radius: 25
-                    color: playMouse.containsMouse ? "#ffffff" : Qt.rgba(0.95, 0.95, 0.96, 0.94)
+                    color: playMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(1, 1, 1, 0.18)
+                    border.width: 1
+                    border.color: playMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(1, 1, 1, 0.30)
                     opacity: root.player && root.player.canControl ? 1.0 : 0.35
                     scale: playMouse.pressed ? 0.94 : (playMouse.containsMouse ? 1.04 : 1.0)
 
                     Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on border.color { ColorAnimation { duration: 100 } }
                     Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
                     Kirigami.Icon {
@@ -855,7 +845,7 @@ PlasmoidItem {
                         roundToIconSize: false
                         source: root.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                         isMask: true
-                        color: "#0b0b0d"
+                        color: "#ffffff"
                     }
 
                     MouseArea {

@@ -30,23 +30,8 @@ Window {
     property bool runAutomatically: false
     property bool pendingFirstResults: false
 
-    readonly property string uiFont: semiboldFont.status === FontLoader.Ready
-        ? semiboldFont.name
-        : (regularFont.status === FontLoader.Ready ? regularFont.name : "Inter")
-
-    readonly property string regularUiFont: regularFont.status === FontLoader.Ready
-        ? regularFont.name
-        : "Inter"
-
-    FontLoader {
-        id: regularFont
-        source: Qt.resolvedUrl("../../plasma/shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Regular.otf")
-    }
-
-    FontLoader {
-        id: semiboldFont
-        source: Qt.resolvedUrl("../../plasma/shells/org.kde.plasma.desktop/contents/lockscreen/assets/fonts/OpenRunde-Semibold.otf")
-    }
+    readonly property string uiFont: "Inter"
+    readonly property string regularUiFont: "Inter"
 
     function openRunner() {
         searchInput.text = "";

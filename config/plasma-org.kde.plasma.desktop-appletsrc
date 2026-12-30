@@ -48,6 +48,10 @@ pillShowProgress=false
 immutability=1
 plugin=com.esra.monochrome-network
 
+[Containments][76][Applets][110]
+immutability=1
+plugin=com.esra.monochrome-control-center
+
 [Containments][76][Applets][77]
 immutability=1
 plugin=com.esra.monochrome-launcher
@@ -163,34 +167,22 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][76][Applets][83][General]
-extraItems=org.kde.kdeconnect,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery
-hiddenItems=org.kde.plasma.addons.katesessions,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.brightness,Cachy-Update,org.kde.plasma.clipboard,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.battery,1
+extraItems=
+hiddenItems=
 knownItems=org.kde.kdeconnect,org.kde.plasma.bluetooth,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.notifications,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume
 scaleIconsToFit=true
+showAllItems=true
 
 [Containments][76][Applets][98]
 immutability=1
-plugin=org.kde.plasma.digitalclock
+plugin=com.esra.monochrome-clock
 
-[Containments][76][Applets][98][Configuration]
-popupHeight=451
-popupWidth=524
-
-[Containments][76][Applets][98][Configuration][Appearance]
-autoFontAndSize=false
-boldText=true
-fontFamily=Inter
-fontStyleName=Bold
-fontWeight=700
-showDate=false
-use24hFormat=2
-
-[Containments][76][Applets][98][Configuration][ConfigDialog]
-DialogHeight=630
-DialogWidth=810
+[Containments][76][Applets][98][Configuration][General]
+showDateBar=false
+use24hFormat=true
 
 [Containments][76][General]
-AppletOrder=77;81;108;82;109;83;107;98
+AppletOrder=77;81;108;82;109;83;110;107;98
 
 [Containments][78]
 activityId=
