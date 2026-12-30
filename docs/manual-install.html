@@ -32,7 +32,7 @@
   <main id="main" class="sub-main">
     <div class="sub-intro">
       <h1 class="ts-title">Manual installation</h1>
-      <p class="lead">The same steps <code>install.sh</code> runs on Arch and CachyOS, broken into direct bash commands. The first five sections install packages, native C++ borders, themes, plasmoids, terminal, and lockscreen; optional system extras follow below.</p>
+      <p class="lead">The same Arch and CachyOS steps from <code>install.sh</code> as plain bash commands. Optional extras are at the bottom.</p>
     </div>
 
     <div class="doc-grid">
@@ -53,11 +53,11 @@
         <div class="stack-list">
           <div class="callout">
             <span class="callout-label">Arch and CachyOS</span>
-            <p>This manual guide targets Arch-based distros. On Debian, Ubuntu, Fedora, openSUSE, or NixOS, run <code>./install.sh</code> or use the <a href="./nix.html">NixOS module</a>. On CachyOS (Fish default shell), run <code>bash</code> first before pasting these commands.</p>
+            <p>For other distros, run <code>./install.sh</code> or use the <a href="./nix.html">NixOS module</a>. On CachyOS (Fish shell), run <code>bash</code> first.</p>
           </div>
           <div class="callout">
             <span class="callout-label">Panel layout</span>
-            <p>Desktop layout is omitted here because it injects your live Plasma activity ID and prunes missing pinned apps automatically. Run <code>./install.sh</code> and tick only Desktop Layout if you want it.</p>
+            <p>Skipped here because it binds to your live Plasma activity ID. Run <code>./install.sh</code> and select Desktop Layout if you want it.</p>
           </div>
         </div>
 
@@ -96,7 +96,7 @@ cd - &amp;&amp; rm -rf /tmp/paru-bin</code></pre></div>
           <p>Install Darkly widget style and Bibata cursor from the AUR:</p>
           <div class="code" data-copy-label="AUR packages"><pre><code>paru -S --needed bibata-cursor-theme-bin
 paru -S --needed darkly || paru -S --needed darkly-bin</code></pre></div>
-          <p>Compile and install the bundled native C++ MonoPlasma <code>KDecoration3</code> plugin and System Settings KCM:</p>
+          <p>Compile and install the MonoPlasma <code>KDecoration3</code> plugin:</p>
           <div class="code" data-copy-label="Build MonoPlasma KDecoration3"><pre><code>cmake -S src/kdecoration -B /tmp/monoplasma-kdecoration-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build /tmp/monoplasma-kdecoration-build -j
 sudo cmake --install /tmp/monoplasma-kdecoration-build
@@ -160,8 +160,8 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.
 done
 cp -a config/gtk-3.0 config/gtk-4.0 ~/.config/</code></pre></div>
 
-          <h3>Custom OSD, Alt+Tab switcher, and Pill Runner</h3>
-          <p>Links the Plasma 6.8 OSD plugin, enables the Glass Card OSD, and starts the <code>Alt+Space</code> Pill Runner user service:</p>
+          <h3>OSD, Alt+Tab, and Pill Runner</h3>
+          <p>Links the Plasma 6.8 OSD plugin and starts the <code>Alt+Space</code> runner service:</p>
           <div class="code" data-copy-label="OSD and Pill Runner setup"><pre><code>mkdir -p ~/.local/bin ~/.config/systemd/user/plasma-plasmashell.service.d ~/.config/environment.d
 cp -a local/bin/monochrome-runner ~/.local/bin/
 chmod +x ~/.local/bin/monochrome-runner
@@ -192,7 +192,7 @@ sudo cp system/sddm/sddm.conf.d/90-macsddm.conf /etc/sddm.conf.d/</code></pre></
           <p class="dim">Revert by removing <code>/etc/sddm.conf.d/90-macsddm.conf</code>.</p>
 
           <h3>Plymouth boot animation</h3>
-          <p>Installs the 60-frame monochrome manga-panel boot animation and rebuilds initramfs (requires <code>plymouth</code> in <code>mkinitcpio</code> hooks):</p>
+          <p>Installs the monochrome boot animation and rebuilds initramfs (requires <code>plymouth</code> in <code>mkinitcpio</code> hooks):</p>
           <div class="code" data-copy-label="Plymouth boot theme install"><pre><code>sudo cp -a system/plymouth/themes/monochrome-plasma /usr/share/plymouth/themes/
 sudo plymouth-set-default-theme -R monochrome-plasma</code></pre></div>
           <p class="dim">Revert on CachyOS: <code>sudo plymouth-set-default-theme -R cachyos-bootanimation</code>.</p>
@@ -218,13 +218,13 @@ sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
 
         <section class="doc-section" id="step-7">
           <h2>Log out and verify</h2>
-          <p>Log out and back in (or reboot) so Plasma loads every plugin and saves the layout, then verify:</p>
+          <p>Log out and back in (or reboot), then check:</p>
           <ol class="plain-list">
-            <li>Press <kbd>Meta</kbd> + <kbd>L</kbd> to verify the custom lockscreen.</li>
-            <li>Press <kbd>Alt</kbd> + <kbd>Tab</kbd> for the Monochrome Strip switcher and <kbd>Alt</kbd> + <kbd>Space</kbd> for the Pill Runner.</li>
-            <li>Adjust volume or brightness for the Glass Card OSD, play media for the Album Hero Media Pill, and click Wi-Fi for Monochrome Network.</li>
-            <li>Open System Settings, Window Decorations, and verify MonoPlasma appears with its 3-tab Edit dialog.</li>
-            <li>Open Kitty or Konsole and run <code>fastfetch</code>.</li>
+            <li><kbd>Meta</kbd> + <kbd>L</kbd> opens the lockscreen.</li>
+            <li><kbd>Alt</kbd> + <kbd>Tab</kbd> opens the window switcher and <kbd>Alt</kbd> + <kbd>Space</kbd> opens the runner.</li>
+            <li>Volume/brightness OSD, Control Center, Media Pill, and Wi-Fi menu work on the top bar.</li>
+            <li>System Settings &gt; Window Decorations lists MonoPlasma.</li>
+            <li>Kitty or Konsole opens with <code>fastfetch</code>.</li>
           </ol>
         </section>
       </div>

@@ -281,12 +281,12 @@
     function syncButton() {
       if (toggle) {
         var playing = !video.paused && !video.ended;
-        toggle.textContent = playing ? 'Pause video' : 'Play video';
+        toggle.textContent = playing ? 'Pause' : 'Play';
         toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
       }
       if (muteBtn) {
         var soundOn = !video.muted && video.volume > 0;
-        muteBtn.textContent = soundOn ? 'Mute sound' : 'Unmute sound';
+        muteBtn.textContent = soundOn ? 'Mute' : 'Unmute';
         muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
       }
     }

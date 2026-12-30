@@ -353,10 +353,8 @@ nav[data-ts-menu] > .ts-routes[popover] {
   background: #050506;
 }
 
-.video-meta {
-  font-size: 0.84rem;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
+.studio-stage-bar--end {
+  justify-content: flex-end;
 }
 
 @media (hover: hover) and (pointer: fine) {

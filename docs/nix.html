@@ -32,7 +32,7 @@
   <main id="main" class="sub-main">
     <div class="sub-intro">
       <h1 class="ts-title">NixOS module</h1>
-      <p class="lead">Declarative Flake, NixOS, and Home Manager modules exported straight from the repo root: <code>nix/module.nix</code> for the system profile (including the native C++ window decoration) and <code>nix/home.nix</code> for user files. Full notes in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
+      <p class="lead">NixOS and Home Manager modules exported from the repo root: <code>nix/module.nix</code> for system packages and <code>nix/home.nix</code> for user files. See <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
     </div>
 
     <div class="nix-sections">
@@ -48,7 +48,7 @@ monochrome.enable = true;
 # home-manager configuration
 imports = [ inputs.monochrome.homeManagerModules.default ];
 monochrome.enable = true;</code></pre></div>
-        <p class="dim">Without flakes, clone the repository and import <code>./monochrome-plasma/nix/module.nix</code> directly, or run <code>./install.sh</code> on NixOS to generate a <code>monochrome-plasma.nix</code> snippet.</p>
+        <p class="dim">Without flakes, import <code>./monochrome-plasma/nix/module.nix</code> directly, or run <code>./install.sh</code> on NixOS to generate a snippet.</p>
       </section>
 
       <section class="doc-section">
@@ -57,34 +57,34 @@ monochrome.enable = true;</code></pre></div>
           <div class="ledger-row three">
             <dt class="mono-term">monochrome.enable</dt>
             <dd class="def">default: false</dd>
-            <dd>Enables the module in NixOS or Home Manager. Includes the native MonoPlasma C++ window decoration, Darkly, Bibata cursor, and JetBrains Mono Nerd Font.</dd>
+            <dd>Enables the module, including MonoPlasma window decoration, Darkly, Bibata cursor, and JetBrains Mono Nerd Font.</dd>
           </div>
           <div class="ledger-row three">
             <dt class="mono-term">monochrome.apps</dt>
             <dd class="def">default: true</dd>
-            <dd>Adds Dolphin, Discord, and Steam alongside base packages. Discord and Steam require unfree packages enabled.</dd>
+            <dd>Adds Dolphin, Discord, and Steam (Discord and Steam need unfree enabled).</dd>
           </div>
           <div class="ledger-row three">
             <dt class="mono-term">monochrome.sddm</dt>
             <dd class="def">default: false</dd>
-            <dd>Installs the MacSDDM login theme from <code>system/sddm</code> and activates it.</dd>
+            <dd>Installs and enables MacSDDM from <code>system/sddm</code>.</dd>
           </div>
           <div class="ledger-row three">
             <dt class="mono-term">monochrome.grub</dt>
             <dd class="def">default: false</dd>
-            <dd>Sets <code>boot.loader.grub.theme</code> to <code>system/grub/themes/monogrub</code>. NixOS generates <code>grub.cfg</code> itself, so the Arch icon patches do not apply.</dd>
+            <dd>Sets <code>boot.loader.grub.theme</code> to MonoGrub.</dd>
           </div>
           <div class="ledger-row three">
             <dt class="mono-term">monochrome.plymouth</dt>
             <dd class="def">default: false</dd>
-            <dd>Enables Plymouth with the 60-frame <code>monochrome-plasma</code> boot animation packaged from <code>system/plymouth</code>.</dd>
+            <dd>Enables the <code>monochrome-plasma</code> Plymouth boot theme.</dd>
           </div>
         </dl>
       </section>
 
       <section class="doc-section">
         <h2>Standalone packages</h2>
-        <p>Build or install the native window decoration or either boot/login theme on its own without enabling the full module:</p>
+        <p>Build individual packages without enabling the full module:</p>
         <div class="code" data-copy-label="Nix standalone package builds"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
 nix build github:esrahmn/monochrome-plasma#sddm-theme
 nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
@@ -103,7 +103,7 @@ nix build .#checks.x86_64-linux.nixos-module --print-out-paths &amp;&amp; cat re
 
         <div class="callout">
           <span class="callout-label">Verification</span>
-          <p>The Arch install path is tested on bare metal; the NixOS and Home Manager modules are verified through <code>nix flake check</code>.</p>
+          <p>Arch is tested on bare metal; NixOS and Home Manager modules are checked with <code>nix flake check</code>.</p>
         </div>
       </section>
     </div>
