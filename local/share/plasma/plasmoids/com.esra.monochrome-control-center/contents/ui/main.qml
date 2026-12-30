@@ -29,6 +29,7 @@ import org.kde.plasma.private.batterymonitor as BatteryMonitor
 import org.kde.plasma.private.battery as BatteryControl
 import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.private.clipboard as ClipboardPrivate
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
@@ -62,6 +63,8 @@ PlasmoidItem {
     // Navigation state: "home" | "audio" | "bt" | "notif" | "clip"
     property string currentView: "home"
     property string btBusyAddress: ""
+    property string btErrorAddress: ""
+    property string btErrorText: ""
     property int toastLayoutTick: 0
 
     // System Inter typography
@@ -102,6 +105,14 @@ PlasmoidItem {
         id: screenBrightness
     }
 
+    DBus.Properties {
+        id: nightLightProps
+        busType: DBus.BusType.Session
+        service: "org.kde.KWin"
+        path: "/org/kde/KWin/NightLight"
+        iface: "org.kde.KWin.NightLight"
+    }
+
     BatteryMonitor.PowerProfilesControl {
         id: powerProfiles
     }
@@ -110,9 +121,24 @@ PlasmoidItem {
         id: batteryModel
     }
 
+    property double dndNowMs: Date.now()
+
     NotificationManager.Settings {
         id: notifSettings
         live: true
+        onSettingsChanged: root.dndNowMs = Date.now()
+    }
+
+    Timer {
+        id: dndExpiryTimer
+        repeat: false
+        running: root.manualDndActive
+        interval: {
+            if (!root.manualDndActive) return 60000;
+            const remaining = root.dndUntilMs - root.dndNowMs;
+            return Math.max(500, Math.min(2147483000, Math.ceil(remaining + 250)));
+        }
+        onTriggered: root.dndNowMs = Date.now()
     }
 
     NotificationManager.Notifications {
@@ -249,9 +275,20 @@ PlasmoidItem {
         return raw || "notifications";
     }
 
-    function activateNotification(modelObj, rowIdx, win, itemModel) {
-        if (!modelObj || rowIdx < 0 || rowIdx >= modelObj.count) return;
-        const idx = modelObj.index(rowIdx, 0);
+    function resolveModelIndex(modelObj, fallbackRow, persistentIdx) {
+        if (!modelObj) return null;
+        if (persistentIdx && persistentIdx.valid) {
+            return persistentIdx;
+        }
+        if (fallbackRow >= 0 && fallbackRow < modelObj.count) {
+            return modelObj.index(fallbackRow, 0);
+        }
+        return null;
+    }
+
+    function activateNotification(modelObj, rowIdx, win, itemModel, persistentIdx) {
+        const idx = root.resolveModelIndex(modelObj, rowIdx, persistentIdx);
+        if (!idx) return;
         if (win) {
             modelObj.window = win;
         }
@@ -299,6 +336,7 @@ PlasmoidItem {
 
             property bool ready: false
             property bool actionHovered: false
+            property var persistentIdx: null
             readonly property bool isCritical: model.urgency === NotificationManager.Notifications.CriticalUrgency
             readonly property bool allowedByDnd: !root.dndActive
                 || (isCritical && notifSettings.criticalPopupsInDoNotDisturbMode)
@@ -325,12 +363,17 @@ PlasmoidItem {
 
             onHeightChanged: root.toastLayoutTick++
             onVisibleChanged: root.toastLayoutTick++
-            Component.onCompleted: Qt.callLater(function() {
-                if (toastWin) {
-                    toastWin.ready = true;
-                    root.toastLayoutTick++;
+            Component.onCompleted: {
+                if (index >= 0 && index < popupModel.count) {
+                    toastWin.persistentIdx = popupModel.makePersistentModelIndex(popupModel.index(index, 0));
                 }
-            })
+                Qt.callLater(function() {
+                    if (toastWin) {
+                        toastWin.ready = true;
+                        root.toastLayoutTick++;
+                    }
+                });
+            }
 
             Timer {
                 id: toastExpireTimer
@@ -342,8 +385,9 @@ PlasmoidItem {
                     && !toastWin.isCritical
                     && model.timeout !== 0
                 onTriggered: {
-                    if (index >= 0 && index < popupModel.count) {
-                        popupModel.expire(popupModel.index(index, 0));
+                    const idx = root.resolveModelIndex(popupModel, toastWin.index, toastWin.persistentIdx);
+                    if (idx) {
+                        popupModel.expire(idx);
                     }
                 }
             }
@@ -364,9 +408,29 @@ PlasmoidItem {
                     && ((model.desktopEntry || "").toLowerCase().indexOf("spectacle") !== -1
                         || appLabel.toLowerCase() === "spectacle")
                     && bodyText.toLowerCase().indexOf("clipboard") !== -1
+                property string snappedClipboardUrl: ""
+
+                function captureClipboardPreviewOnce() {
+                    if (!isClipboardScreenshot || snappedClipboardUrl.length > 0) return;
+                    const url = root.latestClipboardImageUrl(root.clipboardTick);
+                    if (url.length > 0) {
+                        snappedClipboardUrl = url;
+                    }
+                }
+
+                Component.onCompleted: captureClipboardPreviewOnce()
+
+                Connections {
+                    target: root
+                    enabled: toastContent.isClipboardScreenshot && toastContent.snappedClipboardUrl.length === 0
+                    function onClipboardTickChanged() {
+                        toastContent.captureClipboardPreviewOnce();
+                    }
+                }
+
                 readonly property string previewUrl: urlImageSource.length > 0
                     ? urlImageSource
-                    : (isClipboardScreenshot ? root.latestClipboardImageUrl(root.clipboardTick) : "")
+                    : snappedClipboardUrl
                 readonly property var dragUriList: {
                     const out = [];
                     const urls = model.urls || [];
@@ -411,7 +475,7 @@ PlasmoidItem {
                     id: toastTap
                     enabled: !toastCloseHover.hovered && !toastWin.actionHovered
                     onTapped: {
-                        root.activateNotification(popupModel, toastWin.index, toastWin, toastWin.model);
+                        root.activateNotification(popupModel, toastWin.index, toastWin, toastWin.model, toastWin.persistentIdx);
                     }
                 }
 
@@ -538,7 +602,10 @@ PlasmoidItem {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: (mouse) => {
                                     mouse.accepted = true;
-                                    popupModel.close(popupModel.index(toastWin.index, 0));
+                                    const idx = root.resolveModelIndex(popupModel, toastWin.index, toastWin.persistentIdx);
+                                    if (idx) {
+                                        popupModel.close(idx);
+                                    }
                                 }
                             }
                         }
@@ -699,12 +766,15 @@ PlasmoidItem {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: (mouse) => {
                                         mouse.accepted = true;
-                                        popupModel.window = toastWin;
-                                        popupModel.invokeAction(
-                                            popupModel.index(toastWin.index, 0),
-                                            actId,
-                                            NotificationManager.Notifications.Close
-                                        );
+                                        const idx = root.resolveModelIndex(popupModel, toastWin.index, toastWin.persistentIdx);
+                                        if (idx) {
+                                            popupModel.window = toastWin;
+                                            popupModel.invokeAction(
+                                                idx,
+                                                actId,
+                                                NotificationManager.Notifications.Close
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -750,9 +820,23 @@ PlasmoidItem {
 
     readonly property bool micMuted: activeSource ? activeSource.muted : false
 
-    readonly property bool btActive: BluezQt.Manager.bluetoothOperational
+    Timer {
+        id: btBusyTimeout
+        repeat: false
+        interval: 15000
+        running: root.btBusyAddress.length > 0
+        onTriggered: {
+            root.btErrorAddress = root.btBusyAddress;
+            root.btErrorText = "Connection timed out";
+            root.btBusyAddress = "";
+        }
+    }
+
+    readonly property bool btAvailable: Boolean(BluezQt.Manager.adapters && BluezQt.Manager.adapters.length > 0)
+    readonly property bool btActive: btAvailable && BluezQt.Manager.bluetoothOperational
 
     readonly property string btSubtext: {
+        if (!btAvailable) return "Unavailable";
         if (!btActive) return "Off";
         const connected = BluezQt.Manager.connectedDevices;
         if (connected && connected.length === 1 && connected[0]) {
@@ -764,14 +848,49 @@ PlasmoidItem {
         return "On";
     }
 
-    readonly property bool dndActive: {
+    readonly property double dndUntilMs: {
         const until = notifSettings.notificationsInhibitedUntil;
-        if (!until) return false;
+        if (!until) return 0;
         const ms = until.valueOf();
-        return !isNaN(ms) && ms > Date.now();
+        return isNaN(ms) ? 0 : ms;
+    }
+    readonly property bool manualDndActive: dndUntilMs > root.dndNowMs
+    readonly property bool appDndActive: notifSettings.notificationsInhibitedByApplication === true
+    readonly property bool fullscreenDndActive: notifSettings.inhibitNotificationsWhenFullscreen === true
+        && notifSettings.fullscreenFocused === true
+    readonly property bool mirroredDndActive: notifSettings.inhibitNotificationsWhenScreensMirrored === true
+        && notifSettings.screensMirrored === true
+    readonly property bool dndActive: manualDndActive || appDndActive || fullscreenDndActive || mirroredDndActive
+    readonly property string dndSubtext: {
+        if (manualDndActive) return "DND On";
+        if (appDndActive) return "Silenced";
+        if (fullscreenDndActive) return "Fullscreen";
+        if (mirroredDndActive) return "Mirrored";
+        return "DND Off";
     }
 
-    readonly property bool nightActive: !Brightness.NightLightInhibitor.inhibited
+    readonly property bool nightAvailable: Boolean(nightLightProps.properties && nightLightProps.properties.available === true)
+    readonly property bool nightEnabled: Boolean(nightLightProps.properties && nightLightProps.properties.enabled === true)
+    readonly property bool nightRunning: Boolean(nightLightProps.properties && nightLightProps.properties.running === true)
+    readonly property bool nightInhibited: Brightness.NightLightInhibitor.inhibited
+        || Boolean(nightLightProps.properties && nightLightProps.properties.inhibited === true)
+    readonly property bool nightActive: nightAvailable && nightEnabled && nightRunning && !nightInhibited
+    readonly property string nightSubtext: {
+        if (!nightAvailable) return "Unavailable";
+        if (!nightEnabled) return "Off";
+        if (nightInhibited) return "Paused";
+        if (nightRunning) return "Active";
+        return "Scheduled";
+    }
+
+    function toggleNightLight() {
+        if (!root.nightAvailable || !root.nightEnabled) {
+            root.expanded = false;
+            KCM.KCMLauncher.openSystemSettings("kcm_nightlight");
+            return;
+        }
+        Brightness.NightLightInhibitor.toggleInhibition();
+    }
 
     readonly property string powerProfileLabel: {
         const p = powerProfiles.activeProfile || "";
@@ -841,13 +960,22 @@ PlasmoidItem {
     }
 
     function toggleBtDevice(dev) {
-        if (!dev) return;
-        root.btBusyAddress = String(dev.address || "");
+        if (!dev || !root.btAvailable) return;
+        const addr = String(dev.address || "");
+        if (root.btErrorAddress === addr) {
+            root.btErrorAddress = "";
+            root.btErrorText = "";
+        }
+        root.btBusyAddress = addr;
         const call = dev.connected ? dev.disconnectFromDevice() : dev.connectToDevice();
         if (call && call.finished) {
             call.finished.connect(function() {
-                if (root.btBusyAddress === String(dev.address || "")) {
+                if (root.btBusyAddress === addr) {
                     root.btBusyAddress = "";
+                }
+                if (call.error !== undefined && call.error !== 0) {
+                    root.btErrorAddress = addr;
+                    root.btErrorText = call.errorText ? String(call.errorText) : "Connection failed";
                 }
             });
         } else {
@@ -856,6 +984,11 @@ PlasmoidItem {
     }
 
     function toggleBluetooth() {
+        if (!root.btAvailable) {
+            root.expanded = false;
+            KCM.KCMLauncher.openSystemSettings("kcm_bluetooth");
+            return;
+        }
         const turnOn = !BluezQt.Manager.bluetoothOperational;
         BluezQt.Manager.bluetoothBlocked = !turnOn;
         const adapters = BluezQt.Manager.adapters;
@@ -869,7 +1002,7 @@ PlasmoidItem {
     }
 
     function toggleDnd() {
-        if (root.dndActive) {
+        if (root.manualDndActive || root.appDndActive) {
             notifSettings.notificationsInhibitedUntil = undefined;
             notifSettings.revokeApplicationInhibitions();
         } else {
@@ -878,6 +1011,7 @@ PlasmoidItem {
             notifSettings.notificationsInhibitedUntil = d;
         }
         notifSettings.save();
+        root.dndNowMs = Date.now();
     }
 
     function cyclePowerProfile() {
@@ -905,8 +1039,11 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
 
     onExpandedChanged: {
+        root.dndNowMs = Date.now();
         if (!root.expanded) {
             root.currentView = "home";
+            root.btErrorAddress = "";
+            root.btErrorText = "";
         }
     }
 
@@ -1464,9 +1601,11 @@ PlasmoidItem {
                                 active: root.nightActive
                                 iconName: "redshift-status-on-symbolic"
                                 title: "Night Light"
-                                subtitle: root.nightActive ? "Active" : "Paused"
-                                tooltipText: "Click to pause/resume, right-click for settings"
-                                onClicked: Brightness.NightLightInhibitor.toggleInhibition()
+                                subtitle: root.nightSubtext
+                                tooltipText: root.nightEnabled
+                                    ? "Click to pause/resume, right-click for settings"
+                                    : "Click to configure Night Light"
+                                onClicked: root.toggleNightLight()
                                 onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_nightlight")
                             }
 
@@ -1559,7 +1698,7 @@ PlasmoidItem {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: root.dndActive ? "DND On" : "DND Off"
+                                        text: root.dndSubtext
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
                                         font.family: root.regularUiFont
@@ -1808,7 +1947,9 @@ PlasmoidItem {
                                     spacing: 3
 
                                     Text {
-                                        text: root.masterMuted ? "Muted" : (root.masterVolumePercent + "%")
+                                        text: root.activeSink
+                                            ? (root.masterMuted ? "Muted" : (root.masterVolumePercent + "%"))
+                                            : "No output"
                                         textFormat: Text.PlainText
                                         font.family: root.regularUiFont
                                         font.pixelSize: 12
@@ -1929,6 +2070,15 @@ PlasmoidItem {
                                 font.family: root.regularUiFont
                                 font.pixelSize: 11
                                 color: Qt.rgba(1, 1, 1, 0.60)
+                            }
+
+                            Text {
+                                visible: sinkModel.count === 0
+                                text: "No output devices"
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 12
+                                color: Qt.rgba(1, 1, 1, 0.48)
                             }
 
                             Repeater {
@@ -2103,7 +2253,7 @@ PlasmoidItem {
 
                                     MonoThickSlider {
                                         from: 0
-                                        to: 100
+                                        to: audioConfig.raiseMaximumVolume ? 150 : 100
                                         value: (stream && !stream.muted) ? streamPct : 0
                                         barHeight: 24
                                         iconName: (stream && stream.muted) ? "audio-volume-muted" : "audio-volume-high"
@@ -2113,7 +2263,8 @@ PlasmoidItem {
                                         }
                                         onMovedValue: (v) => {
                                             if (!stream) return;
-                                            const c = Math.max(0, Math.min(100, Math.round(v)));
+                                            const maxPct = audioConfig.raiseMaximumVolume ? 150 : 100;
+                                            const c = Math.max(0, Math.min(maxPct, Math.round(v)));
                                             stream.volume = Math.round((c / 100.0) * root.paNormalVolume);
                                             if (c > 0 && stream.muted) stream.muted = false;
                                         }
@@ -2183,6 +2334,7 @@ PlasmoidItem {
                     }
 
                     GlassSwitch {
+                        visible: root.btAvailable
                         checked: root.btActive
                         onToggled: root.toggleBluetooth()
                     }
@@ -2226,7 +2378,7 @@ PlasmoidItem {
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: "Bluetooth is off"
+                            text: root.btAvailable ? "Bluetooth is off" : "No Bluetooth adapter"
                             textFormat: Text.PlainText
                             font.family: root.uiFont
                             font.pixelSize: 13
@@ -2251,7 +2403,7 @@ PlasmoidItem {
                             Text {
                                 id: turnOnTxt
                                 anchors.centerIn: parent
-                                text: "Turn On"
+                                text: root.btAvailable ? "Turn On" : "Bluetooth Settings"
                                 textFormat: Text.PlainText
                                 font.family: root.regularUiFont
                                 font.pixelSize: 12
@@ -2343,6 +2495,7 @@ PlasmoidItem {
                         readonly property var dev: modelData
                         readonly property bool isConnected: dev ? dev.connected : false
                         readonly property bool isBusy: dev && root.btBusyAddress === String(dev.address || "")
+                        readonly property bool isError: dev && root.btErrorAddress === String(dev.address || "") && root.btErrorText.length > 0
                         readonly property int devBat: (dev && dev.battery && dev.battery.percentage !== undefined) ? dev.battery.percentage : -1
 
                         width: btList.width
@@ -2409,6 +2562,7 @@ PlasmoidItem {
                                     Layout.fillWidth: true
                                     text: {
                                         if (isBusy) return isConnected ? "Disconnecting..." : "Connecting...";
+                                        if (isError) return root.btErrorText;
                                         if (isConnected) {
                                             return devBat >= 0 ? ("Connected · " + devBat + "%") : "Connected";
                                         }
@@ -2418,7 +2572,7 @@ PlasmoidItem {
                                     elide: Text.ElideRight
                                     font.family: root.regularUiFont
                                     font.pixelSize: 11
-                                    color: isConnected ? Qt.rgba(1, 1, 1, 0.76) : Qt.rgba(1, 1, 1, 0.52)
+                                    color: isConnected ? Qt.rgba(1, 1, 1, 0.76) : (isError ? Qt.rgba(1, 1, 1, 0.84) : Qt.rgba(1, 1, 1, 0.52))
                                 }
                             }
 
