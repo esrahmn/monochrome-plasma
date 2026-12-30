@@ -68,18 +68,37 @@ PlasmoidItem {
     property string btErrorText: ""
     property int toastLayoutTick: 0
     property int notifTimeTick: 0
+    property int toastInstanceToken: 0
     property bool isToastOwner: false
 
     readonly property var toastOwnerCallback: function() {
-        root.isToastOwner = ToastOwner.claim(Plasmoid.id, root.toastOwnerCallback);
+        if (!root.cfgShowToasts || root.toastInstanceToken <= 0) {
+            root.isToastOwner = false;
+            return;
+        }
+        root.isToastOwner = ToastOwner.claim(root.toastInstanceToken, root.toastOwnerCallback);
     }
 
-    Component.onCompleted: {
-        root.isToastOwner = ToastOwner.claim(Plasmoid.id, root.toastOwnerCallback);
+    function syncToastOwnership() {
+        if (root.toastInstanceToken <= 0) {
+            root.toastInstanceToken = ToastOwner.nextToken();
+        }
+        if (root.cfgShowToasts) {
+            root.isToastOwner = ToastOwner.claim(root.toastInstanceToken, root.toastOwnerCallback);
+        } else {
+            root.isToastOwner = false;
+            ToastOwner.release(root.toastInstanceToken, root.toastOwnerCallback);
+        }
     }
+
+    onCfgShowToastsChanged: root.syncToastOwnership()
+
+    Component.onCompleted: root.syncToastOwnership()
 
     Component.onDestruction: {
-        ToastOwner.release(Plasmoid.id, root.toastOwnerCallback);
+        if (root.toastInstanceToken > 0) {
+            ToastOwner.release(root.toastInstanceToken, root.toastOwnerCallback);
+        }
     }
 
     Timer {
@@ -1054,9 +1073,15 @@ PlasmoidItem {
     }
 
     function toggleDnd() {
-        if (root.manualDndActive || root.appDndActive) {
+        if (root.dndActive) {
             notifSettings.notificationsInhibitedUntil = undefined;
             notifSettings.revokeApplicationInhibitions();
+            if (notifSettings.fullscreenFocused) {
+                notifSettings.fullscreenFocused = false;
+            }
+            if (notifSettings.screensMirrored) {
+                notifSettings.screensMirrored = false;
+            }
         } else {
             const d = new Date();
             d.setFullYear(d.getFullYear() + 1);

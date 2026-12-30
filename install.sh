@@ -2085,25 +2085,34 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     elif src.is_dir():
         staging = dst.with_name(f".{dst.name}.monochrome-new")
         old_dst = dst.with_name(f".{dst.name}.monochrome-old")
-        if staging.exists() or staging.is_symlink():
+        if target_exists(staging):
             shutil.rmtree(staging) if staging.is_dir() and not staging.is_symlink() else staging.unlink()
-        if old_dst.exists() or old_dst.is_symlink():
+        if target_exists(old_dst):
             shutil.rmtree(old_dst) if old_dst.is_dir() and not old_dst.is_symlink() else old_dst.unlink()
-        shutil.copytree(src, staging, symlinks=True)
         moved_old = False
         try:
-            if dst.exists() or dst.is_symlink():
+            shutil.copytree(src, staging, symlinks=True)
+            if target_exists(dst):
                 dst.rename(old_dst)
                 moved_old = True
             staging.rename(dst)
         except Exception:
-            if moved_old and old_dst.exists() and not dst.exists():
-                old_dst.rename(dst)
-            if staging.exists() or staging.is_symlink():
-                shutil.rmtree(staging) if staging.is_dir() and not staging.is_symlink() else staging.unlink()
+            if moved_old and target_exists(old_dst) and not target_exists(dst):
+                try:
+                    old_dst.rename(dst)
+                except OSError:
+                    pass
+            if target_exists(staging):
+                try:
+                    shutil.rmtree(staging) if staging.is_dir() and not staging.is_symlink() else staging.unlink()
+                except OSError:
+                    pass
             raise
-        if moved_old and (old_dst.exists() or old_dst.is_symlink()):
-            shutil.rmtree(old_dst) if old_dst.is_dir() and not old_dst.is_symlink() else old_dst.unlink()
+        if moved_old and target_exists(old_dst):
+            try:
+                shutil.rmtree(old_dst) if old_dst.is_dir() and not old_dst.is_symlink() else old_dst.unlink()
+            except OSError:
+                pass
     else:
         if dst.is_dir() and not dst.is_symlink():
             shutil.rmtree(dst)
@@ -2234,39 +2243,63 @@ def restore_from_backup(backup_dir: Path, dry_run: bool, emit) -> bool:
         return False
 
     home = Path.home()
-    user_entries = [p for p in sorted(resolved.iterdir()) if p.name != "system"]
     system_root = resolved / "system"
+    user_leaves: List[Path] = []
+
+    def collect_user_leaves(directory: Path) -> None:
+        for child in sorted(directory.iterdir()):
+            if directory == resolved and child.name == "system":
+                continue
+            if child.is_symlink() or not child.is_dir():
+                user_leaves.append(child)
+            else:
+                collect_user_leaves(child)
+
+    collect_user_leaves(resolved)
     system_files = (
         sorted(p for p in system_root.rglob("*") if p.is_file() or p.is_symlink())
         if system_root.is_dir()
         else []
     )
 
-    if not user_entries and not system_files:
+    if not user_leaves and not system_files:
         emit(f"[RESTORE] backup directory is empty: {resolved}")
         return False
 
     restored_count = 0
-    for entry in user_entries:
-        target = home / entry.name
+    errors: List[str] = []
+    for entry in user_leaves:
+        target = home / entry.relative_to(resolved)
         if dry_run:
             emit(f"[RESTORE] would restore {short_path(target)}")
             restored_count += 1
             continue
-        if entry.is_symlink():
+        try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            if target.exists() or target.is_symlink():
-                shutil.rmtree(target) if target.is_dir() and not target.is_symlink() else target.unlink()
-            os.symlink(os.readlink(entry), target)
-        elif entry.is_dir():
-            _merge_directory_tree(entry, target)
-        else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            staging = target.with_name(f".{target.name}.monochrome-tmp")
-            shutil.copy2(entry, staging)
-            os.replace(staging, target)
-        emit(f"[RESTORE] restored {short_path(target)}")
-        restored_count += 1
+            if entry.is_symlink():
+                if target_exists(target):
+                    shutil.rmtree(target) if target.is_dir() and not target.is_symlink() else target.unlink()
+                os.symlink(os.readlink(entry), target)
+            else:
+                if target.is_dir() and not target.is_symlink():
+                    shutil.rmtree(target)
+                staging = target.with_name(f".{target.name}.monochrome-tmp")
+                try:
+                    shutil.copy2(entry, staging)
+                    os.replace(staging, target)
+                except Exception:
+                    if target_exists(staging):
+                        try:
+                            staging.unlink()
+                        except OSError:
+                            pass
+                    raise
+            emit(f"[RESTORE] restored {short_path(target)}")
+            restored_count += 1
+        except OSError as exc:
+            msg = f"{short_path(target)}: {exc}"
+            errors.append(msg)
+            emit(f"[RESTORE] failed to restore {msg}")
 
     if system_files:
         if dry_run:
@@ -2280,12 +2313,22 @@ def restore_from_backup(backup_dir: Path, dry_run: bool, emit) -> bool:
                 return False
             for src_file in system_files:
                 dst_file = Path("/") / src_file.relative_to(system_root)
-                subprocess.run(["sudo", "mkdir", "-p", str(dst_file.parent)], check=True)
-                subprocess.run(["sudo", "cp", "-a", str(src_file), str(dst_file)], check=True)
-                emit(f"[RESTORE] restored (sudo) {dst_file}")
-                restored_count += 1
+                try:
+                    subprocess.run(["sudo", "mkdir", "-p", str(dst_file.parent)], check=True)
+                    if src_file.is_symlink():
+                        subprocess.run(["sudo", "rm", "-rf", str(dst_file)], check=True)
+                    subprocess.run(["sudo", "cp", "-a", str(src_file), str(dst_file)], check=True)
+                    emit(f"[RESTORE] restored (sudo) {dst_file}")
+                    restored_count += 1
+                except (OSError, subprocess.CalledProcessError) as exc:
+                    msg = f"{dst_file}: {exc}"
+                    errors.append(msg)
+                    emit(f"[RESTORE] failed to restore (sudo) {msg}")
 
     verb = "Simulated restore of" if dry_run else "Restored"
+    if errors:
+        emit(f"[RESTORE] {verb} {restored_count} entries with {len(errors)} error(s) from {short_path(resolved)}")
+        return False
     emit(f"[RESTORE] {verb} {restored_count} entries from {short_path(resolved)}")
     return True
 
