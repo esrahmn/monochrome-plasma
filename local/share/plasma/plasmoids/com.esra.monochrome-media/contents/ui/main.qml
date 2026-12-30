@@ -371,27 +371,46 @@ PlasmoidItem {
     }
 
     // =========================================================================
-    // Full Representation — Pure MonoPlasma Monochrome Mini-Player Popup
+    // Full Representation — A. Enlarged Album Hero (Vinyl Sleeve) on Native Glass
     // =========================================================================
     fullRepresentation: Item {
         id: fullRoot
 
-        Layout.minimumWidth: 350
-        Layout.preferredWidth: 368
-        Layout.maximumWidth: 390
-        Layout.minimumHeight: popupCol.implicitHeight + 36
-        Layout.preferredHeight: popupCol.implicitHeight + 36
+        Layout.minimumWidth: 410
+        Layout.preferredWidth: 430
+        Layout.maximumWidth: 460
+        Layout.minimumHeight: popupCol.implicitHeight + 44
+        Layout.preferredHeight: popupCol.implicitHeight + 44
+
+        // Subtle natural ambient glow from album art (no box/opaque overlay — pure native Plasma glass)
+        MultiEffect {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 12
+            width: 310
+            height: 310
+            source: bigArt
+            visible: bigArt.status === Image.Ready
+            opacity: 0.20
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 64
+            autoPaddingEnabled: true
+        }
 
         ColumnLayout {
             id: popupCol
             anchors.fill: parent
-            anchors.margins: 18
-            spacing: 16
+            anchors.leftMargin: 24
+            anchors.rightMargin: 24
+            anchors.topMargin: 22
+            anchors.bottomMargin: 22
+            spacing: 18
 
             // Multi-player switcher tabs (shown only when >1 player exists; row 0 is Auto multiplexer)
             Flickable {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 visible: playerTabs.count > 2
                 contentWidth: playerRow.implicitWidth
                 contentHeight: height
@@ -399,6 +418,7 @@ PlasmoidItem {
 
                 Row {
                     id: playerRow
+                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 6
 
                     Repeater {
@@ -407,14 +427,14 @@ PlasmoidItem {
 
                         delegate: Rectangle {
                             readonly property bool activeTab: mprisModel.currentIndex === index
-                            height: 24
-                            width: tabLabel.implicitWidth + 16
-                            radius: 12
+                            height: 26
+                            width: tabLabel.implicitWidth + 18
+                            radius: 13
                             color: activeTab
-                                ? Qt.rgba(1, 1, 1, 0.15)
-                                : (tabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
-                            border.width: 1
-                            border.color: activeTab ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.06)
+                                ? Qt.rgba(1, 1, 1, 0.16)
+                                : (tabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+
+                            Behavior on color { ColorAnimation { duration: 100 } }
 
                             Text {
                                 id: tabLabel
@@ -422,15 +442,16 @@ PlasmoidItem {
                                 text: index === 0 ? "Auto" : (model.identity || "Player")
                                 textFormat: Text.PlainText
                                 font.family: activeTab ? root.uiFont : root.regularUiFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: activeTab ? Font.Medium : Font.Normal
-                                color: activeTab ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.58)
+                                color: activeTab ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.56)
                             }
 
                             MouseArea {
                                 id: tabMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: mprisModel.currentIndex = index
                             }
                         }
@@ -438,109 +459,108 @@ PlasmoidItem {
                 }
             }
 
-            // Cover Art (natural colors from player) + Track Info
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 16
+            // Big Centered Album Cover Art (natural full color, 284x284)
+            Item {
+                Layout.preferredWidth: 284
+                Layout.preferredHeight: 284
+                Layout.alignment: Qt.AlignHCenter
 
-                Item {
-                    Layout.preferredWidth: 84
-                    Layout.preferredHeight: 84
-                    Layout.alignment: Qt.AlignVCenter
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 16
+                    visible: bigArt.status !== Image.Ready
+                    color: Qt.rgba(1, 1, 1, 0.07)
+                }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 12
-                        color: Qt.rgba(1, 1, 1, 0.07)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
-                    }
+                Image {
+                    id: bigArt
+                    anchors.fill: parent
+                    source: root.artUrl
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                    visible: false
+                    sourceSize: Qt.size(568, 568)
+                }
 
-                    Image {
-                        id: bigArt
-                        anchors.fill: parent
-                        source: root.artUrl
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: false
-                        sourceSize: Qt.size(168, 168)
-                    }
+                Rectangle {
+                    id: bigArtMask
+                    anchors.fill: parent
+                    radius: 16
+                    visible: false
+                    layer.enabled: true
+                }
 
-                    Rectangle {
-                        id: bigArtMask
-                        anchors.fill: parent
-                        radius: 12
-                        visible: false
-                        layer.enabled: true
-                    }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: bigArt
+                    visible: bigArt.status === Image.Ready
+                    maskEnabled: true
+                    maskSource: bigArtMask
+                    shadowEnabled: true
+                    shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                    shadowBlur: 0.7
+                    shadowVerticalOffset: 8
+                }
 
-                    MultiEffect {
-                        anchors.fill: parent
-                        source: bigArt
-                        visible: bigArt.status === Image.Ready
-                        maskEnabled: true
-                        maskSource: bigArtMask
-                    }
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 64
+                    height: 64
+                    visible: bigArt.status !== Image.Ready
+                    source: "audio-x-generic"
+                    isMask: true
+                    color: Qt.rgba(1, 1, 1, 0.45)
+                }
 
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        width: 34
-                        height: 34
-                        visible: bigArt.status !== Image.Ready
-                        source: "audio-x-generic"
-                        isMask: true
-                        color: Qt.rgba(1, 1, 1, 0.55)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: root.player && root.player.canRaise ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (root.player && root.player.canRaise) {
-                                root.player.Raise();
-                                root.expanded = false;
-                            }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: root.player && root.player.canRaise ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (root.player && root.player.canRaise) {
+                            root.player.Raise();
+                            root.expanded = false;
                         }
                     }
                 }
+            }
 
-                ColumnLayout {
+            // Centered Track Metadata (Title wraps cleanly up to 2 lines)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
                     Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 4
+                    text: root.currentPlayerActive ? root.trackTitle : "Nothing Playing"
+                    textFormat: Text.PlainText
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.family: root.uiFont
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                    color: Qt.rgba(1, 1, 1, 0.97)
+                }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.currentPlayerActive ? root.trackTitle : "Nothing Playing"
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.family: root.uiFont
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        color: Qt.rgba(1, 1, 1, 0.96)
+                Text {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    horizontalAlignment: Text.AlignHCenter
+                    text: {
+                        if (root.artistName.length > 0 && root.albumName.length > 0) {
+                            return root.artistName + "  ·  " + root.albumName;
+                        }
+                        if (root.artistName.length > 0) return root.artistName;
+                        if (root.albumName.length > 0) return root.albumName;
+                        return root.player ? (root.player.identity || "") : "";
                     }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: text.length > 0
-                        text: root.artistName
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.family: root.regularUiFont
-                        font.pixelSize: 13
-                        color: Qt.rgba(1, 1, 1, 0.64)
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: text.length > 0
-                        text: root.albumName.length > 0 ? root.albumName : (root.player ? (root.player.identity || "") : "")
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.family: root.regularUiFont
-                        font.pixelSize: 12
-                        color: Qt.rgba(1, 1, 1, 0.38)
-                    }
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.family: root.regularUiFont
+                    font.pixelSize: 13
+                    color: Qt.rgba(1, 1, 1, 0.68)
                 }
             }
 
@@ -553,7 +573,7 @@ PlasmoidItem {
                 Item {
                     id: scrubArea
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 16
+                    Layout.preferredHeight: 18
 
                     property bool dragging: false
                     property real dragRatio: 0.0
@@ -563,9 +583,11 @@ PlasmoidItem {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: scrubMouse.containsMouse || scrubArea.dragging ? 5 : 4
+                        height: scrubMouse.containsMouse || scrubArea.dragging ? 6 : 4
                         radius: height / 2
-                        color: Qt.rgba(1, 1, 1, 0.14)
+                        color: Qt.rgba(1, 1, 1, 0.16)
+
+                        Behavior on height { NumberAnimation { duration: 100 } }
 
                         Rectangle {
                             anchors.left: parent.left
@@ -573,15 +595,15 @@ PlasmoidItem {
                             anchors.bottom: parent.bottom
                             radius: height / 2
                             width: Math.round(parent.width * scrubArea.shownRatio)
-                            color: Qt.rgba(1, 1, 1, 0.92)
+                            color: Qt.rgba(1, 1, 1, 0.95)
                         }
                     }
 
                     Rectangle {
                         visible: root.player && root.player.canSeek && (scrubMouse.containsMouse || scrubArea.dragging)
-                        width: 10
-                        height: 10
-                        radius: 5
+                        width: 12
+                        height: 12
+                        radius: 6
                         color: "#ffffff"
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width, Math.round(parent.width * scrubArea.shownRatio) - width / 2))
@@ -624,9 +646,9 @@ PlasmoidItem {
                         text: root.formatTime(scrubArea.dragging ? scrubArea.dragRatio * root.trackLengthUs : root.trackPosUs)
                         textFormat: Text.PlainText
                         font.family: root.regularUiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.features: ({ "tnum": 1 })
-                        color: Qt.rgba(1, 1, 1, 0.48)
+                        color: Qt.rgba(1, 1, 1, 0.56)
                     }
 
                     Item { Layout.fillWidth: true }
@@ -635,46 +657,48 @@ PlasmoidItem {
                         text: root.formatTime(root.trackLengthUs)
                         textFormat: Text.PlainText
                         font.family: root.regularUiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.features: ({ "tnum": 1 })
-                        color: Qt.rgba(1, 1, 1, 0.48)
+                        color: Qt.rgba(1, 1, 1, 0.56)
                     }
                 }
             }
 
-            // Monochrome Transport Controls
+            // Generous Monochrome Transport Controls (pixel-centered vertically & horizontally)
             RowLayout {
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 14
+                spacing: 16
 
                 Item { Layout.fillWidth: true }
 
                 // Shuffle
                 Item {
-                    width: 28; height: 28
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignVCenter
                     readonly property bool supported: root.player && root.player.shuffle !== Mpris.ShuffleStatus.Unknown
                     readonly property bool active: root.player && root.player.shuffle === Mpris.ShuffleStatus.On
                     visible: supported
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 14
-                        color: shuffleMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        radius: 17
+                        color: shuffleMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
                     }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 15; height: 15
+                        width: 17; height: 17
                         source: "media-playlist-shuffle"
                         isMask: true
-                        color: Qt.rgba(1, 1, 1, parent.active ? 0.96 : 0.40)
+                        color: Qt.rgba(1, 1, 1, parent.active ? 0.98 : 0.56)
                     }
 
                     MouseArea {
                         id: shuffleMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (root.player) {
                                 root.player.shuffle = parent.active ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On;
@@ -685,46 +709,53 @@ PlasmoidItem {
 
                 // Previous
                 Item {
-                    width: 32; height: 32
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    Layout.alignment: Qt.AlignVCenter
                     opacity: root.player && root.player.canGoPrevious ? 1.0 : 0.30
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 16
-                        color: prevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        radius: 19
+                        color: prevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
                     }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 18; height: 18
+                        width: 20; height: 20
                         source: "media-skip-backward"
                         isMask: true
-                        color: Qt.rgba(1, 1, 1, 0.90)
+                        color: Qt.rgba(1, 1, 1, 0.94)
                     }
 
                     MouseArea {
                         id: prevMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         enabled: root.player && root.player.canGoPrevious
                         onClicked: root.player.Previous()
                     }
                 }
 
-                // Primary circular Play / Pause button
+                // Primary circular Play / Pause button (bare symbolic glyph, no double circle)
                 Rectangle {
-                    width: 44
-                    height: 44
-                    radius: 22
+                    Layout.preferredWidth: 50
+                    Layout.preferredHeight: 50
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 25
                     color: playMouse.containsMouse ? "#ffffff" : Qt.rgba(0.95, 0.95, 0.96, 0.94)
                     opacity: root.player && root.player.canControl ? 1.0 : 0.35
+                    scale: playMouse.pressed ? 0.94 : (playMouse.containsMouse ? 1.04 : 1.0)
 
                     Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
                         width: 20; height: 20
-                        source: root.isPlaying ? "media-playback-pause" : "media-playback-start"
+                        roundToIconSize: false
+                        source: root.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                         isMask: true
                         color: "#0b0b0d"
                     }
@@ -733,6 +764,7 @@ PlasmoidItem {
                         id: playMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         enabled: root.player && root.player.canControl
                         onClicked: root.player.PlayPause()
                     }
@@ -740,27 +772,30 @@ PlasmoidItem {
 
                 // Next
                 Item {
-                    width: 32; height: 32
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    Layout.alignment: Qt.AlignVCenter
                     opacity: root.player && root.player.canGoNext ? 1.0 : 0.30
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 16
-                        color: nextMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        radius: 19
+                        color: nextMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
                     }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 18; height: 18
+                        width: 20; height: 20
                         source: "media-skip-forward"
                         isMask: true
-                        color: Qt.rgba(1, 1, 1, 0.90)
+                        color: Qt.rgba(1, 1, 1, 0.94)
                     }
 
                     MouseArea {
                         id: nextMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         enabled: root.player && root.player.canGoNext
                         onClicked: root.player.Next()
                     }
@@ -768,31 +803,34 @@ PlasmoidItem {
 
                 // Loop
                 Item {
-                    width: 28; height: 28
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignVCenter
                     readonly property bool supported: root.player && root.player.loopStatus !== Mpris.LoopStatus.Unknown
                     readonly property bool active: root.player && root.player.loopStatus !== Mpris.LoopStatus.None
                     visible: supported
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 14
-                        color: loopMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        radius: 17
+                        color: loopMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
                     }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        width: 15; height: 15
+                        width: 17; height: 17
                         source: root.player && root.player.loopStatus === Mpris.LoopStatus.Track
                             ? "media-playlist-repeat-song"
                             : "media-playlist-repeat"
                         isMask: true
-                        color: Qt.rgba(1, 1, 1, parent.active ? 0.96 : 0.40)
+                        color: Qt.rgba(1, 1, 1, parent.active ? 0.98 : 0.56)
                     }
 
                     MouseArea {
                         id: loopMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (!root.player) return;
                             if (root.player.loopStatus === Mpris.LoopStatus.None) {
