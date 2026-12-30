@@ -590,13 +590,18 @@ nav[data-ts-menu] > .ts-routes[popover] {
     "context context context context . .";
 }
 
-/* Piece 7: Corner to opposite edge (Launcher, Media, Network, OSD, Runner) */
+/* Piece 7: Corner to opposite edge (Control Center, Media, Launcher, Network, OSD, Runner) */
 .ts-flow > .piece-7 {
   margin-block-start: clamp(4.5rem, 9vw, 8.5rem);
   grid-template-areas:
     "other other . work work work"
     "context context context work work work";
   align-items: start;
+}
+
+.exhibit-stack {
+  display: grid;
+  gap: 1.25rem;
 }
 
 /* Piece 8: Specification ledger & next steps */

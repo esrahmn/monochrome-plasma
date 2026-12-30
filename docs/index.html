@@ -69,14 +69,14 @@
               id="stage-trigger"
               class="studio-stage-trigger"
               data-lightbox
-              data-caption="Monochrome Plasma Desktop"
+              data-caption="Monochrome Control Center"
               aria-label="Inspect current desktop screenshot full size">
               <img
                 id="stage-img"
-                src="./screenshots/desktop.png"
-                alt="Monochrome Plasma desktop with sculpted dark wallpaper, minimal top bar, and floating bottom dock"
-                width="1919"
-                height="1079"
+                src="./screenshots/control-center.jpg"
+                alt="Monochrome Plasma desktop with the modular glass Control Center open showing Bluetooth, Night Light, Power, Focus, Notifications, Clipboard, Background Apps, Screen Record, and Display and Sound sliders"
+                width="1917"
+                height="1080"
                 loading="lazy"
                 decoding="async">
             </button>
@@ -86,15 +86,6 @@
                   type="button"
                   class="stage-btn"
                   aria-pressed="true"
-                  data-src="./screenshots/desktop.png"
-                  data-width="1919"
-                  data-height="1079"
-                  data-caption="Monochrome Plasma Desktop"
-                  data-alt="Monochrome Plasma desktop with sculpted dark wallpaper, minimal top bar, and floating bottom dock">Desktop</button>
-                <button
-                  type="button"
-                  class="stage-btn"
-                  aria-pressed="false"
                   data-src="./screenshots/control-center.jpg"
                   data-width="1917"
                   data-height="1080"
@@ -118,6 +109,15 @@
                   data-height="1080"
                   data-caption="Split Command Dock Launcher"
                   data-alt="Split Command Dock application launcher opened on the Monochrome Plasma desktop with dark translucent highlights and monochrome icons">Launcher</button>
+                <button
+                  type="button"
+                  class="stage-btn"
+                  aria-pressed="false"
+                  data-src="./screenshots/desktop.png"
+                  data-width="1919"
+                  data-height="1079"
+                  data-caption="Monochrome Plasma Desktop"
+                  data-alt="Monochrome Plasma desktop with sculpted dark wallpaper, minimal top bar, and floating bottom dock">Desktop</button>
                 <button
                   type="button"
                   class="stage-btn"
@@ -151,9 +151,9 @@
                 id="stage-inspect"
                 class="stage-inspect"
                 data-lightbox
-                data-src="./screenshots/desktop.png"
-                data-caption="Monochrome Plasma Desktop"
-                data-alt="Monochrome Plasma desktop with sculpted dark wallpaper, minimal top bar, and floating bottom dock">Inspect full size</button>
+                data-src="./screenshots/control-center.jpg"
+                data-caption="Monochrome Control Center"
+                data-alt="Monochrome Plasma desktop with the modular glass Control Center open showing Bluetooth, Night Light, Power, Focus, Notifications, Clipboard, Background Apps, Screen Record, and Display and Sound sliders">Inspect full size</button>
             </div>
           </div>
         </div>
@@ -362,7 +362,15 @@ monochrome.enable = true;</code></pre></div>
       <!-- 07. CORNER TO OPPOSITE EDGE: CUSTOM PLASMOIDS & SURFACE TOOLS -->
       <section class="piece-7" id="components">
         <h2 class="heading" style="grid-area: other">Plasmoids and KWin surfaces</h2>
-        <div class="work">
+        <div class="work exhibit-stack">
+          <button type="button" class="exhibit-btn" data-lightbox data-caption="Monochrome Control Center">
+            <img src="./screenshots/control-center.jpg" alt="Monochrome Plasma modular glass Control Center showing quick controls, Background Apps, Screen Record, and Display and Sound sliders" width="1917" height="1080" loading="lazy" decoding="async">
+            <span class="exhibit-cap"><strong>Control Center</strong><span>Inspect</span></span>
+          </button>
+          <button type="button" class="exhibit-btn" data-lightbox data-caption="Monochrome Media Pill">
+            <img src="./screenshots/media-pill.jpg" alt="Monochrome Media Pill Album Hero playback popup over the desktop" width="1920" height="1080" loading="lazy" decoding="async">
+            <span class="exhibit-cap"><strong>Media Pill</strong><span>Inspect</span></span>
+          </button>
           <button type="button" class="exhibit-btn" data-lightbox data-caption="Split Command Dock Launcher and Bottom Dock">
             <img src="./screenshots/launcher.jpg" alt="Split Command Dock application launcher and monochrome bottom dock" width="1920" height="1080" loading="lazy" decoding="async">
             <span class="exhibit-cap"><strong>Launcher and dock</strong><span>Inspect</span></span>
