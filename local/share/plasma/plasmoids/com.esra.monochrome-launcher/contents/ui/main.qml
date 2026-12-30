@@ -15,6 +15,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.kde.coreaddons as KCoreAddons
+import org.kde.kcmutils as KCM
 import org.kde.plasma.private.kicker as Kicker
 import org.kde.plasma.private.sessions as Sessions
 
@@ -276,6 +277,24 @@ PlasmoidItem {
             sessionMenu.popup(anchorItem, xOff, yOff);
         }
 
+        // Minimal borderless translucent hover hint
+        component MiniTip: QQC2.ToolTip {
+            id: tipControl
+            delay: 400
+            horizontalPadding: 7
+            verticalPadding: 3
+            contentItem: Text {
+                text: tipControl.text
+                font.family: root.regularUiFont
+                font.pixelSize: 11
+                color: Qt.rgba(1, 1, 1, 0.88)
+            }
+            background: Rectangle {
+                radius: 6
+                color: Qt.rgba(0, 0, 0, 0.42)
+            }
+        }
+
         // Native Plasma context menu for right-click Pin/Unpin + Desktop actions
         PlasmaComponents3.Menu {
             id: appContextMenu
@@ -396,13 +415,13 @@ PlasmoidItem {
                     anchors.bottomMargin: 10
                     spacing: 8
 
-                    // 1. User Profile Card (click opens Session menu)
+                    // 1. User Profile Card (click opens System Settings -> Users)
                     Rectangle {
                         id: userCard
                         Layout.fillWidth: true
                         Layout.preferredHeight: 46
                         radius: 8
-                        color: userHover.hovered || sessionMenu.visible
+                        color: userHover.hovered
                             ? Qt.rgba(1, 1, 1, 0.08)
                             : "transparent"
 
@@ -464,30 +483,16 @@ PlasmoidItem {
                                 }
                             }
 
-                            ColumnLayout {
+                            Text {
                                 Layout.fillWidth: true
-                                spacing: 0
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: (kuser.fullName && kuser.fullName.length > 0) ? kuser.fullName : (kuser.loginName || "User")
-                                    textFormat: Text.PlainText
-                                    elide: Text.ElideRight
-                                    font.family: root.uiFont
-                                    font.pixelSize: 13
-                                    font.weight: Font.DemiBold
-                                    color: Qt.rgba(1, 1, 1, 0.95)
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: (kuser.os && kuser.os.length > 0) ? kuser.os : "Linux"
-                                    textFormat: Text.PlainText
-                                    elide: Text.ElideRight
-                                    font.family: root.regularUiFont
-                                    font.pixelSize: 11
-                                    color: Qt.rgba(1, 1, 1, 0.44)
-                                }
+                                Layout.alignment: Qt.AlignVCenter
+                                text: (kuser.fullName && kuser.fullName.length > 0) ? kuser.fullName : (kuser.loginName || "User")
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.family: root.uiFont
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                color: Qt.rgba(1, 1, 1, 0.95)
                             }
                         }
 
@@ -496,7 +501,15 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: fullRoot.toggleSessionMenu(userCard, 0, userCard.height + 4)
+                            onClicked: {
+                                root.expanded = false;
+                                KCM.KCMLauncher.openSystemSettings("kcm_users");
+                            }
+                        }
+
+                        MiniTip {
+                            visible: userHover.hovered
+                            text: "Configure User Account"
                         }
                     }
 
@@ -681,9 +694,10 @@ PlasmoidItem {
                                 onClicked: parent.triggered()
                             }
 
-                            QQC2.ToolTip.visible: pHover.hovered && tipText.length > 0 && !highlighted
-                            QQC2.ToolTip.delay: 400
-                            QQC2.ToolTip.text: tipText
+                            MiniTip {
+                                visible: pHover.hovered && tipText.length > 0 && !highlighted
+                                text: tipText
+                            }
                         }
 
                         PowerBtn {
@@ -880,9 +894,10 @@ PlasmoidItem {
                                 onClicked: root.toggleViewMode()
                             }
 
-                            QQC2.ToolTip.visible: viewToggleHover.hovered
-                            QQC2.ToolTip.delay: 400
-                            QQC2.ToolTip.text: root.viewMode === "grid" ? "Switch to List View" : "Switch to Grid View"
+                            MiniTip {
+                                visible: viewToggleHover.hovered
+                                text: root.viewMode === "grid" ? "Switch to List View" : "Switch to Grid View"
+                            }
                         }
                     }
 
