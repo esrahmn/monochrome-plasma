@@ -28,6 +28,9 @@ KCM.SimpleKCM {
     property alias cfg_showNotifications: showNotifCheck.checked
     property alias cfg_showClipboard: showClipCheck.checked
     property alias cfg_showClipboardImages: showClipImgCheck.checked
+    property alias cfg_showApps: showAppsCheck.checked
+    property alias cfg_showRecord: showRecordCheck.checked
+    property string cfg_recordMode: "region"
     property alias cfg_showToasts: showToastsCheck.checked
     property alias cfg_toastTimeoutSec: toastTimeoutSpin.value
 
@@ -50,6 +53,9 @@ KCM.SimpleKCM {
         && cfg_showNotifications === true
         && cfg_showClipboard === true
         && cfg_showClipboardImages === true
+        && cfg_showApps === true
+        && cfg_showRecord === true
+        && cfg_recordMode === "region"
         && cfg_showToasts === true
         && cfg_toastTimeoutSec === 5
 
@@ -73,6 +79,9 @@ KCM.SimpleKCM {
         cfg_showNotifications = true;
         cfg_showClipboard = true;
         cfg_showClipboardImages = true;
+        cfg_showApps = true;
+        cfg_showRecord = true;
+        cfg_recordMode = "region";
         cfg_showToasts = true;
         cfg_toastTimeoutSec = 5;
     }
@@ -282,6 +291,37 @@ KCM.SimpleKCM {
             id: showClipImgCheck
             enabled: showClipCheck.checked
             text: "Show image thumbnails in Clipboard"
+        }
+
+        QQC2.CheckBox {
+            id: showAppsCheck
+            text: "Background Apps"
+        }
+
+        QQC2.CheckBox {
+            id: showRecordCheck
+            text: "Screen Record"
+        }
+
+        QQC2.ComboBox {
+            id: recordModeCombo
+            Kirigami.FormData.label: "Record mode:"
+            enabled: showRecordCheck.checked
+            model: [
+                { value: "region", text: "Rectangular Region" },
+                { value: "screen", text: "Full Screen" },
+                { value: "window", text: "Single Window" }
+            ]
+            textRole: "text"
+            currentIndex: {
+                for (let i = 0; i < model.length; ++i) {
+                    if (model[i].value === configPage.cfg_recordMode) return i;
+                }
+                return 0;
+            }
+            onActivated: (idx) => {
+                configPage.cfg_recordMode = model[idx].value;
+            }
         }
 
         // =====================================================================

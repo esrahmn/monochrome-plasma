@@ -49,7 +49,7 @@
 
       <h1 class="title ts-title">Monochrome Plasma</h1>
 
-      <p class="context">Dark everywhere, nothing loud. A complete KDE Plasma 6 desktop built from native C++ window borders, three custom plasmoids, liquid-glass lockscreen and logout QML, Pill Runner, and Plymouth boot animation.</p>
+      <p class="context">Dark everywhere, nothing loud. A complete KDE Plasma 6 desktop built from native C++ window borders, five custom plasmoids including a modular Control Center, liquid-glass lockscreen and logout QML, Pill Runner, and Plymouth boot animation.</p>
 
       <div class="action">
         <a class="ts-button" href="#install">Install on Linux</a>
@@ -60,8 +60,8 @@
     <div class="ts-flow">
       <!-- 02. INTERACTIVE DESKTOP STUDIO VIEWS -->
       <section class="piece-gallery" id="gallery">
-        <h2 class="heading">Five desktop states</h2>
-        <p class="context">Switch between the idle desktop, Split Command Dock launcher, liquid-glass lockscreen, blurred logout screen, and tiled terminal workspace (Kitty, Cava, Fish, Starship, Krohnkite), or open any frame full size.</p>
+        <h2 class="heading">Seven desktop states</h2>
+        <p class="context">Switch between the idle desktop, modular Control Center, Album Hero Media Pill, Split Command Dock launcher, liquid-glass lockscreen, blurred logout screen, and tiled terminal workspace (Kitty, Cava, Fish, Starship, Krohnkite), or open any frame full size.</p>
         <div class="work">
           <div class="studio-stage">
             <button
@@ -95,11 +95,29 @@
                   type="button"
                   class="stage-btn"
                   aria-pressed="false"
-                  data-src="./screenshots/fullscreenpreview.jpg"
+                  data-src="./screenshots/control-center.jpg"
+                  data-width="1917"
+                  data-height="1080"
+                  data-caption="Monochrome Control Center"
+                  data-alt="Monochrome Plasma desktop with the modular glass Control Center open showing Bluetooth, Night Light, Power, Focus, Notifications, Clipboard, Background Apps, Screen Record, and Display and Sound sliders">Control Center</button>
+                <button
+                  type="button"
+                  class="stage-btn"
+                  aria-pressed="false"
+                  data-src="./screenshots/media-pill.jpg"
+                  data-width="1920"
+                  data-height="1080"
+                  data-caption="Monochrome Media Pill"
+                  data-alt="Monochrome Plasma desktop showing the top-bar Media Pill and glass Album Hero playback popup">Media</button>
+                <button
+                  type="button"
+                  class="stage-btn"
+                  aria-pressed="false"
+                  data-src="./screenshots/launcher.jpg"
                   data-width="1920"
                   data-height="1080"
                   data-caption="Split Command Dock Launcher"
-                  data-alt="Split Command Dock application launcher opened on the Monochrome Plasma desktop">Launcher</button>
+                  data-alt="Split Command Dock application launcher opened on the Monochrome Plasma desktop with dark translucent highlights and monochrome icons">Launcher</button>
                 <button
                   type="button"
                   class="stage-btn"
@@ -346,11 +364,19 @@ monochrome.enable = true;</code></pre></div>
         <h2 class="heading" style="grid-area: other">Plasmoids and KWin surfaces</h2>
         <div class="work">
           <button type="button" class="exhibit-btn" data-lightbox data-caption="Split Command Dock Launcher and Bottom Dock">
-            <img src="./screenshots/fullscreenpreview.jpg" alt="Split Command Dock application launcher and monochrome bottom dock" width="1920" height="1080" loading="lazy" decoding="async">
+            <img src="./screenshots/launcher.jpg" alt="Split Command Dock application launcher and monochrome bottom dock" width="1920" height="1080" loading="lazy" decoding="async">
             <span class="exhibit-cap"><strong>Launcher and dock</strong><span>Inspect</span></span>
           </button>
         </div>
         <div class="context stack-list">
+          <div class="stack-item">
+            <h3>Monochrome Control Center</h3>
+            <p>Modular glass control panel with Bluetooth device switching, Night Light, Power profiles, Focus DND, Notifications and glass toasts, Clipboard history with image previews, Background Apps with top-bar pinning and DBusMenu actions, native Spectacle Screen Record, and thick Display and Sound sliders.</p>
+          </div>
+          <div class="stack-item">
+            <h3>Monochrome Clock</h3>
+            <p>Unified borderless top-bar clock and interactive calendar sheet with keyboard navigation and native Plasma glass blur.</p>
+          </div>
           <div class="stack-item">
             <h3>Monochrome Launcher</h3>
             <p>Split Command Dock on unified native Plasma glass: Pinned drag-and-drop grid or list, All Apps, Places, Categories, profile shortcut to Users KCM, and borderless power controls.</p>

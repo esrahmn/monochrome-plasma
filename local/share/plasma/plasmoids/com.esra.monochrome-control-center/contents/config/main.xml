@@ -62,6 +62,18 @@
     <entry name="showClipboardImages" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="showApps" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showRecord" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="recordMode" type="String">
+      <default>region</default>
+    </entry>
+    <entry name="pinnedTrayIds" type="StringList">
+      <default></default>
+    </entry>
     <entry name="showToasts" type="Bool">
       <default>true</default>
     </entry>

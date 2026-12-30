@@ -58,10 +58,18 @@ PlasmoidItem {
     readonly property bool cfgShowNotifications: Plasmoid.configuration.showNotifications !== false
     readonly property bool cfgShowClipboard: Plasmoid.configuration.showClipboard !== false
     readonly property bool cfgShowClipboardImages: Plasmoid.configuration.showClipboardImages !== false
+    readonly property bool cfgShowApps: Plasmoid.configuration.showApps !== false
+    readonly property bool cfgShowRecord: Plasmoid.configuration.showRecord !== false
+    readonly property string cfgRecordMode: Plasmoid.configuration.recordMode || "region"
+    readonly property string recordModeLabel: {
+        if (cfgRecordMode === "screen") return "Screen";
+        if (cfgRecordMode === "window") return "Window";
+        return "Region";
+    }
     readonly property bool cfgShowToasts: Plasmoid.configuration.showToasts !== false
     readonly property int cfgToastTimeoutSec: Plasmoid.configuration.toastTimeoutSec !== undefined ? Plasmoid.configuration.toastTimeoutSec : 5
 
-    // Navigation state: "home" | "audio" | "bt" | "notif" | "clip"
+    // Navigation state: "home" | "audio" | "bt" | "notif" | "clip" | "apps" | "app-menu"
     property string currentView: "home"
     property string btBusyAddress: ""
     property string btErrorAddress: ""
@@ -70,6 +78,15 @@ PlasmoidItem {
     property int notifTimeTick: 0
     property int toastInstanceToken: 0
     property bool isToastOwner: false
+
+    // Native KDE StatusNotifierItem recording monitor (Spectacle, OBS, etc.)
+    property string recordingSniRaw: ""
+    property string recordingService: ""
+    property string recordingPath: ""
+    property string recordingLabel: "Recording"
+    property double recordingStartedMs: 0
+    property int recordingElapsedSec: 0
+    readonly property bool recordingActive: recordingService.length > 0 && recordingPath.length > 0
 
     readonly property var toastOwnerCallback: function() {
         if (!root.cfgShowToasts || root.toastInstanceToken <= 0) {
@@ -91,9 +108,160 @@ PlasmoidItem {
         }
     }
 
+    function clearRecordingState() {
+        root.recordingSniRaw = "";
+        root.recordingService = "";
+        root.recordingPath = "";
+        root.recordingLabel = "Recording";
+        root.recordingStartedMs = 0;
+        root.recordingElapsedSec = 0;
+    }
+
+    function formatRecordingDuration(sec) {
+        const total = Math.max(0, Math.floor(sec));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const mm = (m < 10 ? "0" : "") + m;
+        const ss = (s < 10 ? "0" : "") + s;
+        return h > 0 ? (h + ":" + mm + ":" + ss) : (mm + ":" + ss);
+    }
+
+    function probeRecordingItem(rawItem) {
+        const raw = String(rawItem || "").trim();
+        if (!raw) return;
+        const slash = raw.indexOf("/");
+        const svc = slash > 0 ? raw.slice(0, slash) : raw;
+        const pth = slash > 0 ? raw.slice(slash) : "/StatusNotifierItem";
+        if (!svc) return;
+
+        const idReply = DBus.SessionBus.asyncCall({
+            service: svc,
+            path: pth,
+            iface: "org.freedesktop.DBus.Properties",
+            member: "Get",
+            arguments: [
+                new DBus.string("org.kde.StatusNotifierItem"),
+                new DBus.string("Id")
+            ]
+        });
+        idReply.finished.connect(function() {
+            if (idReply.error.isValid) return;
+            const itemId = String(idReply.value || "").toLowerCase();
+            if (itemId.indexOf("spectacle") !== -1) {
+                root.recordingSniRaw = raw;
+                root.recordingService = svc;
+                root.recordingPath = pth;
+                root.recordingLabel = "Spectacle";
+                if (root.recordingStartedMs <= 0) {
+                    root.recordingStartedMs = Date.now();
+                    root.recordingElapsedSec = 0;
+                }
+                return;
+            }
+            const iconReply = DBus.SessionBus.asyncCall({
+                service: svc,
+                path: pth,
+                iface: "org.freedesktop.DBus.Properties",
+                member: "Get",
+                arguments: [
+                    new DBus.string("org.kde.StatusNotifierItem"),
+                    new DBus.string("IconName")
+                ]
+            });
+            iconReply.finished.connect(function() {
+                if (iconReply.error.isValid) return;
+                const iconName = String(iconReply.value || "").toLowerCase();
+                if (iconName.indexOf("media-record") !== -1 || iconName.indexOf("recording") !== -1) {
+                    root.recordingSniRaw = raw;
+                    root.recordingService = svc;
+                    root.recordingPath = pth;
+                    root.recordingLabel = "Recording";
+                    if (root.recordingStartedMs <= 0) {
+                        root.recordingStartedMs = Date.now();
+                        root.recordingElapsedSec = 0;
+                    }
+                }
+            });
+        });
+    }
+
+    function scanRecordingItems() {
+        const reply = DBus.SessionBus.asyncCall({
+            service: "org.kde.StatusNotifierWatcher",
+            path: "/StatusNotifierWatcher",
+            iface: "org.freedesktop.DBus.Properties",
+            member: "Get",
+            arguments: [
+                new DBus.string("org.kde.StatusNotifierWatcher"),
+                new DBus.string("RegisteredStatusNotifierItems")
+            ]
+        });
+        reply.finished.connect(function() {
+            if (reply.error.isValid) return;
+            const items = reply.value || [];
+            for (let i = 0; i < items.length; i++) {
+                root.probeRecordingItem(items[i]);
+            }
+        });
+    }
+
+    function stopRecording() {
+        if (!root.recordingActive) return;
+        const svc = root.recordingService;
+        const pth = root.recordingPath;
+        const reply = DBus.SessionBus.asyncCall({
+            service: svc,
+            path: pth,
+            iface: "org.kde.StatusNotifierItem",
+            member: "Activate",
+            arguments: [new DBus.int32(0), new DBus.int32(0)]
+        });
+        reply.finished.connect(function() {
+            if (reply.error.isValid) {
+                root.clearRecordingState();
+            }
+        });
+    }
+
+    DBus.SignalWatcher {
+        id: sniWatcher
+        busType: DBus.BusType.Session
+        service: "org.kde.StatusNotifierWatcher"
+        path: "/StatusNotifierWatcher"
+        iface: "org.kde.StatusNotifierWatcher"
+
+        signal dbusStatusNotifierItemRegistered(string item)
+        signal dbusStatusNotifierItemUnregistered(string item)
+        signal dbusStatusNotifierHostRegistered()
+        signal dbusStatusNotifierHostUnregistered()
+
+        onDbusStatusNotifierItemRegistered: (item) => root.probeRecordingItem(item)
+        onDbusStatusNotifierItemUnregistered: (item) => {
+            if (String(item || "") === root.recordingSniRaw) {
+                root.clearRecordingState();
+            }
+        }
+    }
+
+    Timer {
+        id: recordingElapsedTimer
+        interval: 1000
+        repeat: true
+        running: root.recordingActive
+        onTriggered: {
+            if (root.recordingStartedMs > 0) {
+                root.recordingElapsedSec = Math.max(0, Math.floor((Date.now() - root.recordingStartedMs) / 1000));
+            }
+        }
+    }
+
     onCfgShowToastsChanged: root.syncToastOwnership()
 
-    Component.onCompleted: root.syncToastOwnership()
+    Component.onCompleted: {
+        root.syncToastOwnership();
+        root.scanRecordingItems();
+    }
 
     Component.onDestruction: {
         if (root.toastInstanceToken > 0) {
@@ -1115,6 +1283,15 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground
     preferredRepresentation: compactRepresentation
 
+    // Modular native KDE StatusNotifier + DBusMenu + Spectacle backend
+    TrayBackend {
+        id: trayBackend
+        pinnedIds: Plasmoid.configuration.pinnedTrayIds || []
+        onPinnedIdsModified: (nextIds) => {
+            Plasmoid.configuration.pinnedTrayIds = nextIds;
+        }
+    }
+
     onExpandedChanged: {
         root.dndNowMs = Date.now();
         root.notifTimeTick++;
@@ -1122,115 +1299,321 @@ PlasmoidItem {
             root.currentView = "home";
             root.btErrorAddress = "";
             root.btErrorText = "";
+            trayBackend.clearMenuState();
         }
     }
 
     // =========================================================================
-    // Compact Representation - Exact MonoPlasma 2-Toggle Top Bar Icon
+    // Compact Representation - Pinned Apps + Recording Pill + 2-Toggle Icon
     // =========================================================================
     compactRepresentation: Item {
         id: compactRoot
 
         readonly property int iconBox: Math.min(Math.max(22, height - 2), 28)
 
-        Layout.minimumWidth: iconBox
-        Layout.preferredWidth: iconBox
-        Layout.maximumWidth: iconBox
+        Layout.minimumWidth: compactRow.implicitWidth
+        Layout.preferredWidth: compactRow.implicitWidth
+        Layout.maximumWidth: compactRow.implicitWidth
         Layout.fillHeight: true
 
-        Rectangle {
-            anchors.centerIn: parent
-            width: compactRoot.iconBox
-            height: compactRoot.iconBox
-            radius: 7
-            color: compactHover.hovered || root.expanded
-                ? Qt.rgba(1, 1, 1, 0.08)
-                : "transparent"
+        RowLayout {
+            id: compactRow
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height
+            spacing: 6
 
-            Behavior on color { ColorAnimation { duration: 110 } }
-        }
+            // Pinned Background Tray App Icons (hidden until user pins an app)
+            Row {
+                id: pinnedStrip
+                visible: implicitWidth > 0
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 4
 
-        // Exact MonoPlasma 2-toggle icon (matches actions/32/arrow-up.svg when
-        // closed and arrow-down.svg when open, with smooth knob slide).
-        Item {
-            id: toggleIcon
-            anchors.centerIn: parent
-            readonly property real s: Math.min(root.cfgIconSize, compactRoot.iconBox)
-            width: s
-            height: s
-            opacity: root.expanded || compactHover.hovered ? 1.0 : 0.90
+                Repeater {
+                    model: trayBackend.model
 
-            Behavior on opacity { NumberAnimation { duration: 110 } }
+                    delegate: Item {
+                        id: pinnedSlot
+                        required property var model
 
-            Rectangle {
-                id: topPill
-                x: toggleIcon.s * (2.5 / 16.0)
-                y: toggleIcon.s * (3.5 / 16.0)
-                width: toggleIcon.s * (11.0 / 16.0)
-                height: toggleIcon.s * (4.0 / 16.0)
-                radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.35)
+                        readonly property string itemKey: trayBackend.stableId(
+                            model.itemId, model.Id, model.Title, model.DataEngineSource
+                        )
+                        readonly property string appTitle: {
+                            const t = String(model.Title || model.ToolTipTitle || model.itemId || model.Id || "").trim();
+                            return t.length > 0 ? t : "App";
+                        }
+                        readonly property bool isRec: trayBackend.isRecordingItem(
+                            model.itemId, model.Id, model.Title, model.IconName
+                        )
+                        readonly property bool shown: !isRec && trayBackend.isPinned(itemKey)
+                        readonly property var appIcon: (model.decoration !== undefined && model.decoration !== null && model.decoration !== "")
+                            ? model.decoration
+                            : (model.IconName || "application-x-executable")
 
-                Rectangle {
-                    readonly property real pad: (parent.height - width) / 2
-                    width: toggleIcon.s * (3.0 / 16.0)
-                    height: width
-                    radius: width / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.expanded ? pad : (parent.width - width - pad)
-                    color: "#dedede"
+                        visible: shown
+                        width: shown ? compactRoot.iconBox : 0
+                        height: compactRoot.iconBox
 
-                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                }
-            }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: compactRoot.iconBox
+                            height: compactRoot.iconBox
+                            radius: 7
+                            color: pinItemHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+                        }
 
-            Rectangle {
-                id: bottomPill
-                x: toggleIcon.s * (2.5 / 16.0)
-                y: toggleIcon.s * (8.5 / 16.0)
-                width: toggleIcon.s * (11.0 / 16.0)
-                height: toggleIcon.s * (4.0 / 16.0)
-                radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.35)
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: Math.min(18, compactRoot.iconBox - 6)
+                            height: width
+                            roundToIconSize: false
+                            smooth: true
+                            source: pinnedSlot.appIcon
+                            opacity: pinItemHover.hovered ? 1.0 : 0.90
+                        }
 
-                Rectangle {
-                    readonly property real pad: (parent.height - width) / 2
-                    width: toggleIcon.s * (3.0 / 16.0)
-                    height: width
-                    radius: width / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.expanded ? (parent.width - width - pad) : pad
-                    color: "#dedede"
+                        HoverHandler { id: pinItemHover }
 
-                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                }
-            }
-        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton || model.ItemIsMenu === true) {
+                                    trayBackend.openAppMenu(
+                                        pinnedSlot.itemKey,
+                                        pinnedSlot.appTitle,
+                                        pinnedSlot.appIcon,
+                                        model.DataEngineSource
+                                    );
+                                    root.currentView = "app-menu";
+                                    root.expanded = true;
+                                } else if (mouse.button === Qt.MiddleButton) {
+                                    trayBackend.secondaryActivateItem(model.DataEngineSource);
+                                } else {
+                                    trayBackend.activateItem(model.DataEngineSource);
+                                }
+                            }
+                        }
 
-        HoverHandler { id: compactHover }
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            cursorShape: Qt.PointingHandCursor
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.MiddleButton) {
-                    if (root.cfgMiddleClickAction === "mute") {
-                        root.toggleMasterMute();
-                    } else if (root.cfgMiddleClickAction === "dnd") {
-                        root.toggleDnd();
+                        QQC2.ToolTip {
+                            id: pinnedTip
+                            visible: pinItemHover.hovered
+                            delay: 420
+                            horizontalPadding: 7
+                            verticalPadding: 3
+                            text: pinnedSlot.appTitle
+                            contentItem: Text {
+                                text: pinnedTip.text
+                                textFormat: Text.PlainText
+                                font.family: root.regularUiFont
+                                font.pixelSize: 11
+                                color: Qt.rgba(1, 1, 1, 0.90)
+                            }
+                            background: Rectangle {
+                                radius: 6
+                                color: Qt.rgba(0, 0, 0, 0.56)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.14)
+                            }
+                        }
                     }
-                } else {
-                    root.expanded = !root.expanded;
                 }
             }
-            onWheel: (wheel) => {
-                if (root.cfgWheelAction === "none") return;
-                const delta = wheel.angleDelta.y > 0 ? root.cfgWheelStep : -root.cfgWheelStep;
-                if (root.cfgWheelAction === "volume") {
-                    root.stepMasterVolume(delta);
-                } else if (root.cfgWheelAction === "brightness") {
-                    root.stepDisplayBrightness(delta);
+
+            // Monochrome Screen Recording Indicator & 1-Click Stop Pill
+            Item {
+                id: recPill
+                visible: root.recordingActive
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: recRow.implicitWidth + 16
+                implicitHeight: Math.min(24, Math.max(20, compactRoot.height - 4))
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: recHover.hovered ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14)
+                    border.width: 1
+                    border.color: recHover.hovered ? Qt.rgba(1, 1, 1, 0.36) : Qt.rgba(1, 1, 1, 0.26)
+                    Behavior on color { ColorAnimation { duration: 110 } }
+                    Behavior on border.color { ColorAnimation { duration: 110 } }
+                }
+
+                RowLayout {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    // Subtle pulsing stop-square inside monochrome ring
+                    Rectangle {
+                        Layout.preferredWidth: 13
+                        Layout.preferredHeight: 13
+                        radius: 6.5
+                        color: "transparent"
+                        border.width: 1.2
+                        border.color: Qt.rgba(1, 1, 1, 0.62)
+
+                        Rectangle {
+                            id: stopSquare
+                            anchors.centerIn: parent
+                            width: 5.5
+                            height: 5.5
+                            radius: 1.4
+                            color: "#ffffff"
+
+                            SequentialAnimation on opacity {
+                                running: root.recordingActive
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 1.0; to: 0.42; duration: 750; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.42; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: root.formatRecordingDuration(root.recordingElapsedSec)
+                        textFormat: Text.PlainText
+                        font.family: root.uiFont
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.features: ({ "tnum": 1 })
+                        color: "#ffffff"
+                    }
+                }
+
+                HoverHandler { id: recHover }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.stopRecording()
+                }
+
+                QQC2.ToolTip {
+                    id: recTip
+                    visible: recHover.hovered
+                    delay: 350
+                    horizontalPadding: 7
+                    verticalPadding: 3
+                    text: root.recordingLabel + " · Click to stop"
+                    contentItem: Text {
+                        text: recTip.text
+                        textFormat: Text.PlainText
+                        font.family: root.regularUiFont
+                        font.pixelSize: 11
+                        color: Qt.rgba(1, 1, 1, 0.90)
+                    }
+                    background: Rectangle {
+                        radius: 6
+                        color: Qt.rgba(0, 0, 0, 0.56)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.14)
+                    }
+                }
+            }
+
+            // Control Center 2-Toggle Top Bar Icon
+            Item {
+                id: ccIconSlot
+                Layout.preferredWidth: compactRoot.iconBox
+                Layout.fillHeight: true
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: compactRoot.iconBox
+                    height: compactRoot.iconBox
+                    radius: 7
+                    color: compactHover.hovered || root.expanded
+                        ? Qt.rgba(1, 1, 1, 0.08)
+                        : "transparent"
+
+                    Behavior on color { ColorAnimation { duration: 110 } }
+                }
+
+                // Exact MonoPlasma 2-toggle icon (matches actions/32/arrow-up.svg when
+                // closed and arrow-down.svg when open, with smooth knob slide).
+                Item {
+                    id: toggleIcon
+                    anchors.centerIn: parent
+                    readonly property real s: Math.min(root.cfgIconSize, compactRoot.iconBox)
+                    width: s
+                    height: s
+                    opacity: root.expanded || compactHover.hovered ? 1.0 : 0.90
+
+                    Behavior on opacity { NumberAnimation { duration: 110 } }
+
+                    Rectangle {
+                        id: topPill
+                        x: toggleIcon.s * (2.5 / 16.0)
+                        y: toggleIcon.s * (3.5 / 16.0)
+                        width: toggleIcon.s * (11.0 / 16.0)
+                        height: toggleIcon.s * (4.0 / 16.0)
+                        radius: height / 2
+                        color: Qt.rgba(1, 1, 1, 0.35)
+
+                        Rectangle {
+                            readonly property real pad: (parent.height - width) / 2
+                            width: toggleIcon.s * (3.0 / 16.0)
+                            height: width
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: root.expanded ? pad : (parent.width - width - pad)
+                            color: "#dedede"
+
+                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    Rectangle {
+                        id: bottomPill
+                        x: toggleIcon.s * (2.5 / 16.0)
+                        y: toggleIcon.s * (8.5 / 16.0)
+                        width: toggleIcon.s * (11.0 / 16.0)
+                        height: toggleIcon.s * (4.0 / 16.0)
+                        radius: height / 2
+                        color: Qt.rgba(1, 1, 1, 0.35)
+
+                        Rectangle {
+                            readonly property real pad: (parent.height - width) / 2
+                            width: toggleIcon.s * (3.0 / 16.0)
+                            height: width
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: root.expanded ? (parent.width - width - pad) : pad
+                            color: "#dedede"
+
+                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                }
+
+                HoverHandler { id: compactHover }
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: (mouse) => {
+                        if (mouse.button === Qt.MiddleButton) {
+                            if (root.cfgMiddleClickAction === "mute") {
+                                root.toggleMasterMute();
+                            } else if (root.cfgMiddleClickAction === "dnd") {
+                                root.toggleDnd();
+                            }
+                        } else {
+                            root.expanded = !root.expanded;
+                        }
+                    }
+                    onWheel: (wheel) => {
+                        if (root.cfgWheelAction === "none") return;
+                        const delta = wheel.angleDelta.y > 0 ? root.cfgWheelStep : -root.cfgWheelStep;
+                        if (root.cfgWheelAction === "volume") {
+                            root.stepMasterVolume(delta);
+                        } else if (root.cfgWheelAction === "brightness") {
+                            root.stepDisplayBrightness(delta);
+                        }
+                    }
                 }
             }
         }
@@ -1255,7 +1638,12 @@ PlasmoidItem {
         Layout.maximumHeight: root.currentView === "home" ? (contentHeight + 60) : 640
 
         Keys.onEscapePressed: (event) => {
-            if (root.currentView !== "home") {
+            if (root.currentView === "app-menu") {
+                if (!trayBackend.popSubmenu()) {
+                    root.currentView = "apps";
+                }
+                event.accepted = true;
+            } else if (root.currentView !== "home") {
                 root.currentView = "home";
                 event.accepted = true;
             } else {
@@ -1621,7 +2009,11 @@ PlasmoidItem {
                     ? audioView.implicitHeight
                     : (root.currentView === "bt"
                         ? btView.implicitHeight
-                        : (root.currentView === "notif" ? notifView.implicitHeight : clipView.implicitHeight)))
+                        : (root.currentView === "notif"
+                            ? notifView.implicitHeight
+                            : (root.currentView === "clip"
+                                ? clipView.implicitHeight
+                                : trayAppsView.implicitHeight))))
 
             // -----------------------------------------------------------------
             // VIEW 1: HOME (Style 1 - Mac Modular Asymmetric Grid)
@@ -1907,6 +2299,198 @@ PlasmoidItem {
                                     onClicked: root.currentView = "clip"
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Matched 2-Column Utility Row: Background Apps (below Power) + Screen Record (below Notif/Clip)
+                RowLayout {
+                    visible: root.cfgShowApps || root.cfgShowRecord
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    // Left Half: Background Apps
+                    Item {
+                        visible: root.cfgShowApps
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        implicitHeight: 54
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: root.cfgModuleRadius
+                            color: appsTileHover.hovered
+                                ? Qt.rgba(1, 1, 1, root.cfgModuleOpacity + 0.06)
+                                : Qt.rgba(1, 1, 1, root.cfgModuleOpacity)
+                            border.width: 1
+                            border.color: appsTileHover.hovered
+                                ? Qt.rgba(1, 1, 1, 0.17)
+                                : Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04))
+                            Behavior on color { ColorAnimation { duration: 110 } }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 11
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.preferredWidth: 34
+                                Layout.preferredHeight: 34
+                                radius: 17
+                                color: Qt.rgba(1, 1, 1, 0.07)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.10)
+
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 18
+                                    height: 18
+                                    roundToIconSize: false
+                                    smooth: true
+                                    source: "view-grid-symbolic"
+                                    isMask: true
+                                    color: Qt.rgba(1, 1, 1, 0.86)
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Apps"
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.family: root.uiFont
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: Qt.rgba(1, 1, 1, 0.92)
+                            }
+
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 12
+                                Layout.preferredHeight: 12
+                                source: "go-next"
+                                isMask: true
+                                color: appsTileHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.56)
+                            }
+                        }
+
+                        HoverHandler { id: appsTileHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.currentView = "apps"
+                        }
+                    }
+
+                    // Right Half: Native Spectacle Screen Record (Region / Screen / Window + Live Stop)
+                    Item {
+                        visible: root.cfgShowRecord
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        implicitHeight: 54
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: root.cfgModuleRadius
+                            color: root.recordingActive
+                                ? (recTileHover.hovered
+                                    ? Qt.rgba(1, 1, 1, Math.min(0.40, root.cfgActiveFillOpacity + 0.04))
+                                    : Qt.rgba(1, 1, 1, Math.max(0.12, root.cfgActiveFillOpacity - 0.02)))
+                                : (recTileHover.hovered
+                                    ? Qt.rgba(1, 1, 1, root.cfgModuleOpacity + 0.06)
+                                    : Qt.rgba(1, 1, 1, root.cfgModuleOpacity))
+                            border.width: 1
+                            border.color: root.recordingActive
+                                ? Qt.rgba(1, 1, 1, Math.min(0.46, root.cfgActiveFillOpacity + 0.11))
+                                : (recTileHover.hovered
+                                    ? Qt.rgba(1, 1, 1, 0.17)
+                                    : Qt.rgba(1, 1, 1, Math.min(0.22, root.cfgModuleOpacity + 0.04)))
+                            Behavior on color { ColorAnimation { duration: 110 } }
+                            Behavior on border.color { ColorAnimation { duration: 110 } }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 11
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.preferredWidth: 34
+                                Layout.preferredHeight: 34
+                                radius: 17
+                                color: root.recordingActive ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.07)
+                                border.width: 1
+                                border.color: root.recordingActive ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.10)
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: root.recordingActive ? 15 : 18
+                                    height: width
+                                    roundToIconSize: false
+                                    smooth: true
+                                    source: root.recordingActive ? "media-playback-stop" : "media-record"
+                                    isMask: true
+                                    color: root.recordingActive ? "#ffffff" : Qt.rgba(1, 1, 1, 0.86)
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.recordingActive ? "Recording" : "Record"
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.uiFont
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: root.recordingActive ? "#ffffff" : Qt.rgba(1, 1, 1, 0.92)
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.recordingActive
+                                        ? root.formatRecordingDuration(root.recordingElapsedSec)
+                                        : root.recordModeLabel
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    font.family: root.regularUiFont
+                                    font.pixelSize: 11
+                                    font.features: root.recordingActive ? ({ "tnum": 1 }) : ({})
+                                    color: root.recordingActive ? Qt.rgba(1, 1, 1, 0.84) : Qt.rgba(1, 1, 1, 0.56)
+                                }
+                            }
+                        }
+
+                        HoverHandler { id: recTileHover }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: (mouse) => {
+                                if (root.recordingActive && mouse.button === Qt.LeftButton) {
+                                    root.stopRecording();
+                                    return;
+                                }
+                                root.expanded = false;
+                                if (mouse.button === Qt.RightButton) {
+                                    trayBackend.openSpectacleApp();
+                                } else {
+                                    trayBackend.launchScreenRecord(root.cfgRecordMode);
+                                }
+                            }
+                        }
+
+                        MiniTip {
+                            visible: recTileHover.hovered
+                            text: root.recordingActive
+                                ? "Click to stop recording"
+                                : "Record " + root.recordModeLabel.toLowerCase() + ", right-click for Spectacle"
                         }
                     }
                 }
@@ -3197,6 +3781,32 @@ PlasmoidItem {
                         }
                     }
                 }
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 6 & 7: BACKGROUND APPS & DBUS MENU (Modular Component)
+            // -----------------------------------------------------------------
+            TrayAppsView {
+                id: trayAppsView
+                visible: root.currentView === "apps" || root.currentView === "app-menu"
+                anchors.fill: parent
+                backend: trayBackend
+                uiFont: root.uiFont
+                regularUiFont: root.regularUiFont
+                moduleRadius: root.cfgModuleRadius
+                moduleOpacity: root.cfgModuleOpacity
+                activeFillOpacity: root.cfgActiveFillOpacity
+                showingMenu: root.currentView === "app-menu"
+                onBackToHome: {
+                    trayBackend.clearMenuState();
+                    root.currentView = "home";
+                }
+                onOpenMenuRequested: root.currentView = "app-menu"
+                onBackToAppsList: {
+                    trayBackend.clearMenuState();
+                    root.currentView = "apps";
+                }
+                onClosePopup: root.expanded = false
             }
         }
     }
