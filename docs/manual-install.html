@@ -17,20 +17,20 @@
 
   <header class="site-header">
     <div class="wrap bar">
-      <a class="brand" href="./index.html"><img class="mark" src="./brand-logo.png" alt="" width="40" height="40">Monochrome Plasma</a>
-      <nav class="nav-pills" aria-label="Main">
+      <a class="brand" href="./index.html"><img class="mark" src="./brand-logo.png" alt="" width="36" height="36">Monochrome Plasma</a>
+      <nav class="site-nav" aria-label="Main">
         <a href="./index.html">Overview</a>
         <a href="./manual-install.html" aria-current="page">Manual</a>
         <a href="./nix.html">NixOS</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub ↗</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
       </nav>
     </div>
   </header>
 
   <main id="main" class="wrap doc-grid">
-    <aside class="toc" aria-label="Steps">
-      <p class="toc-title">Manual Steps</p>
-      <nav>
+    <aside class="toc" aria-label="Manual steps">
+      <p class="toc-title">Manual steps</p>
+      <nav aria-label="Steps">
         <a href="#step-1" class="active"><span class="n">01</span>Clone &amp; backup</a>
         <a href="#step-2"><span class="n">02</span>Install packages</a>
         <a href="#step-3"><span class="n">03</span>Themes &amp; plasmoids</a>
@@ -42,9 +42,8 @@
     </aside>
 
     <div class="doc-main">
-      <div class="eyebrow"><span class="dot" aria-hidden="true"></span>Arch / CachyOS · Manual Commands</div>
       <h1>Manual installation</h1>
-      <p class="lead">Same steps <code>install.sh</code> runs, broken into clean commands you can paste yourself. Steps 1–5 cover the theme, terminal, lockscreen and logout screen; Step 6 adds optional components.</p>
+      <p class="lead">Same steps <code>install.sh</code> runs on Arch and CachyOS, broken into clean commands you can paste yourself. Steps 1–5 cover the theme, terminal, lockscreen and logout screen; Step 6 adds optional components.</p>
 
       <div class="callout warn">
         <span class="callout-tag">ARCH</span>
@@ -228,16 +227,16 @@ sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre></div>
 
   <footer>
     <div class="wrap foot">
-      <span class="foot-brand"><img class="mark mark-sm" src="./brand-logo.png" alt="" width="28" height="28">Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
+      <span class="foot-brand"><img class="mark mark-sm" src="./brand-logo.png" alt="" width="28" height="28" loading="lazy">Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
       <div class="foot-links">
         <a href="./index.html">Overview</a>
-        <a href="./manual-install.html">Manual Guide</a>
-        <a href="./nix.html">NixOS Module</a>
+        <a href="./manual-install.html">Manual</a>
+        <a href="./nix.html">NixOS</a>
         <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
       </div>
     </div>
   </footer>
 
-  <script src="./site.js"></script>
+  <script src="./site.js" defer></script>
 </body>
 </html>

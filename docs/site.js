@@ -1,15 +1,46 @@
-/* Copy buttons on all code blocks */
-document.querySelectorAll('.code').forEach(function (box) {
+/* Centralized polite status announcer for copy feedback */
+var statusRegion = document.createElement('div');
+statusRegion.className = 'visually-hidden';
+statusRegion.setAttribute('aria-live', 'polite');
+statusRegion.setAttribute('aria-atomic', 'true');
+document.body.appendChild(statusRegion);
+
+function announce(message) {
+  statusRegion.textContent = '';
+  requestAnimationFrame(function () {
+    statusRegion.textContent = message;
+  });
+}
+
+/* Copy buttons on all code blocks with disambiguated accessible names */
+document.querySelectorAll('.code').forEach(function (box, index) {
   var pre = box.querySelector('pre');
   if (!pre) return;
   var button = document.createElement('button');
   button.type = 'button';
   button.className = 'copy';
   button.textContent = 'Copy';
+
+  var contextLabel = box.dataset.copyLabel;
+  if (!contextLabel) {
+    var section = box.closest('section');
+    var heading = section ? section.querySelector('h3, h2') : null;
+    contextLabel = heading
+      ? heading.textContent.replace(/\s+/g, ' ').trim() + ' block ' + (index + 1)
+      : 'code block ' + (index + 1);
+  }
+  button.setAttribute('aria-label', 'Copy ' + contextLabel);
+
   button.addEventListener('click', function () {
     navigator.clipboard.writeText(pre.innerText.trim()).then(
-      function () { button.textContent = 'Copied'; },
-      function () { button.textContent = 'Select & copy'; }
+      function () {
+        button.textContent = 'Copied';
+        announce('Copied ' + contextLabel);
+      },
+      function () {
+        button.textContent = 'Select & copy';
+        announce('Clipboard unavailable; select and copy manually');
+      }
     ).finally(function () {
       setTimeout(function () { button.textContent = 'Copy'; }, 1500);
     });
@@ -75,13 +106,17 @@ document.querySelectorAll('[data-tabs]').forEach(function (group) {
     });
   });
 
+  dialog.addEventListener('close', function () {
+    imgEl.removeAttribute('src');
+    imgEl.alt = '';
+  });
+
   if (closeBtn) {
     closeBtn.addEventListener('click', function () {
       dialog.close();
     });
   }
 
-  /* Fallback for browsers without closedby="any" support (e.g. Safari) */
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     dialog.addEventListener('click', function (event) {
       if (event.target !== dialog) return;
@@ -103,19 +138,29 @@ document.querySelectorAll('[data-tabs]').forEach(function (group) {
   if (!links.length || !('IntersectionObserver' in window)) return;
 
   var map = new Map();
+  var lockUntil = 0;
+
+  function setActive(link) {
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (link) link.classList.add('active');
+  }
+
   links.forEach(function (a) {
     var target = document.querySelector(a.getAttribute('href'));
     if (target) map.set(target, a);
+    a.addEventListener('click', function () {
+      lockUntil = Date.now() + 750;
+      setActive(a);
+    });
   });
 
   var io = new IntersectionObserver(function (entries) {
+    if (Date.now() < lockUntil) return;
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
-      links.forEach(function (a) { a.classList.remove('active'); });
-      var activeLink = map.get(entry.target);
-      if (activeLink) activeLink.classList.add('active');
+      setActive(map.get(entry.target));
     });
-  }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+  }, { rootMargin: '-10% 0px -60% 0px', threshold: 0 });
 
   map.forEach(function (_, section) { io.observe(section); });
 })();

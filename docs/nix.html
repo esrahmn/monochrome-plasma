@@ -17,12 +17,12 @@
 
   <header class="site-header">
     <div class="wrap bar">
-      <a class="brand" href="./index.html"><img class="mark" src="./brand-logo.png" alt="" width="40" height="40">Monochrome Plasma</a>
-      <nav class="nav-pills" aria-label="Main">
+      <a class="brand" href="./index.html"><img class="mark" src="./brand-logo.png" alt="" width="36" height="36">Monochrome Plasma</a>
+      <nav class="site-nav" aria-label="Main">
         <a href="./index.html">Overview</a>
         <a href="./manual-install.html">Manual</a>
         <a href="./nix.html" aria-current="page">NixOS</a>
-        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub ↗</a>
+        <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
       </nav>
     </div>
   </header>
@@ -30,16 +30,15 @@
   <main id="main">
     <div class="page-head">
       <div class="wrap narrow">
-        <div class="eyebrow"><span class="dot" aria-hidden="true"></span>Flake · NixOS · Home Manager</div>
         <h1>NixOS module</h1>
-        <p class="lead">Declarative system and user modules shipped straight from the repo root: <code>nix/module.nix</code> for NixOS and <code>nix/home.nix</code> for Home Manager. Full notes in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
+        <p class="lead">Declarative Flake, NixOS, and Home Manager modules shipped straight from the repo root: <code>nix/module.nix</code> for NixOS and <code>nix/home.nix</code> for Home Manager. Full notes in <a href="https://github.com/esrahmn/monochrome-plasma/blob/master/nix/README.md">nix/README.md</a>.</p>
       </div>
     </div>
 
     <section>
       <div class="wrap narrow">
         <h2>Quick start</h2>
-        <div class="code"><pre><code># flake.nix
+        <div class="code" data-copy-label="NixOS and Home Manager quick start snippet"><pre><code># flake.nix
 monochrome.url = "github:esrahmn/monochrome-plasma";
 
 # NixOS configuration
@@ -90,7 +89,7 @@ monochrome.enable = true;</code></pre></div>
       <div class="wrap narrow">
         <h2>Standalone packages</h2>
         <p class="dim">The native window decoration and boot/login themes can be built or installed independently without enabling the full module:</p>
-        <div class="code"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
+        <div class="code" data-copy-label="Nix standalone package build commands"><pre><code>nix build github:esrahmn/monochrome-plasma#kdecoration
 nix build github:esrahmn/monochrome-plasma#sddm-theme
 nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
       </div>
@@ -105,7 +104,7 @@ nix build github:esrahmn/monochrome-plasma#plymouth-theme</code></pre></div>
         </ul>
 
         <h3>Evaluating the flake</h3>
-        <div class="code"><pre><code>nix flake check
+        <div class="code" data-copy-label="Nix flake check commands"><pre><code>nix flake check
 nix build .#checks.x86_64-linux.nixos-module --print-out-paths &amp;&amp; cat result</code></pre></div>
         <div class="callout">
           <span class="callout-tag">NOTE</span>
@@ -117,16 +116,16 @@ nix build .#checks.x86_64-linux.nixos-module --print-out-paths &amp;&amp; cat re
 
   <footer>
     <div class="wrap foot">
-      <span class="foot-brand"><img class="mark mark-sm" src="./brand-logo.png" alt="" width="28" height="28">Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
+      <span class="foot-brand"><img class="mark mark-sm" src="./brand-logo.png" alt="" width="28" height="28" loading="lazy">Monochrome Plasma by <a href="https://github.com/esrahmn">esrahmn</a> · MIT</span>
       <div class="foot-links">
         <a href="./index.html">Overview</a>
-        <a href="./manual-install.html">Manual Guide</a>
-        <a href="./nix.html">NixOS Module</a>
+        <a href="./manual-install.html">Manual</a>
+        <a href="./nix.html">NixOS</a>
         <a href="https://github.com/esrahmn/monochrome-plasma">GitHub</a>
       </div>
     </div>
   </footer>
 
-  <script src="./site.js"></script>
+  <script src="./site.js" defer></script>
 </body>
 </html>
