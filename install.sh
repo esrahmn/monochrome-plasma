@@ -36,6 +36,7 @@ Options:
   --include-plymouth  Select Plymouth boot animation theme (rebuilds initramfs)
   --all               Select every component except the classic wallpaper
   --wallpaper-classic Use the original wallpaper instead of the new default
+  --restore DIR      Restore files from a ~/.backup-monochrome-plasma-* folder
   --reload           Restart KWin + plasmashell after a successful install
   -h, --help         Show this help message
 
@@ -59,6 +60,9 @@ USAGE
             CLI_FORCE=true
             ;;
         --packages)
+            USE_CLI=true
+            ;;
+        --restore|--restore=*)
             USE_CLI=true
             ;;
     esac
@@ -1873,6 +1877,10 @@ def reload_plasma_session(emit=print) -> bool:
 
 def install_plasma_shell(src_lockscreen: Path, dst_shell: Path) -> None:
     sys_shell = Path("/usr/share/plasma/shells/org.kde.plasma.desktop")
+    if not (sys_shell / "contents").is_dir():
+        raise FileNotFoundError(
+            f"System Plasma shell directory not found: {sys_shell / 'contents'}"
+        )
     contents_dir = dst_shell / "contents"
     contents_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2042,6 +2050,7 @@ MERGED_DIR_TARGETS = {
     "local/share/konsole",
     "local/share/kxmlgui5/konsole",
     "local/share/monochrome-plasma",
+    "local/share/monochrome-plasma/fonts",
 }
 
 
@@ -2073,16 +2082,41 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.is_dir() and src_rel in MERGED_DIR_TARGETS:
         _merge_directory_tree(src, dst)
+    elif src.is_dir():
+        staging = dst.with_name(f".{dst.name}.monochrome-new")
+        old_dst = dst.with_name(f".{dst.name}.monochrome-old")
+        if staging.exists() or staging.is_symlink():
+            shutil.rmtree(staging) if staging.is_dir() and not staging.is_symlink() else staging.unlink()
+        if old_dst.exists() or old_dst.is_symlink():
+            shutil.rmtree(old_dst) if old_dst.is_dir() and not old_dst.is_symlink() else old_dst.unlink()
+        shutil.copytree(src, staging, symlinks=True)
+        moved_old = False
+        try:
+            if dst.exists() or dst.is_symlink():
+                dst.rename(old_dst)
+                moved_old = True
+            staging.rename(dst)
+        except Exception:
+            if moved_old and old_dst.exists() and not dst.exists():
+                old_dst.rename(dst)
+            if staging.exists() or staging.is_symlink():
+                shutil.rmtree(staging) if staging.is_dir() and not staging.is_symlink() else staging.unlink()
+            raise
+        if moved_old and (old_dst.exists() or old_dst.is_symlink()):
+            shutil.rmtree(old_dst) if old_dst.is_dir() and not old_dst.is_symlink() else old_dst.unlink()
     else:
-        if dst.exists() or dst.is_symlink():
-            if dst.is_dir() and not dst.is_symlink():
-                shutil.rmtree(dst)
-            else:
-                dst.unlink()
-        if src.is_dir():
-            shutil.copytree(src, dst, symlinks=True)
-        else:
-            shutil.copy2(src, dst)
+        if dst.is_dir() and not dst.is_symlink():
+            shutil.rmtree(dst)
+        staging = dst.with_name(f".{dst.name}.monochrome-tmp")
+        if staging.exists() or staging.is_symlink():
+            staging.unlink()
+        try:
+            shutil.copy2(src, staging)
+            os.replace(staging, dst)
+        except Exception:
+            if staging.exists() or staging.is_symlink():
+                staging.unlink()
+            raise
 
     def substitute(path: Path, replacements: dict) -> None:
         if not path.is_file():
@@ -2180,12 +2214,98 @@ def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
     dst.write_text("\n".join(output).rstrip("\n") + "\n", encoding="utf-8")
 
 
-def run_cli_mode(repo_dir: Path, args: set) -> int:
+def parse_restore_arg(raw_args: List[str]) -> Optional[str]:
+    """Extract the backup directory from --restore DIR or --restore=DIR."""
+    for idx, token in enumerate(raw_args):
+        if token.startswith("--restore="):
+            return token.split("=", 1)[1].strip()
+        if token == "--restore":
+            if idx + 1 < len(raw_args) and not raw_args[idx + 1].startswith("-"):
+                return raw_args[idx + 1].strip()
+            return ""
+    return None
+
+
+def restore_from_backup(backup_dir: Path, dry_run: bool, emit) -> bool:
+    """Restore user and system files saved inside a Monochrome backup directory."""
+    resolved = backup_dir.expanduser().resolve()
+    if not resolved.is_dir():
+        emit(f"[RESTORE] backup directory not found: {resolved}")
+        return False
+
+    home = Path.home()
+    user_entries = [p for p in sorted(resolved.iterdir()) if p.name != "system"]
+    system_root = resolved / "system"
+    system_files = (
+        sorted(p for p in system_root.rglob("*") if p.is_file() or p.is_symlink())
+        if system_root.is_dir()
+        else []
+    )
+
+    if not user_entries and not system_files:
+        emit(f"[RESTORE] backup directory is empty: {resolved}")
+        return False
+
+    restored_count = 0
+    for entry in user_entries:
+        target = home / entry.name
+        if dry_run:
+            emit(f"[RESTORE] would restore {short_path(target)}")
+            restored_count += 1
+            continue
+        if entry.is_symlink():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists() or target.is_symlink():
+                shutil.rmtree(target) if target.is_dir() and not target.is_symlink() else target.unlink()
+            os.symlink(os.readlink(entry), target)
+        elif entry.is_dir():
+            _merge_directory_tree(entry, target)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            staging = target.with_name(f".{target.name}.monochrome-tmp")
+            shutil.copy2(entry, staging)
+            os.replace(staging, target)
+        emit(f"[RESTORE] restored {short_path(target)}")
+        restored_count += 1
+
+    if system_files:
+        if dry_run:
+            for src_file in system_files:
+                dst_file = Path("/") / src_file.relative_to(system_root)
+                emit(f"[RESTORE] would restore (sudo) {dst_file}")
+                restored_count += 1
+        else:
+            if subprocess.run(["sudo", "-v"], check=False).returncode != 0:
+                emit("[RESTORE] sudo authentication failed; system files not restored.")
+                return False
+            for src_file in system_files:
+                dst_file = Path("/") / src_file.relative_to(system_root)
+                subprocess.run(["sudo", "mkdir", "-p", str(dst_file.parent)], check=True)
+                subprocess.run(["sudo", "cp", "-a", str(src_file), str(dst_file)], check=True)
+                emit(f"[RESTORE] restored (sudo) {dst_file}")
+                restored_count += 1
+
+    verb = "Simulated restore of" if dry_run else "Restored"
+    emit(f"[RESTORE] {verb} {restored_count} entries from {short_path(resolved)}")
+    return True
+
+
+def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None) -> int:
     global WALLPAPER_NAME, KROHNKITE_SELECTED
     dry_run = "--dry-run" in args
     verbose = "--verbose" in args
     theme_build = "--no-theme-build" not in args
     all_requested = "--all" in args
+
+    restore_arg = parse_restore_arg(raw_args if raw_args is not None else list(args))
+    if restore_arg is not None:
+        if not restore_arg:
+            print("  \033[91m[ERROR]\033[0m --restore requires a backup directory path.")
+            return 1
+        ok = restore_from_backup(Path(restore_arg), dry_run, lambda m: print(f"  {m}"))
+        if ok and not dry_run and "--reload" in args:
+            reload_plasma_session()
+        return 0 if ok else 1
 
     if "--packages" in args:
         print("PACKAGE PLAN")
@@ -2358,6 +2478,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         except Exception as exc:
             print(f"  \033[91m[ERROR]\033[0m {grp.title}: {exc}")
             failed = True
+            break
 
         if not verbose:
             if dry_run:
@@ -2379,6 +2500,7 @@ def run_cli_mode(repo_dir: Path, args: set) -> int:
         configure_monochrome_extras(lambda m: print(f"  \033[90m{m}\033[0m"))
         if total_backed > 0:
             print(f"Backup saved to: {short_path(backup_dir)}")
+            print(f"Restore command: ./install.sh --restore {short_path(backup_dir)}")
         if failed:
             print("Skipping the Plasma reload because the install reported errors.")
         elif reload_requested:
@@ -3092,12 +3214,13 @@ def run_tui_mode(repo_dir: Path, args: set) -> int:
 if __name__ == "__main__":
     repo = Path(sys.argv[1]).resolve()
     cli_mode = sys.argv[2] == "1"
-    extra_args = set(sys.argv[3:])
+    raw_args = sys.argv[3:]
+    extra_args = set(raw_args)
     if cli_mode:
-        sys.exit(run_cli_mode(repo, extra_args))
+        sys.exit(run_cli_mode(repo, extra_args, raw_args))
     rc = run_tui_mode(repo, extra_args)
     if rc == 2:
-        sys.exit(run_cli_mode(repo, extra_args))
+        sys.exit(run_cli_mode(repo, extra_args, raw_args))
     sys.exit(rc)
 PYEOF
 

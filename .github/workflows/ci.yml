@@ -12,8 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install fish
-        run: sudo apt-get update && sudo apt-get install -y fish
+      - name: Install fish & Qt6 qmllint
+        run: sudo apt-get update && sudo apt-get install -y fish qt6-declarative-dev-tools
 
       - name: Shell syntax
         run: bash -n install.sh sync.sh
@@ -45,6 +45,54 @@ jobs:
 
       - name: Fish syntax
         run: fish -n config/fish/functions/*.fish
+
+      - name: QML syntax & duplicate-binding check
+        run: |
+          python3 - <<'PY'
+          import json
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          repo = Path.cwd()
+          qmllint = next(
+              (p for p in ("/usr/lib/qt6/bin/qmllint", shutil.which("qmllint")) if p and Path(p).is_file()),
+              None,
+          )
+          if not qmllint:
+              print("qmllint not found", file=sys.stderr)
+              sys.exit(1)
+
+          qml_files = sorted(
+              [str(p) for p in repo.glob("local/share/plasma/plasmoids/*/contents/ui/*.qml")]
+              + [str(p) for p in repo.glob("local/share/plasma/plasmoids/*/contents/config/*.qml")]
+              + [str(p) for p in repo.glob("local/share/kwin/tabbox/monochrome_tabbox/contents/ui/*.qml")]
+              + [str(p) for p in repo.glob("local/share/monochrome-plasma/**/*.qml")]
+              + [str(p) for p in repo.glob("local/share/plasma/shells/org.kde.plasma.desktop/contents/**/*.qml")]
+          )
+          proc = subprocess.run(
+              [qmllint, "--bare", "--json", "-", *qml_files],
+              capture_output=True,
+              text=True,
+              check=False,
+          )
+          if not proc.stdout.strip():
+              print(proc.stderr or "qmllint returned empty output", file=sys.stderr)
+              sys.exit(1)
+          data = json.loads(proc.stdout)
+          problems = []
+          for entry in data.get("files", []):
+              for w in entry.get("warnings", []):
+                  if w.get("type") == "error" or w.get("id") in ("syntax", "duplicate-property-binding"):
+                      problems.append(
+                          f"{entry.get('filename')}:{w.get('line', 0)} [{w.get('id')}] {w.get('message')}"
+                      )
+          if problems:
+              print("\n".join(problems), file=sys.stderr)
+              sys.exit(1)
+          print(f"QML syntax OK ({len(qml_files)} files)")
+          PY
 
       - name: Sync script
         run: |
@@ -101,6 +149,84 @@ jobs:
               print("\n".join(problems), file=sys.stderr)
               sys.exit(1)
           print("Asset references OK")
+          PY
+
+      - name: Sandboxed installer merge, atomic copy & restore
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          import os
+          import tempfile
+          from pathlib import Path
+
+          repo = Path.cwd()
+          spec = importlib.util.spec_from_file_location("installer", "/tmp/installer.py")
+          installer = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(installer)
+
+          with tempfile.TemporaryDirectory() as tmpdir:
+              tmp = Path(tmpdir)
+              fake_home = tmp / "home"
+              backup_dir = tmp / "backup"
+              (fake_home / ".config/fish/functions").mkdir(parents=True)
+              (fake_home / ".config/fish/custom_user.fish").write_text("set -g KEEP 1\n", encoding="utf-8")
+              (fake_home / ".config/kscreenlockerrc").write_text(
+                  "[Daemon]\nTimeout=12\n\n[Greeter]\nTheme=org.kde.breeze.desktop\n",
+                  encoding="utf-8",
+              )
+              (fake_home / ".local/share/monochrome-plasma/fonts").mkdir(parents=True)
+              (fake_home / ".local/share/monochrome-plasma/fonts/UserFont.otf").write_text("u", encoding="utf-8")
+              (fake_home / ".local/share/plasma/plasmoids/com.esra.monochrome-clock").mkdir(parents=True)
+              (fake_home / ".local/share/plasma/plasmoids/com.esra.monochrome-clock/stale.qml").write_text("old", encoding="utf-8")
+
+              orig_home = os.environ.get("HOME")
+              os.environ["HOME"] = str(fake_home)
+              try:
+                  # Backup before install
+                  assert installer.backup_path(fake_home / ".config/fish", backup_dir)
+                  assert installer.backup_path(fake_home / ".config/kscreenlockerrc", backup_dir)
+
+                  # Merged copy preserves user files
+                  installer.copy_regular(repo / "config/fish", fake_home / ".config/fish", "config/fish")
+                  assert (fake_home / ".config/fish/custom_user.fish").read_text(encoding="utf-8") == "set -g KEEP 1\n"
+                  assert (fake_home / ".config/fish/config.fish").is_file()
+
+                  installer.copy_regular(
+                      repo / "local/share/monochrome-plasma/fonts",
+                      fake_home / ".local/share/monochrome-plasma/fonts",
+                      "local/share/monochrome-plasma/fonts",
+                  )
+                  assert (fake_home / ".local/share/monochrome-plasma/fonts/UserFont.otf").is_file()
+
+                  # Exclusive atomic copy removes stale files and leaves no staging dirs
+                  dst_clock = fake_home / ".local/share/plasma/plasmoids/com.esra.monochrome-clock"
+                  installer.copy_regular(
+                      repo / "local/share/plasma/plasmoids/com.esra.monochrome-clock",
+                      dst_clock,
+                      "local/share/plasma/plasmoids/com.esra.monochrome-clock",
+                  )
+                  assert not (dst_clock / "stale.qml").exists()
+                  assert (dst_clock / "metadata.json").is_file()
+                  assert not (dst_clock.parent / ".com.esra.monochrome-clock.monochrome-new").exists()
+                  assert not (dst_clock.parent / ".com.esra.monochrome-clock.monochrome-old").exists()
+
+                  # Lockscreen greeter merge preserves Timeout
+                  installer.merge_kscreenlocker_theme(
+                      repo / "config/kscreenlockerrc",
+                      fake_home / ".config/kscreenlockerrc",
+                  )
+                  ksl = (fake_home / ".config/kscreenlockerrc").read_text(encoding="utf-8")
+                  assert "Timeout=12" in ksl and "Theme=org.kde.plasma.desktop" in ksl
+
+                  # Restore brings original kscreenlockerrc back
+                  msgs = []
+                  assert installer.restore_from_backup(backup_dir, False, msgs.append)
+                  restored_ksl = (fake_home / ".config/kscreenlockerrc").read_text(encoding="utf-8")
+                  assert "Theme=org.kde.breeze.desktop" in restored_ksl
+              finally:
+                  if orig_home is not None:
+                      os.environ["HOME"] = orig_home
+          print("Sandboxed installer merge/atomic/restore OK")
           PY
 
       - name: Install Nix

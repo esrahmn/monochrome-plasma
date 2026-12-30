@@ -62,6 +62,7 @@ All desktop widgets and overlays share native KDE Plasma 6.8 glass blur, dark tr
 ./install.sh --cli         # plain prompts, no menu
 ./install.sh --all         # everything except the classic wallpaper
 ./install.sh --reload      # restart KWin and Plasma when done
+./install.sh --restore DIR # restore files from a backup directory
 ```
 
 Optional stuff (SDDM, GRUB, Plymouth, Krohnkite) stays off unless you pick it, either in the menu or with `--include-sddm`, `--include-grub`, `--include-plymouth`, `--include-krohnkite`. `--wallpaper-classic` swaps in the original PNG.
