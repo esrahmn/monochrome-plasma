@@ -229,6 +229,23 @@ PlasmoidItem {
             }
             return "network-wireless-symbolic";
         }
+        if (raw === "preferences-system-bluetooth" || app.indexOf("bluetooth") !== -1) {
+            return "bluetooth-active-symbolic";
+        }
+        if (raw === "preferences-system-power-management" || raw === "battery-charging-low") {
+            return (body.indexOf("low") !== -1 || body.indexOf("critical") !== -1)
+                ? "battery-symbolic"
+                : "quickopen";
+        }
+        if (raw === "preferences-desktop-thunderbolt") {
+            return "thunderbolt-symbolic";
+        }
+        if (raw === "kwalletmanager") {
+            return "lock-symbolic";
+        }
+        if (raw === "preferences-system-linux") {
+            return "dialog-warning-symbolic";
+        }
         return raw || "notifications";
     }
 
@@ -408,6 +425,7 @@ PlasmoidItem {
                                 isMask: resolvedIcon.indexOf("-symbolic") !== -1
                                     || resolvedIcon === "notifications"
                                     || resolvedIcon === "network-wireless-disconnected"
+                                    || resolvedIcon === "quickopen"
                                 color: "#ffffff"
                             }
                         }
@@ -2311,7 +2329,9 @@ PlasmoidItem {
                                     height: 19
                                     roundToIconSize: false
                                     smooth: true
-                                    source: (dev && dev.icon) ? dev.icon : "bluetooth-active-symbolic"
+                                    source: (dev && dev.icon)
+                                        ? (dev.icon.endsWith("-symbolic") ? dev.icon : dev.icon + "-symbolic")
+                                        : "bluetooth-active-symbolic"
                                     fallback: "bluetooth-active-symbolic"
                                     isMask: true
                                     color: isConnected ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)

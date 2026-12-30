@@ -296,7 +296,7 @@ PlasmoidItem {
                         width: 11
                         height: 11
                         visible: miniArt.status !== Image.Ready
-                        source: "audio-x-generic"
+                        source: "music-note-symbolic"
                         isMask: true
                         color: Qt.rgba(1, 1, 1, 0.80)
                     }
@@ -591,7 +591,7 @@ PlasmoidItem {
                     width: 64
                     height: 64
                     visible: bigArt.status !== Image.Ready
-                    source: "audio-x-generic"
+                    source: "music-note-symbolic"
                     isMask: true
                     color: Qt.rgba(1, 1, 1, 0.45)
                 }
