@@ -95,6 +95,7 @@ import sys
 import tarfile
 import tempfile
 import textwrap
+import time
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -224,6 +225,18 @@ PACKAGE_TABLE = {
         "fedora": ["bibata-cursor-theme"],
         "suse": ["bibata-cursor-theme"],
     },
+    "noto-fonts-emoji": {
+        "arch": ["noto-fonts-emoji"],
+        "debian": ["fonts-noto-color-emoji"],
+        "fedora": ["google-noto-emoji-fonts"],
+        "suse": ["noto-coloremoji-fonts"],
+    },
+    "qt6-multimedia-ffmpeg": {
+        "arch": ["qt6-multimedia-ffmpeg"],
+        "debian": ["qt6-multimedia-ffmpeg"],
+        "fedora": ["qt6-qtmultimedia-ffmpeg"],
+        "suse": ["qt6-multimedia-ffmpeg"],
+    },
     "dolphin": {
         "arch": ["dolphin"],
         "debian": ["dolphin"],
@@ -288,6 +301,8 @@ BASE_PACKAGES = [
     "jetbrains-mono",
     "darkly",
     "bibata-cursor",
+    "noto-fonts-emoji",
+    "qt6-multimedia-ffmpeg",
 ]
 OPTIONAL_PACKAGES = {"milou", "qt6-shadertools", "pyside6"}
 
@@ -1076,11 +1091,13 @@ def ensure_dependencies(
                 )
                 ok = False
             else:
+                # Use --skipreview only for paru; yay does not support it
+                skip_review = ["--skipreview"] if helper == "paru" else []
                 for _logical, group in aur_groups:
                     for candidate in group:
                         emit(f"[DEPS] installing {candidate} from AUR via {helper}")
                         result = subprocess.run(
-                            [helper, "-S", "--needed", "--noconfirm", candidate],
+                            [helper, "-S", "--needed", "--noconfirm", *skip_review, candidate],
                             check=False,
                         )
                         if result.returncode == 0:
@@ -1461,8 +1478,11 @@ def build_groups(repo_dir: Path) -> List[ComponentGroup]:
             )
         )
 
+    # Gate: system Plasma shell directory must exist for lockscreen component
+    has_plasma_shell = Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents").is_dir()
+
     lockscreen_targets = []
-    if (repo_dir / "local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen").exists():
+    if has_plasma_shell and (repo_dir / "local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen").exists():
         lockscreen_targets.append(
             TargetItem(
                 "local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen",
@@ -1830,7 +1850,11 @@ def configure_monochrome_extras(emit=print) -> None:
         _run(["systemctl", "--user", "daemon-reload"])
         runner_unit = home / ".config/systemd/user/monochrome-runner.service"
         if runner_unit.is_file() and runner_bin.is_file():
-            has_pyside = _run(["python3", "-c", "import PySide6"]).returncode == 0
+            has_pyside = _run(
+                ["python3", "-c", "import PySide6"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ).returncode == 0
             if has_pyside:
                 _run(["systemctl", "--user", "enable", "--now", "monochrome-runner.service"])
             else:
@@ -2340,6 +2364,25 @@ def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None
     theme_build = "--no-theme-build" not in args
     all_requested = "--all" in args
 
+    # Pre-flight check for pacman lock file
+    if not dry_run and Path("/var/lib/pacman/db.lck").exists():
+        print(
+            "  \033[93m[WARN]\033[0m Pacman lock file exists: /var/lib/pacman/db.lck"
+        )
+        print(
+            "  \033[93m[WARN]\033[0m Another pacman process may be running, or a stale lock remains."
+        )
+        print(
+            "  \033[93m[WARN]\033[0m If you're sure no other pacman is running, remove it manually:"
+        )
+        print("  \033[93m[WARN]\033[0m   sudo rm /var/lib/pacman/db.lck")
+        print("  \033[93m[WARN]\033[0m Continuing in 5 seconds... (Ctrl+C to abort)")
+        try:
+            time.sleep(5)
+        except KeyboardInterrupt:
+            print("\n  \033[91m[ERROR]\033[0m Aborted by user.")
+            return 1
+
     restore_arg = parse_restore_arg(raw_args if raw_args is not None else list(args))
     if restore_arg is not None:
         if not restore_arg:
@@ -2453,6 +2496,18 @@ def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None
 
         if grp.key == "sddm" and not shutil.which("sddm"):
             print("  \033[91m[SDDM]\033[0m sddm is not installed; skipping the login theme.")
+            if not dry_run:
+                failed = True
+            continue
+
+        if grp.key == "lockscreen" and not Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents").is_dir():
+            print(
+                "  \033[93m[WARN]\033[0m System Plasma shell directory not found: "
+                "/usr/share/plasma/shells/org.kde.plasma.desktop/contents"
+            )
+            print(
+                "  \033[93m[WARN]\033[0m Lockscreen component requires Plasma desktop; skipping."
+            )
             if not dry_run:
                 failed = True
             continue
