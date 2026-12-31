@@ -487,9 +487,9 @@ PlasmoidItem {
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 8
-                    anchors.rightMargin: 10
+                    anchors.rightMargin: 8
                     anchors.topMargin: 10
-                    anchors.bottomMargin: 10
+                    anchors.bottomMargin: 4
                     spacing: 8
 
                     // 1. User Profile Card (click opens System Settings -> Users)
@@ -754,7 +754,7 @@ PlasmoidItem {
                     // 3. Bottom-Left Power & Session Cluster (Option 1)
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
+                        Layout.preferredHeight: 30
                         Layout.leftMargin: 4
                         Layout.rightMargin: 4
                         spacing: 6
@@ -767,7 +767,7 @@ PlasmoidItem {
                             signal triggered()
 
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 32
+                            Layout.preferredHeight: 28
                             radius: 8
                             opacity: enabledAction ? 1.0 : 0.30
                             color: highlighted
@@ -847,7 +847,10 @@ PlasmoidItem {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    anchors.topMargin: 16
+                    anchors.bottomMargin: 4
                     spacing: 12
 
                     // Top Search Pill + Grid/List Toggle
