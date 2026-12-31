@@ -1131,9 +1131,6 @@ PlasmoidItem {
 
                             onModelChanged: currentIndex = 0
 
-                            QQC2.ScrollBar.vertical: QQC2.ScrollBar {
-                                policy: QQC2.ScrollBar.AsNeeded
-                            }
 
                             delegate: Rectangle {
                                 id: searchTile
@@ -1301,9 +1298,6 @@ PlasmoidItem {
                                 }
                             }
 
-                            QQC2.ScrollBar.vertical: QQC2.ScrollBar {
-                                policy: QQC2.ScrollBar.AsNeeded
-                            }
 
                             delegate: Rectangle {
                                 width: placesListView.width - 4
@@ -1414,9 +1408,6 @@ PlasmoidItem {
                                 NumberAnimation { properties: "x,y"; duration: 140; easing.type: Easing.OutCubic }
                             }
 
-                            QQC2.ScrollBar.vertical: QQC2.ScrollBar {
-                                policy: QQC2.ScrollBar.AsNeeded
-                            }
 
                             delegate: Item {
                                 id: gridTile
@@ -1726,9 +1717,6 @@ PlasmoidItem {
                                 NumberAnimation { properties: "y"; duration: 140; easing.type: Easing.OutCubic }
                             }
 
-                            QQC2.ScrollBar.vertical: QQC2.ScrollBar {
-                                policy: QQC2.ScrollBar.AsNeeded
-                            }
 
                             delegate: Rectangle {
                                 id: listTile
