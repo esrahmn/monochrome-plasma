@@ -112,6 +112,22 @@ PlasmoidItem {
         return Qt.formatDate(new Date(year, month, 1), "MMMM yyyy");
     }
 
+    function monthIndex(year, month) {
+        return year * 12 + month;
+    }
+
+    function goToMonth(year, month, style) {
+        const oldIdx = root.monthIndex(root.viewYear, root.viewMonth);
+        const newIdx = root.monthIndex(year, month);
+        if (oldIdx === newIdx) return;
+        const dir = newIdx >= oldIdx ? 1 : -1;
+        root.viewYear = year;
+        root.viewMonth = month;
+        if (root.fullRepresentationItem && root.fullRepresentationItem.animateCalendar) {
+            root.fullRepresentationItem.animateCalendar(style || "month", dir);
+        }
+    }
+
     function stepMonth(delta) {
         let m = viewMonth + delta;
         let y = viewYear;
@@ -123,13 +139,11 @@ PlasmoidItem {
             m -= 12;
             y += 1;
         }
-        viewYear = y;
-        viewMonth = m;
+        root.goToMonth(y, m, "month");
     }
 
     function jumpToToday() {
-        viewYear = todayYear;
-        viewMonth = todayMonth;
+        root.goToMonth(root.todayYear, root.todayMonth, "today");
         selectedYear = todayYear;
         selectedMonth = todayMonth;
         selectedDay = todayDay;
@@ -246,6 +260,31 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: fullRoot
 
+        ParallelAnimation {
+            id: calendarTransitionAnim
+            NumberAnimation { target: calendarGridArea; property: "slideX"; to: 0; duration: 190; easing.type: Easing.OutCubic }
+            NumberAnimation { target: calendarGridArea; property: "slideOpacity"; to: 1; duration: 170; easing.type: Easing.OutCubic }
+            NumberAnimation { target: calendarGridArea; property: "slideScale"; to: 1; duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { target: monthTitleText; property: "slideX"; to: 0; duration: 190; easing.type: Easing.OutCubic }
+        }
+
+        function animateCalendar(style, dir) {
+            if (!calendarGridArea || !monthTitleText) return;
+            calendarTransitionAnim.stop();
+            if (style === "today") {
+                calendarGridArea.slideX = 0;
+                calendarGridArea.slideScale = 0.985;
+                calendarGridArea.slideOpacity = 0.4;
+                monthTitleText.slideX = 0;
+            } else {
+                calendarGridArea.slideX = dir >= 0 ? 18 : -18;
+                calendarGridArea.slideScale = 1;
+                calendarGridArea.slideOpacity = 0.35;
+                monthTitleText.slideX = dir >= 0 ? -8 : 8;
+            }
+            calendarTransitionAnim.restart();
+        }
+
         Layout.minimumWidth: Math.max(330, root.cfgPopupWidth - 20)
         Layout.preferredWidth: root.cfgPopupWidth
         Layout.maximumWidth: root.cfgPopupWidth + 40
@@ -261,6 +300,8 @@ PlasmoidItem {
 
             Layout.preferredWidth: boxSize
             Layout.preferredHeight: boxSize
+            scale: cPress.pressed ? 0.9 : (cHover.hovered ? 1.06 : 1.0)
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
             Rectangle {
                 anchors.fill: parent
@@ -282,6 +323,7 @@ PlasmoidItem {
 
             HoverHandler { id: cHover }
             MouseArea {
+                id: cPress
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: cBtn.clicked()
@@ -411,7 +453,10 @@ PlasmoidItem {
                         spacing: 6
 
                         Text {
+                            id: monthTitleText
                             Layout.fillWidth: true
+                            property real slideX: 0
+                            transform: Translate { x: monthTitleText.slideX }
                             text: root.monthTitle(root.viewYear, root.viewMonth)
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
@@ -422,9 +467,14 @@ PlasmoidItem {
                         }
 
                         Item {
-                            visible: !root.viewingCurrentMonth
+                            visible: !root.viewingCurrentMonth || opacity > 0.01
+                            opacity: root.viewingCurrentMonth ? 0 : 1
+                            scale: (root.viewingCurrentMonth ? 0.9 : 1.0) * (todayPress.pressed ? 0.95 : 1.0)
+                            transformOrigin: Item.Center
                             implicitWidth: todayTxt.implicitWidth + 16
                             implicitHeight: 26
+                            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -434,6 +484,8 @@ PlasmoidItem {
                                     : Qt.rgba(1, 1, 1, root.cfgActiveFillOpacity * 0.75)
                                 border.width: 1
                                 border.color: Qt.rgba(1, 1, 1, Math.min(0.40, root.cfgActiveFillOpacity + 0.08))
+                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on border.color { ColorAnimation { duration: 110 } }
                             }
 
                             Text {
@@ -448,6 +500,7 @@ PlasmoidItem {
 
                             HoverHandler { id: todayHover }
                             MouseArea {
+                                id: todayPress
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.jumpToToday()
@@ -501,8 +554,16 @@ PlasmoidItem {
 
                     // Calendar Days Grid (6 rows x 7 cols, generous 36px cells)
                     RowLayout {
+                        id: calendarGridArea
+                        property real slideX: 0
+                        property real slideOpacity: 1
+                        property real slideScale: 1
                         Layout.fillWidth: true
                         spacing: 4
+                        transformOrigin: Item.Center
+                        transform: Translate { x: calendarGridArea.slideX }
+                        opacity: calendarGridArea.slideOpacity
+                        scale: calendarGridArea.slideScale
 
                         ColumnLayout {
                             visible: root.cfgShowWeekNumbers
@@ -548,6 +609,9 @@ PlasmoidItem {
 
                                     Layout.fillWidth: true
                                     implicitHeight: 36
+                                    transformOrigin: Item.Center
+                                    scale: dayPress.pressed ? 0.92 : (isSelected ? 1.04 : (dayHover.hovered ? 1.05 : 1.0))
+                                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
 
                                     Rectangle {
                                         anchors.centerIn: parent
@@ -571,6 +635,7 @@ PlasmoidItem {
                                             : Qt.rgba(1, 1, 1, 0.22)
 
                                         Behavior on color { ColorAnimation { duration: 100 } }
+                                        Behavior on border.color { ColorAnimation { duration: 110 } }
                                     }
 
                                     Text {
@@ -588,10 +653,12 @@ PlasmoidItem {
                                                 ? "#ffffff"
                                                 : Qt.rgba(1, 1, 1, 0.86);
                                         }
+                                        Behavior on color { ColorAnimation { duration: 100 } }
                                     }
 
                                     HoverHandler { id: dayHover }
                                     MouseArea {
+                                        id: dayPress
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
@@ -599,8 +666,7 @@ PlasmoidItem {
                                             root.selectedMonth = modelData.month;
                                             root.selectedDay = modelData.day;
                                             if (!modelData.inMonth) {
-                                                root.viewYear = modelData.year;
-                                                root.viewMonth = modelData.month;
+                                                root.goToMonth(modelData.year, modelData.month, "month");
                                             }
                                         }
                                     }
