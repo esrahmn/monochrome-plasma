@@ -8,8 +8,6 @@ wmclassmatch=1
 
 [0fc491ee-2996-410c-bd2a-20e9cb8a1274]
 Description=Application settings for antigravity-app
-decorationpolicy=server
-decorationpolicyrule=2
 desktops=5ddc058b-7a75-4dec-891a-770481aacc3e
 desktopsrule=2
 wmclass=antigravity-app

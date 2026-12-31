@@ -254,6 +254,39 @@ PlasmoidItem {
             if (appContextMenu.visible) appContextMenu.close();
         }
 
+        property Item pinnedDragView: null
+
+        function beginPinnedExternalDrag(view, url, previewItem) {
+            if (!url || url.toString().length === 0 || pinnedDragView !== null) {
+                return;
+            }
+            view.externalDrag = true;
+            pinnedDragView = view;
+            externalDragSource.dragUrl = url;
+            externalDragSource.dragImage = "";
+            if (previewItem) {
+                externalDragSource.Drag.hotSpot.x = previewItem.width / 2;
+                externalDragSource.Drag.hotSpot.y = previewItem.height / 2;
+                previewItem.grabToImage(function(result) {
+                    if (!view.externalDrag || !view.isDragging) {
+                        view.externalDrag = false;
+                        pinnedDragView = null;
+                        return;
+                    }
+                    externalDragSource.dragImage = result.url;
+                    view.isDragging = false;
+                    view.dragIndex = -1;
+                    view.hoverIndex = -1;
+                    externalDragSource.Drag.active = true;
+                });
+            } else {
+                view.isDragging = false;
+                view.dragIndex = -1;
+                view.hoverIndex = -1;
+                externalDragSource.Drag.active = true;
+            }
+        }
+
         function toggleSessionMenu(anchorItem, xOff, yOff) {
             if (sessionMenu.visible) {
                 sessionMenu.close();
@@ -954,9 +987,11 @@ PlasmoidItem {
                             }
 
                             delegate: Rectangle {
+                                id: searchTile
                                 width: searchListView.width - 4
                                 height: 48
                                 radius: 12
+                                readonly property url appUrl: model.url || ""
                                 color: (searchItemHover.hovered || ListView.isCurrentItem)
                                     ? Qt.rgba(1, 1, 1, 0.10)
                                     : "transparent"
@@ -964,6 +999,32 @@ PlasmoidItem {
                                 border.color: (searchItemHover.hovered || ListView.isCurrentItem)
                                     ? Qt.rgba(1, 1, 1, 0.12)
                                     : "transparent"
+
+                                Drag.dragType: Drag.Automatic
+                                Drag.supportedActions: Qt.CopyAction
+                                Drag.mimeData: {
+                                    const url = searchTile.appUrl;
+                                    return url.toString().length > 0 ? { "text/uri-list": [url] } : {};
+                                }
+                                DragHandler {
+                                    id: searchExternalDrag
+                                    target: null
+                                    enabled: searchTile.appUrl.toString().length > 0
+                                    dragThreshold: 8
+                                    onActiveChanged: {
+                                        if (active) {
+                                            searchTile.grabToImage(function(result) {
+                                                if (!searchExternalDrag.active) return;
+                                                searchTile.Drag.imageSource = result.url;
+                                                searchTile.Drag.hotSpot.x = searchTile.width / 2;
+                                                searchTile.Drag.hotSpot.y = searchTile.height / 2;
+                                                searchTile.Drag.active = true;
+                                            });
+                                        } else {
+                                            searchTile.Drag.active = false;
+                                        }
+                                    }
+                                }
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1151,9 +1212,11 @@ PlasmoidItem {
                             readonly property bool canReorder: !root.isSearching && root.activeSection === "pinned"
                             property int dragIndex: -1
                             property bool isDragging: false
+                            property bool externalDrag: false
                             property int hoverIndex: -1
                             property var dragIcon: ""
                             property string dragLabel: ""
+                            property url dragUrl: ""
                             property real ghostX: 0
                             property real ghostY: 0
 
@@ -1165,8 +1228,10 @@ PlasmoidItem {
                             onVisibleChanged: {
                                 if (!visible) {
                                     isDragging = false;
+                                    externalDrag = false;
                                     dragIndex = -1;
                                     hoverIndex = -1;
+                                    dragUrl = "";
                                 }
                             }
 
@@ -1189,6 +1254,7 @@ PlasmoidItem {
                                 readonly property var appDecoration: model.decoration
                                 readonly property string appDisplay: model.display || ""
                                 readonly property string appFavoriteId: model.favoriteId || ""
+                                readonly property url appUrl: model.url || ""
                                 readonly property var appActions: model.hasActionList ? model.actionList : []
                                 readonly property bool isDraggedSlot: appGridView.isDragging && appGridView.dragIndex === index
                                 readonly property bool tileHovered: appGridView.canReorder
@@ -1196,6 +1262,32 @@ PlasmoidItem {
                                     : gridHover.hovered
 
                                 opacity: isDraggedSlot ? 0.0 : 1.0
+
+                                Drag.dragType: Drag.Automatic
+                                Drag.supportedActions: Qt.CopyAction
+                                Drag.mimeData: {
+                                    const url = gridTile.appUrl;
+                                    return url.toString().length > 0 ? { "text/uri-list": [url] } : {};
+                                }
+                                DragHandler {
+                                    id: gridExternalDrag
+                                    target: null
+                                    enabled: !appGridView.canReorder && gridTile.appUrl.toString().length > 0
+                                    dragThreshold: 8
+                                    onActiveChanged: {
+                                        if (active) {
+                                            gridTile.grabToImage(function(result) {
+                                                if (!gridExternalDrag.active) return;
+                                                gridTile.Drag.imageSource = result.url;
+                                                gridTile.Drag.hotSpot.x = gridTile.width / 2;
+                                                gridTile.Drag.hotSpot.y = gridTile.height / 2;
+                                                gridTile.Drag.active = true;
+                                            });
+                                        } else {
+                                            gridTile.Drag.active = false;
+                                        }
+                                    }
+                                }
                                 Behavior on opacity { NumberAnimation { duration: 100 } }
 
                                 Rectangle {
@@ -1306,11 +1398,13 @@ PlasmoidItem {
                                     pressY = mouse.y;
                                     appGridView.isDragging = false;
                                     appGridView.dragIndex = idx;
+                                    appGridView.dragUrl = "";
                                     if (idx >= 0) {
                                         const item = appGridView.itemAtIndex(idx);
                                         if (item) {
                                             appGridView.dragIcon = item.appDecoration;
                                             appGridView.dragLabel = item.appDisplay;
+                                            appGridView.dragUrl = item.appUrl || "";
                                         }
                                     }
                                 }
@@ -1332,6 +1426,19 @@ PlasmoidItem {
                                     appGridView.ghostX = mouse.x - appGridView.cellWidth / 2;
                                     appGridView.ghostY = mouse.y - appGridView.cellHeight / 2;
 
+                                    const local = gridDragArea.mapToItem(fullRoot, mouse.x, mouse.y);
+                                    if (local.x < 0 || local.y < 0 || local.x > fullRoot.width || local.y > fullRoot.height) {
+                                        const url = appGridView.dragUrl;
+                                        pressIndex = -1;
+                                        if (url.toString().length > 0) {
+                                            fullRoot.beginPinnedExternalDrag(appGridView, url, gridGhost);
+                                        } else {
+                                            appGridView.isDragging = false;
+                                            appGridView.dragIndex = -1;
+                                        }
+                                        return;
+                                    }
+
                                     if (idx >= 0 && idx !== appGridView.dragIndex && rootModel.favoritesModel) {
                                         rootModel.favoritesModel.moveRow(appGridView.dragIndex, idx);
                                         appGridView.dragIndex = idx;
@@ -1344,6 +1451,7 @@ PlasmoidItem {
                                     const launchIdx = pressIndex;
                                     appGridView.isDragging = false;
                                     appGridView.dragIndex = -1;
+                                    appGridView.dragUrl = "";
                                     pressIndex = -1;
                                     if (!wasDragging && launchIdx >= 0) {
                                         root.launchFromModel(root.activeAppModel, launchIdx);
@@ -1353,12 +1461,14 @@ PlasmoidItem {
                                 onCanceled: {
                                     appGridView.isDragging = false;
                                     appGridView.dragIndex = -1;
+                                    appGridView.dragUrl = "";
                                     pressIndex = -1;
                                 }
                             }
 
                             // Clean borderless floating icon + label while dragging
                             Item {
+                                id: gridGhost
                                 visible: appGridView.isDragging
                                 z: 20
                                 x: appGridView.ghostX
@@ -1414,9 +1524,11 @@ PlasmoidItem {
                             readonly property bool canReorder: !root.isSearching && root.activeSection === "pinned"
                             property int dragIndex: -1
                             property bool isDragging: false
+                            property bool externalDrag: false
                             property int hoverIndex: -1
                             property var dragIcon: ""
                             property string dragLabel: ""
+                            property url dragUrl: ""
                             property real ghostY: 0
 
                             interactive: !isDragging
@@ -1424,8 +1536,10 @@ PlasmoidItem {
                             onVisibleChanged: {
                                 if (!visible) {
                                     isDragging = false;
+                                    externalDrag = false;
                                     dragIndex = -1;
                                     hoverIndex = -1;
+                                    dragUrl = "";
                                 }
                             }
 
@@ -1449,6 +1563,7 @@ PlasmoidItem {
                                 readonly property var appDecoration: model.decoration
                                 readonly property string appDisplay: model.display || ""
                                 readonly property string appFavoriteId: model.favoriteId || ""
+                                readonly property url appUrl: model.url || ""
                                 readonly property var appActions: model.hasActionList ? model.actionList : []
                                 readonly property bool isDraggedSlot: appListView.isDragging && appListView.dragIndex === index
                                 readonly property bool rowHovered: appListView.canReorder
@@ -1456,6 +1571,32 @@ PlasmoidItem {
                                     : listHover.hovered
 
                                 opacity: isDraggedSlot ? 0.0 : 1.0
+
+                                Drag.dragType: Drag.Automatic
+                                Drag.supportedActions: Qt.CopyAction
+                                Drag.mimeData: {
+                                    const url = listTile.appUrl;
+                                    return url.toString().length > 0 ? { "text/uri-list": [url] } : {};
+                                }
+                                DragHandler {
+                                    id: listExternalDrag
+                                    target: null
+                                    enabled: !appListView.canReorder && listTile.appUrl.toString().length > 0
+                                    dragThreshold: 8
+                                    onActiveChanged: {
+                                        if (active) {
+                                            listTile.grabToImage(function(result) {
+                                                if (!listExternalDrag.active) return;
+                                                listTile.Drag.imageSource = result.url;
+                                                listTile.Drag.hotSpot.x = listTile.width / 2;
+                                                listTile.Drag.hotSpot.y = listTile.height / 2;
+                                                listTile.Drag.active = true;
+                                            });
+                                        } else {
+                                            listTile.Drag.active = false;
+                                        }
+                                    }
+                                }
                                 color: rowHovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
                                 border.width: 1
                                 border.color: rowHovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
@@ -1535,6 +1676,7 @@ PlasmoidItem {
 
                             // View-level drag controller for Pinned List
                             MouseArea {
+                                id: listDragArea
                                 anchors.fill: parent
                                 anchors.rightMargin: 10
                                 visible: appListView.canReorder
@@ -1545,6 +1687,7 @@ PlasmoidItem {
                                 z: 10
 
                                 property int pressIndex: -1
+                                property real pressX: 0
                                 property real pressY: 0
 
                                 onWheel: (wheel) => { wheel.accepted = false; }
@@ -1568,14 +1711,17 @@ PlasmoidItem {
                                         return;
                                     }
                                     pressIndex = idx;
+                                    pressX = mouse.x;
                                     pressY = mouse.y;
                                     appListView.isDragging = false;
                                     appListView.dragIndex = idx;
+                                    appListView.dragUrl = "";
                                     if (idx >= 0) {
                                         const item = appListView.itemAtIndex(idx);
                                         if (item) {
                                             appListView.dragIcon = item.appDecoration;
                                             appListView.dragLabel = item.appDisplay;
+                                            appListView.dragUrl = item.appUrl || "";
                                         }
                                     }
                                 }
@@ -1589,11 +1735,24 @@ PlasmoidItem {
                                     if (pressIndex < 0) return;
 
                                     if (!appListView.isDragging) {
-                                        if (Math.abs(mouse.y - pressY) < 8) return;
+                                        if (Math.hypot(mouse.x - pressX, mouse.y - pressY) < 8) return;
                                         appListView.isDragging = true;
                                     }
 
                                     appListView.ghostY = mouse.y - 24;
+
+                                    const local = listDragArea.mapToItem(fullRoot, mouse.x, mouse.y);
+                                    if (local.x < 0 || local.y < 0 || local.x > fullRoot.width || local.y > fullRoot.height) {
+                                        const url = appListView.dragUrl;
+                                        pressIndex = -1;
+                                        if (url.toString().length > 0) {
+                                            fullRoot.beginPinnedExternalDrag(appListView, url, listGhost);
+                                        } else {
+                                            appListView.isDragging = false;
+                                            appListView.dragIndex = -1;
+                                        }
+                                        return;
+                                    }
 
                                     if (idx >= 0 && idx !== appListView.dragIndex && rootModel.favoritesModel) {
                                         rootModel.favoritesModel.moveRow(appListView.dragIndex, idx);
@@ -1607,6 +1766,7 @@ PlasmoidItem {
                                     const launchIdx = pressIndex;
                                     appListView.isDragging = false;
                                     appListView.dragIndex = -1;
+                                    appListView.dragUrl = "";
                                     pressIndex = -1;
                                     if (!wasDragging && launchIdx >= 0) {
                                         root.launchFromModel(root.activeAppModel, launchIdx);
@@ -1616,11 +1776,13 @@ PlasmoidItem {
                                 onCanceled: {
                                     appListView.isDragging = false;
                                     appListView.dragIndex = -1;
+                                    appListView.dragUrl = "";
                                     pressIndex = -1;
                                 }
                             }
 
                             Rectangle {
+                                id: listGhost
                                 visible: appListView.isDragging
                                 z: 20
                                 x: 0
@@ -1658,6 +1820,36 @@ PlasmoidItem {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Item {
+            id: externalDragSource
+            width: 1
+            height: 1
+            opacity: 0
+
+            property url dragUrl: ""
+            property url dragImage: ""
+
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.CopyAction
+            Drag.mimeData: dragUrl.toString().length > 0 ? { "text/uri-list": [dragUrl] } : {}
+            Drag.imageSource: dragImage
+
+            Drag.onActiveChanged: {
+                if (!Drag.active) {
+                    const view = fullRoot.pinnedDragView;
+                    if (view) {
+                        view.externalDrag = false;
+                        view.isDragging = false;
+                        view.dragIndex = -1;
+                        view.hoverIndex = -1;
+                    }
+                    fullRoot.pinnedDragView = null;
+                    externalDragSource.dragUrl = "";
+                    externalDragSource.dragImage = "";
                 }
             }
         }
