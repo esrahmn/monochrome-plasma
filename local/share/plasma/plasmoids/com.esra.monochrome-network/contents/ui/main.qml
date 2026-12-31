@@ -58,6 +58,7 @@ PlasmoidItem {
     property string searchQuery: ""
     property string passwordTargetKey: ""
     property string expandedDetailsKey: ""
+    property int listRevealToken: 0
 
     readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable
     readonly property bool wifiEnabled: enabledConnections.wirelessEnabled
@@ -86,6 +87,7 @@ PlasmoidItem {
 
     onExpandedChanged: {
         if (root.expanded) {
+            root.listRevealToken++;
             root.passwordTargetKey = "";
             root.expandedDetailsKey = "";
             root.searchQuery = "";
@@ -238,6 +240,8 @@ PlasmoidItem {
                         visible: root.wifiAvailable && root.wifiEnabled && !root.airplaneEnabled
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
+                        scale: scanPress.pressed ? 0.92 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                         Rectangle {
                             anchors.fill: parent
@@ -256,6 +260,8 @@ PlasmoidItem {
                             source: "view-refresh-symbolic"
                             isMask: true
                             color: scanHover.hovered ? "#ffffff" : Qt.rgba(1, 1, 1, 0.80)
+                            scale: scanHover.hovered ? 1.08 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
 
                             RotationAnimation on rotation {
                                 from: 0
@@ -269,6 +275,7 @@ PlasmoidItem {
 
                         HoverHandler { id: scanHover }
                         MouseArea {
+                            id: scanPress
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: handler.requestScan()
@@ -280,6 +287,8 @@ PlasmoidItem {
                     Item {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
+                        scale: cfgPress.pressed ? 0.92 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                         Rectangle {
                             anchors.fill: parent
@@ -301,6 +310,7 @@ PlasmoidItem {
 
                         HoverHandler { id: cfgHover }
                         MouseArea {
+                            id: cfgPress
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
@@ -332,9 +342,11 @@ PlasmoidItem {
                         border.color: active
                             ? Qt.rgba(1, 1, 1, 0.32)
                             : (hsHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
+                        scale: hsPress.pressed ? 0.96 : 1.0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -346,6 +358,8 @@ PlasmoidItem {
                                 source: "network-wireless-hotspot"
                                 isMask: true
                                 color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.78)
+                                scale: parent.parent.active ? 1.1 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                             }
 
                             Text {
@@ -360,6 +374,7 @@ PlasmoidItem {
 
                         HoverHandler { id: hsHover }
                         MouseArea {
+                            id: hsPress
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: handler.hotspotActive ? handler.stopHotspot() : handler.createHotspot()
@@ -379,9 +394,11 @@ PlasmoidItem {
                         border.color: active
                             ? Qt.rgba(1, 1, 1, 0.32)
                             : (apHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
+                        scale: apPress.pressed ? 0.96 : 1.0
 
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -393,6 +410,8 @@ PlasmoidItem {
                                 source: "network-flightmode-on"
                                 isMask: true
                                 color: parent.parent.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.78)
+                                scale: parent.parent.active ? 1.1 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                             }
 
                             Text {
@@ -407,6 +426,7 @@ PlasmoidItem {
 
                         HoverHandler { id: apHover }
                         MouseArea {
+                            id: apPress
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.toggleAirplaneMode()
@@ -482,6 +502,8 @@ PlasmoidItem {
                     boundsBehavior: Flickable.StopAtBounds
                     model: appletProxyModel
                     visible: !emptyState.visible
+                    opacity: emptyState.visible ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
                     section.property: "Section"
                     section.delegate: Item {
@@ -523,6 +545,11 @@ PlasmoidItem {
                             || itemName.toLowerCase().indexOf(root.searchQuery.trim().toLowerCase()) !== -1
                         readonly property bool showingPassword: root.passwordTargetKey === itemKey && !isConnected
                         readonly property bool showingDetails: root.expandedDetailsKey === itemKey && isConnected
+                        property bool passwordRendered: showingPassword
+                        property real passwordProgress: showingPassword ? 1 : 0
+                        property int revealToken: root.listRevealToken
+                        property real reveal: 1
+                        property bool revealAnimating: false
 
                         // Live traffic speed calculation for active connection
                         property real rxSpeed: 0
@@ -556,6 +583,48 @@ PlasmoidItem {
                         visible: matchesSearch
                         width: netList.width
                         height: visible ? delegateCol.implicitHeight : 0
+                        opacity: reveal
+                        transformOrigin: Item.Center
+                        transform: Translate {
+                            y: (1 - netDelegate.reveal) * 8
+                            Behavior on y {
+                                enabled: netDelegate.revealAnimating
+                                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
+                            }
+                        }
+                        scale: 0.985 + 0.015 * netDelegate.reveal
+                        Behavior on opacity {
+                            enabled: netDelegate.revealAnimating
+                            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on scale {
+                            enabled: netDelegate.revealAnimating
+                            NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                        }
+
+                        Timer {
+                            id: netRevealTimer
+                            interval: Math.max(0, Math.min(index, 8)) * 16
+                            onTriggered: {
+                                netDelegate.revealAnimating = true;
+                                netDelegate.reveal = 1;
+                            }
+                        }
+                        onRevealTokenChanged: {
+                            if (!root.expanded) return;
+                            revealAnimating = false;
+                            reveal = 0;
+                            netRevealTimer.restart();
+                        }
+                        Component.onCompleted: {
+                            revealAnimating = false;
+                            if (root.expanded) {
+                                reveal = 0;
+                                netRevealTimer.restart();
+                            } else {
+                                reveal = 1;
+                            }
+                        }
 
                         function activateOrPrompt() {
                             if (isConnected) {
@@ -589,7 +658,57 @@ PlasmoidItem {
                         Timer {
                             id: pwFocusTimer
                             interval: 20
-                            onTriggered: pwField.forceActiveFocus()
+                            onTriggered: {
+                                if (netDelegate.showingPassword) pwField.forceActiveFocus();
+                            }
+                        }
+
+                        NumberAnimation {
+                            id: pwRevealAnim
+                            target: netDelegate
+                            property: "passwordProgress"
+                            to: 1
+                            duration: 150
+                            easing.type: Easing.OutBack
+                            easing.overshoot: 1.03
+                        }
+                        NumberAnimation {
+                            id: pwCloseAnim
+                            target: netDelegate
+                            property: "passwordProgress"
+                            to: 0
+                            duration: 110
+                            easing.type: Easing.InCubic
+                            onFinished: if (!netDelegate.showingPassword) netDelegate.passwordRendered = false
+                        }
+                        onShowingPasswordChanged: {
+                            if (showingPassword) {
+                                pwCloseAnim.stop();
+                                passwordRendered = true;
+                                passwordProgress = 0;
+                                pwRevealAnim.restart();
+                            } else if (passwordRendered) {
+                                pwRevealAnim.stop();
+                                if (root.passwordTargetKey.length > 0) {
+                                    pwCloseAnim.stop();
+                                    passwordProgress = 0;
+                                    passwordRendered = false;
+                                } else {
+                                    pwCloseAnim.restart();
+                                }
+                            }
+                        }
+                        Connections {
+                            target: root
+                            function onPasswordTargetKeyChanged() {
+                                if (netDelegate.showingPassword) return;
+                                if (netDelegate.passwordRendered && root.passwordTargetKey.length > 0) {
+                                    pwRevealAnim.stop();
+                                    pwCloseAnim.stop();
+                                    netDelegate.passwordProgress = 0;
+                                    netDelegate.passwordRendered = false;
+                                }
+                            }
                         }
 
                         ColumnLayout {
@@ -607,9 +726,12 @@ PlasmoidItem {
                                     : (rowHover.hovered || netDelegate.showingPassword ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                                 border.width: netDelegate.isConnected ? 1 : 0
                                 border.color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.11)
+                                scale: rowPress.pressed ? 0.985 : 1.0
+                                transformOrigin: Item.Center
 
-                                Behavior on color { ColorAnimation { duration: 100 } }
-                                Behavior on border.color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Behavior on border.color { ColorAnimation { duration: 160 } }
+                                Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -642,6 +764,8 @@ PlasmoidItem {
                                             isMask: netDelegate.isConnected
                                             color: netDelegate.isConnected ? "#ffffff" : Qt.rgba(1, 1, 1, 0.88)
                                             smooth: true
+                                            scale: netDelegate.isConnected ? 1.06 : 1.0
+                                            Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutBack; easing.overshoot: 1.25 } }
                                         }
 
                                         QQC2.BusyIndicator {
@@ -736,6 +860,7 @@ PlasmoidItem {
 
                                 HoverHandler { id: rowHover }
                                 MouseArea {
+                                    id: rowPress
                                     anchors.fill: parent
                                     z: -1
                                     cursorShape: Qt.PointingHandCursor
@@ -746,6 +871,12 @@ PlasmoidItem {
                             // Expandable connection details for active connection (IP, security, band)
                             Item {
                                 visible: netDelegate.showingDetails && detailsRepeater.count > 0
+                                opacity: visible ? 1 : 0
+                                transform: Translate {
+                                    y: visible ? 0 : -6
+                                    Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                                }
+                                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: visible ? detailsCol.implicitHeight + 8 : 0
 
@@ -793,7 +924,13 @@ PlasmoidItem {
 
                             // Inline borderless password prompt when clicking an unsaved locked Wi-Fi
                             RowLayout {
-                                visible: netDelegate.showingPassword
+                                visible: netDelegate.passwordRendered
+                                opacity: Math.max(0, Math.min(1, netDelegate.passwordProgress))
+                                scale: 0.94 + 0.06 * netDelegate.passwordProgress
+                                transformOrigin: Item.Center
+                                transform: Translate {
+                                    y: (1 - netDelegate.passwordProgress) * 8
+                                }
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 8
                                 Layout.rightMargin: 8
@@ -866,6 +1003,10 @@ PlasmoidItem {
                                     border.color: pwField.text.length > 0
                                         ? Qt.rgba(1, 1, 1, 0.34)
                                         : Qt.rgba(1, 1, 1, 0.12)
+                                    scale: joinPress.pressed ? 0.95 : 1.0
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                                     Text {
                                         anchors.centerIn: parent
@@ -879,6 +1020,7 @@ PlasmoidItem {
 
                                     HoverHandler { id: joinHover }
                                     MouseArea {
+                                        id: joinPress
                                         anchors.fill: parent
                                         enabled: pwField.text.length > 0
                                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -898,6 +1040,10 @@ PlasmoidItem {
                     visible: root.airplaneEnabled
                         || (root.wifiAvailable && !root.wifiEnabled && netList.count === 0)
                         || netList.count === 0
+                    opacity: visible ? 1 : 0
+                    scale: visible ? 1 : 0.98
+                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.15 } }
 
                     Kirigami.Icon {
                         Layout.alignment: Qt.AlignHCenter
