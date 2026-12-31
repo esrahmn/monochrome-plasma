@@ -13,6 +13,20 @@ Item {
     required property real moduleOpacity
     required property real activeFillOpacity
     property bool showingMenu: false
+    property bool menuTransitionFrom: false
+    property bool menuTransitionActive: false
+
+    onShowingMenuChanged: {
+        trayView.menuTransitionFrom = !trayView.showingMenu;
+        trayView.menuTransitionActive = true;
+        trayMenuTransitionTimer.restart();
+    }
+
+    Timer {
+        id: trayMenuTransitionTimer
+        interval: 200
+        onTriggered: trayView.menuTransitionActive = false
+    }
 
     signal backToHome()
     signal openMenuRequested()
@@ -71,7 +85,18 @@ Item {
     // =========================================================================
     ColumnLayout {
         id: appsPage
-        visible: !trayView.showingMenu
+        visible: !trayView.showingMenu || (trayView.menuTransitionActive && !trayView.menuTransitionFrom)
+        enabled: !trayView.showingMenu
+        opacity: trayView.showingMenu ? 0 : 1
+        transform: Translate {
+            x: !trayView.showingMenu ? 0
+                : ((trayView.menuTransitionActive && !trayView.menuTransitionFrom) ? -12 : -14)
+            Behavior on x {
+                enabled: !trayView.showingMenu || (trayView.menuTransitionActive && !trayView.menuTransitionFrom)
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+        }
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         anchors.fill: parent
         spacing: 10
 
@@ -268,7 +293,18 @@ Item {
     // =========================================================================
     ColumnLayout {
         id: menuPage
-        visible: trayView.showingMenu
+        visible: trayView.showingMenu || (trayView.menuTransitionActive && trayView.menuTransitionFrom)
+        enabled: trayView.showingMenu
+        opacity: trayView.showingMenu ? 1 : 0
+        transform: Translate {
+            x: trayView.showingMenu ? 0
+                : ((trayView.menuTransitionActive && trayView.menuTransitionFrom) ? 12 : 14)
+            Behavior on x {
+                enabled: trayView.showingMenu || (trayView.menuTransitionActive && trayView.menuTransitionFrom)
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
+        }
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         anchors.fill: parent
         spacing: 10
 

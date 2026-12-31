@@ -74,6 +74,33 @@ PlasmoidItem {
 
     // Navigation state: "home" | "audio" | "bt" | "power" | "notif" | "clip" | "apps" | "app-menu"
     property string currentView: "home"
+    property string viewTransitionFrom: ""
+    property int viewTransitionDir: 1
+
+    function viewDepth(viewName) {
+        if (viewName === "home") return 0;
+        if (viewName === "app-menu") return 2;
+        return 1;
+    }
+
+    function viewGroup(viewName) {
+        if (viewName === "apps" || viewName === "app-menu") return "tray";
+        return viewName;
+    }
+
+    function navigateTo(viewName) {
+        if (root.currentView === viewName) return;
+        const oldView = root.currentView;
+        if (root.viewGroup(oldView) === root.viewGroup(viewName)) {
+            root.currentView = viewName;
+            return;
+        }
+        root.viewTransitionDir = root.viewDepth(viewName) >= root.viewDepth(oldView) ? 1 : -1;
+        root.viewTransitionFrom = oldView;
+        root.currentView = viewName;
+        viewTransitionTimer.restart();
+    }
+
     property string btBusyAddress: ""
     property string btErrorAddress: ""
     property string btErrorText: ""
@@ -1342,11 +1369,18 @@ PlasmoidItem {
         }
     }
 
+    Timer {
+        id: viewTransitionTimer
+        interval: 200
+        onTriggered: root.viewTransitionFrom = ""
+    }
+
     onExpandedChanged: {
         root.dndNowMs = Date.now();
         root.notifTimeTick++;
         if (!root.expanded) {
             root.currentView = "home";
+            root.viewTransitionFrom = "";
             root.btErrorAddress = "";
             root.btErrorText = "";
             trayBackend.clearMenuState();
@@ -1648,11 +1682,11 @@ PlasmoidItem {
         Keys.onEscapePressed: (event) => {
             if (root.currentView === "app-menu") {
                 if (!trayBackend.popSubmenu()) {
-                    root.currentView = "apps";
+                    root.navigateTo("apps");
                 }
                 event.accepted = true;
             } else if (root.currentView !== "home") {
-                root.currentView = "home";
+                root.navigateTo("home");
                 event.accepted = true;
             } else {
                 event.accepted = false;
@@ -1980,6 +2014,7 @@ PlasmoidItem {
         // =====================================================================
         Item {
             id: mainStack
+            clip: true
             anchors.fill: parent
             anchors.margins: 4
 
@@ -2002,7 +2037,20 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             ColumnLayout {
                 id: homeView
-                visible: root.currentView === "home"
+                visible: root.currentView === "home" || root.viewTransitionFrom === "home"
+                enabled: root.currentView === "home"
+                opacity: root.currentView === "home" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "home" ? 0
+                        : (root.viewTransitionFrom === "home"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "home" || root.viewTransitionFrom === "home"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 spacing: 12
 
@@ -2043,7 +2091,7 @@ PlasmoidItem {
                                 tooltipText: "Click to toggle, right-click for settings"
                                 showChevron: true
                                 onClicked: root.toggleBluetooth()
-                                onChevronClicked: root.currentView = "bt"
+                                onChevronClicked: root.navigateTo("bt")
                                 onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_bluetooth")
                             }
 
@@ -2072,7 +2120,7 @@ PlasmoidItem {
                                 tooltipText: "Click to cycle profile, arrow for battery, right-click for settings"
                                 showChevron: true
                                 onClicked: root.cyclePowerProfile()
-                                onChevronClicked: root.currentView = "power"
+                                onChevronClicked: root.navigateTo("power")
                                 onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_powerdevilprofilesconfig")
                             }
                         }
@@ -2227,7 +2275,7 @@ PlasmoidItem {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.currentView = "notif"
+                                    onClicked: root.navigateTo("notif")
                                 }
                             }
 
@@ -2276,7 +2324,7 @@ PlasmoidItem {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.currentView = "clip"
+                                    onClicked: root.navigateTo("clip")
                                 }
                             }
                         }
@@ -2359,7 +2407,7 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentView = "apps"
+                            onClicked: root.navigateTo("apps")
                         }
                     }
 
@@ -2605,7 +2653,7 @@ PlasmoidItem {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.currentView = "audio"
+                                    onClicked: root.navigateTo("audio")
                                 }
 
                             }
@@ -2635,7 +2683,20 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             ColumnLayout {
                 id: audioView
-                visible: root.currentView === "audio"
+                visible: root.currentView === "audio" || root.viewTransitionFrom === "audio"
+                enabled: root.currentView === "audio"
+                opacity: root.currentView === "audio" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "audio" ? 0
+                        : (root.viewTransitionFrom === "audio"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "audio" || root.viewTransitionFrom === "audio"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 spacing: 10
                 implicitHeight: Math.min(480, audioHeader.implicitHeight + audioScroll.contentHeight + 24)
@@ -2649,7 +2710,7 @@ PlasmoidItem {
                         boxSize: 30
                         iconName: "go-previous"
                         tip: "Back"
-                        onClicked: root.currentView = "home"
+                        onClicked: root.navigateTo("home")
                     }
 
                     Text {
@@ -2938,7 +2999,20 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             ColumnLayout {
                 id: btView
-                visible: root.currentView === "bt"
+                visible: root.currentView === "bt" || root.viewTransitionFrom === "bt"
+                enabled: root.currentView === "bt"
+                opacity: root.currentView === "bt" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "bt" ? 0
+                        : (root.viewTransitionFrom === "bt"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "bt" || root.viewTransitionFrom === "bt"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 spacing: 10
                 implicitHeight: Math.min(480, Math.max(240, btHeader.implicitHeight + (root.btActive && root.pairedBtDevices.length > 0 ? btList.contentHeight : 145) + 34))
@@ -2952,7 +3026,7 @@ PlasmoidItem {
                         boxSize: 30
                         iconName: "go-previous"
                         tip: "Back"
-                        onClicked: root.currentView = "home"
+                        onClicked: root.navigateTo("home")
                     }
 
                     Text {
@@ -3233,10 +3307,58 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             ColumnLayout {
                 id: notifView
-                visible: root.currentView === "notif"
+                visible: root.currentView === "notif" || root.viewTransitionFrom === "notif"
+                enabled: root.currentView === "notif"
+                opacity: root.currentView === "notif" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "notif" ? 0
+                        : (root.viewTransitionFrom === "notif"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "notif" || root.viewTransitionFrom === "notif"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 spacing: 10
                 implicitHeight: Math.min(480, Math.max(240, notifHeader.implicitHeight + notifDndRow.implicitHeight + notifList.contentHeight + 44))
+                property bool clearing: false
+
+                Timer {
+                    id: notifClearTimer
+                    interval: 170
+                    onTriggered: {
+                        for (let i = notifModel.count - 1; i >= 0; i--) {
+                            notifModel.close(notifModel.index(i, 0));
+                        }
+                        notifModel.clear(NotificationManager.Notifications.ClearExpired);
+                        if (notifModel.count === 0) {
+                            notifView.clearing = false;
+                        } else {
+                            notifClearSafetyTimer.restart();
+                        }
+                    }
+                }
+
+                Timer {
+                    id: notifClearSafetyTimer
+                    interval: 1200
+                    onTriggered: {
+                        if (notifView.clearing) notifView.clearing = false;
+                    }
+                }
+
+                Connections {
+                    target: notifModel
+                    function onCountChanged() {
+                        if (notifView.clearing && notifModel.count === 0) {
+                            notifClearSafetyTimer.stop();
+                            notifView.clearing = false;
+                        }
+                    }
+                }
 
                 RowLayout {
                     id: notifHeader
@@ -3247,7 +3369,7 @@ PlasmoidItem {
                         boxSize: 30
                         iconName: "go-previous"
                         tip: "Back"
-                        onClicked: root.currentView = "home"
+                        onClicked: root.navigateTo("home")
                     }
 
                     Text {
@@ -3262,6 +3384,9 @@ PlasmoidItem {
 
                     Item {
                         visible: notifModel.count > 0
+                        opacity: notifView.clearing ? 0 : 1
+                        enabled: !notifView.clearing
+                        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         implicitWidth: clearNotifTxt.implicitWidth + 16
                         implicitHeight: 28
 
@@ -3288,10 +3413,9 @@ PlasmoidItem {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                for (let i = notifModel.count - 1; i >= 0; i--) {
-                                    notifModel.close(notifModel.index(i, 0));
-                                }
-                                notifModel.clear(NotificationManager.Notifications.ClearExpired);
+                                if (notifView.clearing) return;
+                                notifView.clearing = true;
+                                notifClearTimer.restart();
                             }
                         }
                     }
@@ -3340,6 +3464,12 @@ PlasmoidItem {
 
                 Item {
                     visible: notifModel.count === 0
+                    opacity: (notifModel.count === 0 && !notifView.clearing) ? 1 : 0
+                    transform: Translate {
+                        y: notifView.clearing ? 6 : 0
+                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     implicitHeight: 130
@@ -3371,6 +3501,13 @@ PlasmoidItem {
                 ListView {
                     id: notifList
                     visible: notifModel.count > 0
+                    enabled: !notifView.clearing
+                    opacity: (notifModel.count > 0 && !notifView.clearing) ? 1 : 0
+                    transform: Translate {
+                        y: notifView.clearing ? 6 : 0
+                        Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: Math.min(360, contentHeight)
@@ -3378,13 +3515,42 @@ PlasmoidItem {
                     spacing: 6
                     boundsBehavior: Flickable.StopAtBounds
                     model: notifModel
+                    displaced: Transition {
+                        NumberAnimation { properties: "x,y"; duration: 160; easing.type: Easing.OutCubic }
+                    }
 
                     delegate: Item {
+                        id: notifDelegateItem
                         required property int index
                         required property var model
+                        property bool removing: false
+                        property var persistentIndex: null
+
+                        function animateDismiss() {
+                            if (removing) return;
+                            removing = true;
+                            persistentIndex = notifModel.makePersistentModelIndex(notifModel.index(index, 0));
+                            notifDismissTimer.restart();
+                        }
+
+                        Timer {
+                            id: notifDismissTimer
+                            interval: 145
+                            onTriggered: {
+                                const idx = root.resolveModelIndex(notifModel, notifDelegateItem.index, notifDelegateItem.persistentIndex);
+                                if (idx) notifModel.close(idx);
+                            }
+                        }
 
                         width: notifList.width
                         implicitHeight: notifRowCol.implicitHeight + 16
+                        enabled: !removing && !notifView.clearing
+                        opacity: removing ? 0 : 1
+                        transform: Translate {
+                            x: removing ? 14 : 0
+                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                         Rectangle {
                             anchors.fill: parent
@@ -3461,7 +3627,8 @@ PlasmoidItem {
                                 boxSize: 24
                                 iconName: "window-close-symbolic"
                                 tip: "Dismiss"
-                                onClicked: notifModel.close(notifModel.index(index, 0))
+                                enabled: !notifDelegateItem.removing && !notifView.clearing
+                                onClicked: notifDelegateItem.animateDismiss()
                             }
                         }
 
@@ -3488,10 +3655,33 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             ColumnLayout {
                 id: clipView
-                visible: root.currentView === "clip"
+                visible: root.currentView === "clip" || root.viewTransitionFrom === "clip"
+                enabled: root.currentView === "clip"
+                opacity: root.currentView === "clip" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "clip" ? 0
+                        : (root.viewTransitionFrom === "clip"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "clip" || root.viewTransitionFrom === "clip"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 spacing: 10
                 implicitHeight: Math.min(480, Math.max(240, clipHeader.implicitHeight + clipList.contentHeight + 30))
+                property bool clearing: false
+
+                Timer {
+                    id: clipClearTimer
+                    interval: 170
+                    onTriggered: {
+                        clipboardModel.clearHistory();
+                        Qt.callLater(function() { clipView.clearing = false; });
+                    }
+                }
 
                 RowLayout {
                     id: clipHeader
@@ -3502,7 +3692,7 @@ PlasmoidItem {
                         boxSize: 30
                         iconName: "go-previous"
                         tip: "Back"
-                        onClicked: root.currentView = "home"
+                        onClicked: root.navigateTo("home")
                     }
 
                     Text {
@@ -3517,6 +3707,9 @@ PlasmoidItem {
 
                     Item {
                         visible: clipboardModel.count > 0
+                        opacity: clipView.clearing ? 0 : 1
+                        enabled: !clipView.clearing
+                        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         implicitWidth: clearClipTxt.implicitWidth + 16
                         implicitHeight: 28
 
@@ -3542,7 +3735,11 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: clipboardModel.clearHistory()
+                            onClicked: {
+                                if (clipView.clearing) return;
+                                clipView.clearing = true;
+                                clipClearTimer.restart();
+                            }
                         }
                     }
                 }
@@ -3555,6 +3752,12 @@ PlasmoidItem {
 
                 Item {
                     visible: clipboardModel.count === 0
+                    opacity: (clipboardModel.count === 0 && !clipView.clearing) ? 1 : 0
+                    transform: Translate {
+                        y: clipView.clearing ? 6 : 0
+                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     implicitHeight: 130
@@ -3586,6 +3789,13 @@ PlasmoidItem {
                 ListView {
                     id: clipList
                     visible: clipboardModel.count > 0
+                    enabled: !clipView.clearing
+                    opacity: (clipboardModel.count > 0 && !clipView.clearing) ? 1 : 0
+                    transform: Translate {
+                        y: clipView.clearing ? 6 : 0
+                        Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: Math.min(410, contentHeight)
@@ -3593,15 +3803,46 @@ PlasmoidItem {
                     spacing: 7
                     boundsBehavior: Flickable.StopAtBounds
                     model: clipboardModel
+                    displaced: Transition {
+                        NumberAnimation { properties: "x,y"; duration: 160; easing.type: Easing.OutCubic }
+                    }
 
                     delegate: Item {
+                        id: clipDelegateItem
                         required property int index
                         required property var model
+                        property bool removing: false
+                        property string pendingUuid: ""
+
+                        function animateRemove() {
+                            if (removing) return;
+                            pendingUuid = String(model.uuid || "");
+                            if (pendingUuid.length === 0) return;
+                            removing = true;
+                            clipRemoveTimer.restart();
+                        }
+
+                        Timer {
+                            id: clipRemoveTimer
+                            interval: 145
+                            onTriggered: {
+                                if (clipDelegateItem.pendingUuid.length > 0) {
+                                    clipboardModel.remove(clipDelegateItem.pendingUuid);
+                                }
+                            }
+                        }
 
                         readonly property bool isImage: root.cfgShowClipboardImages && Number(model.type) === 4
 
                         width: clipList.width
                         implicitHeight: isImage ? 104 : 42
+                        enabled: !removing && !clipView.clearing
+                        opacity: removing ? 0 : 1
+                        transform: Translate {
+                            x: removing ? 14 : 0
+                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                         Rectangle {
                             anchors.fill: parent
@@ -3703,7 +3944,8 @@ PlasmoidItem {
                                 boxSize: 24
                                 iconName: "window-close-symbolic"
                                 tip: "Remove"
-                                onClicked: clipboardModel.remove(model.uuid)
+                                enabled: !clipDelegateItem.removing && !clipView.clearing
+                                onClicked: clipDelegateItem.animateRemove()
                             }
                         }
 
@@ -3738,7 +3980,8 @@ PlasmoidItem {
                                 boxSize: 24
                                 iconName: "window-close-symbolic"
                                 tip: "Remove"
-                                onClicked: clipboardModel.remove(model.uuid)
+                                enabled: !clipDelegateItem.removing && !clipView.clearing
+                                onClicked: clipDelegateItem.animateRemove()
                             }
                         }
 
@@ -3759,6 +4002,21 @@ PlasmoidItem {
             TrayAppsView {
                 id: trayAppsView
                 visible: root.currentView === "apps" || root.currentView === "app-menu"
+                    || root.viewTransitionFrom === "apps" || root.viewTransitionFrom === "app-menu"
+                enabled: root.currentView === "apps" || root.currentView === "app-menu"
+                opacity: (root.currentView === "apps" || root.currentView === "app-menu") ? 1 : 0
+                transform: Translate {
+                    x: (root.currentView === "apps" || root.currentView === "app-menu") ? 0
+                        : ((root.viewTransitionFrom === "apps" || root.viewTransitionFrom === "app-menu")
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "apps" || root.currentView === "app-menu"
+                            || root.viewTransitionFrom === "apps" || root.viewTransitionFrom === "app-menu"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 backend: trayBackend
                 uiFont: root.uiFont
@@ -3769,12 +4027,12 @@ PlasmoidItem {
                 showingMenu: root.currentView === "app-menu"
                 onBackToHome: {
                     trayBackend.clearMenuState();
-                    root.currentView = "home";
+                    root.navigateTo("home");
                 }
-                onOpenMenuRequested: root.currentView = "app-menu"
+                onOpenMenuRequested: root.navigateTo("app-menu")
                 onBackToAppsList: {
                     trayBackend.clearMenuState();
-                    root.currentView = "apps";
+                    root.navigateTo("apps");
                 }
                 onClosePopup: root.expanded = false
             }
@@ -3784,7 +4042,20 @@ PlasmoidItem {
             // -----------------------------------------------------------------
             PowerView {
                 id: powerView
-                visible: root.currentView === "power"
+                visible: root.currentView === "power" || root.viewTransitionFrom === "power"
+                enabled: root.currentView === "power"
+                opacity: root.currentView === "power" ? 1 : 0
+                transform: Translate {
+                    x: root.currentView === "power" ? 0
+                        : (root.viewTransitionFrom === "power"
+                            ? (root.viewTransitionDir > 0 ? -12 : 12)
+                            : (root.viewTransitionDir > 0 ? 14 : -14))
+                    Behavior on x {
+                        enabled: root.currentView === "power" || root.viewTransitionFrom === "power"
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 anchors.fill: parent
                 batteryControl: batteryModel
                 profilesControl: powerProfiles
@@ -3794,7 +4065,7 @@ PlasmoidItem {
                 moduleRadius: root.cfgModuleRadius
                 moduleOpacity: root.cfgModuleOpacity
                 activeFillOpacity: root.cfgActiveFillOpacity
-                onBackToHome: root.currentView = "home"
+                onBackToHome: root.navigateTo("home")
                 onClosePopup: root.expanded = false
             }
         }

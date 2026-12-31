@@ -36,6 +36,8 @@ PlasmoidItem {
     property string placesSubTab: "computer" // "computer" or "history"
     property string searchQuery: ""
     property string viewMode: Plasmoid.configuration.viewMode || "grid"
+    property var activeRailItem: null
+    property var activePlacesTabItem: null
 
     readonly property bool isSearching: searchQuery.trim().length > 0
 
@@ -137,19 +139,55 @@ PlasmoidItem {
         return null;
     }
 
+    function sectionOrder(section, catRow) {
+        if (section === "pinned") return 0;
+        if (section === "all") return 1;
+        if (section === "places") return 2;
+        return 3 + (catRow !== undefined && catRow >= 0 ? catRow : 0);
+    }
+
     function selectSection(section, title, catRow) {
+        const oldOrder = root.sectionOrder(root.activeSection, root.activeCategoryRow);
         root.searchQuery = "";
         if (root.fullRepresentationItem && root.fullRepresentationItem.closeMenus) {
             root.fullRepresentationItem.closeMenus();
         }
         root.activeSection = section;
         root.activeSectionTitle = title;
-        root.activeCategoryRow = (catRow !== undefined) ? catRow : -1;
+        const nextRow = (catRow !== undefined) ? catRow : -1;
+        root.activeCategoryRow = nextRow;
+        const newOrder = root.sectionOrder(section, nextRow);
+        if (root.fullRepresentationItem && root.fullRepresentationItem.animateContent) {
+            root.fullRepresentationItem.animateContent("slide", newOrder >= oldOrder ? 1 : -1);
+        }
+    }
+
+    function selectPlacesSubTab(tab) {
+        if (root.placesSubTab === tab) return;
+        const oldIdx = root.placesSubTab === "history" ? 1 : 0;
+        root.placesSubTab = tab;
+        const newIdx = tab === "history" ? 1 : 0;
+        if (root.fullRepresentationItem && root.fullRepresentationItem.animateContent) {
+            root.fullRepresentationItem.animateContent("subtab", newIdx >= oldIdx ? 1 : -1);
+        }
     }
 
     function toggleViewMode() {
         root.viewMode = (root.viewMode === "grid") ? "list" : "grid";
         Plasmoid.configuration.viewMode = root.viewMode;
+        if (root.fullRepresentationItem && root.fullRepresentationItem.animateContent) {
+            root.fullRepresentationItem.animateContent("mode", 0);
+        }
+    }
+
+    onIsSearchingChanged: {
+        if (root.fullRepresentationItem && root.fullRepresentationItem.animateContent) {
+            if (root.isSearching) {
+                root.fullRepresentationItem.animateContent("pop", 1);
+            } else {
+                root.fullRepresentationItem.animateContent("slide", -1);
+            }
+        }
     }
 
     function launchFromModel(targetModel, rowIdx) {
@@ -388,6 +426,40 @@ PlasmoidItem {
             appContextMenu.popup(parentItem);
         }
 
+        ParallelAnimation {
+            id: contentTransitionAnim
+            NumberAnimation { target: contentStack; property: "slideOffsetX"; to: 0; duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation { target: contentStack; property: "slideOffsetY"; to: 0; duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { target: contentStack; property: "slideScale"; to: 1; duration: 190; easing.type: Easing.OutCubic }
+            NumberAnimation { target: contentStack; property: "slideOpacity"; to: 1; duration: 170; easing.type: Easing.OutCubic }
+        }
+
+        function animateContent(style, dir) {
+            contentTransitionAnim.stop();
+            if (style === "slide") {
+                contentStack.slideOffsetX = dir >= 0 ? 22 : -22;
+                contentStack.slideOffsetY = 0;
+                contentStack.slideScale = 1;
+                contentStack.slideOpacity = 0.35;
+            } else if (style === "subtab") {
+                contentStack.slideOffsetX = dir >= 0 ? 18 : -18;
+                contentStack.slideOffsetY = 0;
+                contentStack.slideScale = 1;
+                contentStack.slideOpacity = 0.55;
+            } else if (style === "mode") {
+                contentStack.slideOffsetX = 0;
+                contentStack.slideOffsetY = 4;
+                contentStack.slideScale = 0.95;
+                contentStack.slideOpacity = 0.4;
+            } else {
+                contentStack.slideOffsetX = 0;
+                contentStack.slideOffsetY = 10;
+                contentStack.slideScale = 0.97;
+                contentStack.slideOpacity = 0.35;
+            }
+            contentTransitionAnim.restart();
+        }
+
         // Main Split Row
         RowLayout {
             anchors.fill: parent
@@ -533,6 +605,20 @@ PlasmoidItem {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
 
+                        Rectangle {
+                            id: railIndicator
+                            x: 0
+                            y: root.activeRailItem ? root.activeRailItem.y : 0
+                            width: railCol.width
+                            height: root.activeRailItem ? root.activeRailItem.height : 0
+                            radius: 8
+                            color: Qt.rgba(1, 1, 1, 0.11)
+                            opacity: root.activeRailItem !== null ? 1 : 0
+                            Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                            Behavior on height { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        }
+
                         ColumnLayout {
                             id: railCol
                             width: railFlick.width
@@ -549,10 +635,18 @@ PlasmoidItem {
                                 Layout.preferredHeight: 30
                                 radius: 8
                                 color: active
-                                    ? Qt.rgba(1, 1, 1, 0.11)
+                                    ? "transparent"
                                     : (itemHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                                scale: itemPress.pressed ? 0.97 : 1.0
 
                                 Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+
+                                onActiveChanged: {
+                                    if (active) root.activeRailItem = this;
+                                    else if (root.activeRailItem === this) root.activeRailItem = null;
+                                }
+                                Component.onCompleted: if (active) root.activeRailItem = this;
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -566,6 +660,9 @@ PlasmoidItem {
                                         source: iconSource
                                         smooth: true
                                         opacity: active ? 1.0 : 0.72
+                                        scale: active ? 1.08 : 1.0
+                                        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                        Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                                     }
 
                                     Text {
@@ -577,12 +674,14 @@ PlasmoidItem {
                                         font.pixelSize: 13
                                         font.weight: active ? Font.Medium : Font.Normal
                                         color: active ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.68)
+                                        Behavior on color { ColorAnimation { duration: 120 } }
                                     }
                                 }
 
                                 HoverHandler { id: itemHover }
 
                                 MouseArea {
+                                    id: itemPress
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: parent.triggered()
@@ -872,8 +971,10 @@ PlasmoidItem {
                             color: viewToggleHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
                             border.width: 1
                             border.color: viewToggleHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.09)
+                            scale: viewTogglePress.pressed ? 0.94 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                             Kirigami.Icon {
                                 anchors.centerIn: parent
@@ -882,10 +983,13 @@ PlasmoidItem {
                                 source: root.viewMode === "grid" ? "view-list-symbolic" : "view-grid-symbolic"
                                 isMask: true
                                 color: Qt.rgba(1, 1, 1, 0.80)
+                                scale: viewToggleHover.hovered ? 1.08 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
                             }
 
                             HoverHandler { id: viewToggleHover }
                             MouseArea {
+                                id: viewTogglePress
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.toggleViewMode()
@@ -923,39 +1027,74 @@ PlasmoidItem {
                         }
 
                         // Sub-tab switch inside Places (Computer & Places | History)
-                        Row {
+                        Item {
                             visible: !root.isSearching && root.activeSection === "places"
-                            spacing: 4
+                            Layout.preferredWidth: placesSubRow.implicitWidth
+                            Layout.preferredHeight: 22
 
-                            Repeater {
-                                model: [
-                                    { id: "computer", label: "Computer" },
-                                    { id: "history", label: "History" }
-                                ]
-                                delegate: Rectangle {
-                                    readonly property bool sel: root.placesSubTab === modelData.id
-                                    height: 22
-                                    width: subLbl.implicitWidth + 16
-                                    radius: 11
-                                    color: sel ? Qt.rgba(1, 1, 1, 0.14) : (subHov.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
-                                    border.width: 1
-                                    border.color: sel ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.06)
+                            Rectangle {
+                                id: placesSubIndicator
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.activePlacesTabItem ? root.activePlacesTabItem.x : 0
+                                width: root.activePlacesTabItem ? root.activePlacesTabItem.width : 0
+                                height: 22
+                                radius: 11
+                                color: Qt.rgba(1, 1, 1, 0.14)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.18)
+                                opacity: root.activePlacesTabItem !== null ? 1 : 0
+                                Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                                Behavior on width { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            }
 
-                                    Text {
-                                        id: subLbl
-                                        anchors.centerIn: parent
-                                        text: modelData.label
-                                        textFormat: Text.PlainText
-                                        font.family: sel ? root.uiFont : root.regularUiFont
-                                        font.pixelSize: 11
-                                        color: sel ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.52)
-                                    }
+                            Row {
+                                id: placesSubRow
+                                spacing: 4
 
-                                    HoverHandler { id: subHov }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.placesSubTab = modelData.id
+                                Repeater {
+                                    model: [
+                                        { id: "computer", label: "Computer" },
+                                        { id: "history", label: "History" }
+                                    ]
+                                    delegate: Rectangle {
+                                        id: placesTabItem
+                                        readonly property bool sel: root.placesSubTab === modelData.id
+                                        height: 22
+                                        width: subLbl.implicitWidth + 16
+                                        radius: 11
+                                        color: subHov.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                                        border.width: 1
+                                        border.color: subHov.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                                        scale: subPress.pressed ? 0.96 : 1.0
+                                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                        Behavior on border.color { ColorAnimation { duration: 100 } }
+
+                                        onSelChanged: {
+                                            if (sel) root.activePlacesTabItem = this;
+                                            else if (root.activePlacesTabItem === this) root.activePlacesTabItem = null;
+                                        }
+                                        Component.onCompleted: if (sel) root.activePlacesTabItem = this;
+
+                                        Text {
+                                            id: subLbl
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            textFormat: Text.PlainText
+                                            font.family: sel ? root.uiFont : root.regularUiFont
+                                            font.pixelSize: 11
+                                            color: sel ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.52)
+                                            Behavior on color { ColorAnimation { duration: 110 } }
+                                        }
+
+                                        HoverHandler { id: subHov }
+                                        MouseArea {
+                                            id: subPress
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.selectPlacesSubTab(modelData.id)
+                                        }
                                     }
                                 }
                             }
@@ -966,8 +1105,18 @@ PlasmoidItem {
                     // CONTENT STACK: Search List | Places | App Grid | App List
                     // =========================================================
                     Item {
+                        id: contentStack
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        clip: true
+                        transformOrigin: Item.Center
+                        property real slideOffsetX: 0
+                        property real slideOffsetY: 0
+                        property real slideScale: 1
+                        property real slideOpacity: 1
+                        transform: Translate { x: contentStack.slideOffsetX; y: contentStack.slideOffsetY }
+                        scale: contentStack.slideScale
+                        opacity: contentStack.slideOpacity
 
                         // 1. SEARCH RESULTS VIEW
                         ListView {
@@ -992,6 +1141,29 @@ PlasmoidItem {
                                 height: 48
                                 radius: 12
                                 readonly property url appUrl: model.url || ""
+                                property real reveal: 0
+                                opacity: reveal
+                                transformOrigin: Item.Center
+                                transform: Translate {
+                                    y: (1 - searchTile.reveal) * 10
+                                    Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                                }
+                                scale: 0.97 + 0.03 * searchTile.reveal
+                                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+
+                                Timer {
+                                    id: searchRevealTimer
+                                    interval: Math.max(0, Math.min(index, 8)) * 18
+                                    onTriggered: searchTile.reveal = 1
+                                }
+                                Component.onCompleted: {
+                                    if (index >= 8) {
+                                        searchTile.reveal = 1;
+                                    } else {
+                                        searchRevealTimer.restart();
+                                    }
+                                }
                                 color: (searchItemHover.hovered || ListView.isCurrentItem)
                                     ? Qt.rgba(1, 1, 1, 0.10)
                                     : "transparent"
@@ -1297,8 +1469,11 @@ PlasmoidItem {
                                     color: tileHovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
                                     border.width: 1
                                     border.color: tileHovered ? Qt.rgba(1, 1, 1, 0.11) : "transparent"
+                                    scale: gridPress.pressed ? 0.96 : 1.0
+                                    transformOrigin: Item.Center
 
                                     Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1342,6 +1517,7 @@ PlasmoidItem {
                                     }
 
                                     MouseArea {
+                                        id: gridPress
                                         anchors.fill: parent
                                         enabled: !appGridView.canReorder
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
