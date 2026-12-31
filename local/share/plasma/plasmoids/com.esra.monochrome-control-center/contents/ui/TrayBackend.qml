@@ -53,7 +53,6 @@ Item {
     function cleanMnemonic(text) {
         const s = String(text || "");
         if (!s) return "";
-        // Preserve literal "__" and "&&", strip single accelerator markers
         return s
             .replace(/__/g, "\u0001")
             .replace(/_/g, "")
@@ -126,40 +125,43 @@ Item {
         return { service: raw, path: "/StatusNotifierItem" };
     }
 
-    function activateItem(dataEngineSource) {
+    // Parenthesized D-Bus signatures ensure Plasma's DBusConnection marshals
+    // arguments even when Electron/Chromium apps export empty Introspect XML.
+    function callSniAction(dataEngineSource, memberName) {
         const ep = parseSource(dataEngineSource);
         if (!ep.service || !ep.path) return;
-        DBus.SessionBus.asyncCall({
+        const r = DBus.SessionBus.asyncCall({
             service: ep.service,
             path: ep.path,
             iface: "org.kde.StatusNotifierItem",
-            member: "Activate",
-            arguments: [new DBus.int32(0), new DBus.int32(0)]
+            member: memberName,
+            signature: "(ii)",
+            arguments: [0, 0]
         });
+        r.finished.connect(function() {
+            if (r.isError) {
+                DBus.SessionBus.asyncCall({
+                    service: ep.service,
+                    path: ep.path,
+                    iface: "org.freedesktop.StatusNotifierItem",
+                    member: memberName,
+                    signature: "(ii)",
+                    arguments: [0, 0]
+                });
+            }
+        });
+    }
+
+    function activateItem(dataEngineSource) {
+        callSniAction(dataEngineSource, "Activate");
     }
 
     function secondaryActivateItem(dataEngineSource) {
-        const ep = parseSource(dataEngineSource);
-        if (!ep.service || !ep.path) return;
-        DBus.SessionBus.asyncCall({
-            service: ep.service,
-            path: ep.path,
-            iface: "org.kde.StatusNotifierItem",
-            member: "SecondaryActivate",
-            arguments: [new DBus.int32(0), new DBus.int32(0)]
-        });
+        callSniAction(dataEngineSource, "SecondaryActivate");
     }
 
     function openNativeContextMenu(dataEngineSource) {
-        const ep = parseSource(dataEngineSource);
-        if (!ep.service || !ep.path) return;
-        DBus.SessionBus.asyncCall({
-            service: ep.service,
-            path: ep.path,
-            iface: "org.kde.StatusNotifierItem",
-            member: "ContextMenu",
-            arguments: [new DBus.int32(0), new DBus.int32(0)]
-        });
+        callSniAction(dataEngineSource, "ContextMenu");
     }
 
     function parseMenuChildren(rawChildren) {
@@ -213,7 +215,6 @@ Item {
                 children: children
             });
         }
-        // Trim trailing separator
         while (out.length > 0 && out[out.length - 1].isSeparator) {
             out.pop();
         }
@@ -240,6 +241,89 @@ Item {
         menuPathStack = next;
     }
 
+    function fetchDbusMenuLayout(seq, svc, mp) {
+        backend.menuObjectPath = mp;
+
+        // Notify app before reading layout so lazy menus (Steam, Electron) populate
+        const aboutReply = DBus.SessionBus.asyncCall({
+            service: svc,
+            path: mp,
+            iface: "com.canonical.dbusmenu",
+            member: "AboutToShow",
+            signature: "(i)",
+            arguments: [0]
+        });
+
+        const fetchLayout = function() {
+            if (seq !== backend.menuRequestSeq) return;
+            const layoutReply = DBus.SessionBus.asyncCall({
+                service: svc,
+                path: mp,
+                iface: "com.canonical.dbusmenu",
+                member: "GetLayout",
+                signature: "(iias)",
+                arguments: [
+                    0,
+                    3,
+                    ["label", "enabled", "visible", "type", "children-display", "toggle-type", "toggle-state", "icon-name"]
+                ]
+            });
+
+            layoutReply.finished.connect(function() {
+                if (seq !== backend.menuRequestSeq) return;
+                backend.menuLoading = false;
+                if (layoutReply.isError) {
+                    backend.menuError = "Could not load app menu";
+                    return;
+                }
+                const vals = layoutReply.values;
+                const rootNode = (vals && vals.length >= 2) ? vals[1] : null;
+                const rawChildren = (rootNode && rootNode.length >= 3) ? rootNode[2] : [];
+                const parsed = backend.parseMenuChildren(rawChildren);
+                backend.menuRootItems = parsed;
+                if (parsed.length === 0) {
+                    backend.menuError = "No menu actions available";
+                }
+            });
+        };
+
+        aboutReply.finished.connect(fetchLayout);
+    }
+
+    function queryMenuPath(seq, ep, dataEngineSource, ifaceIndex) {
+        const ifaces = ["org.kde.StatusNotifierItem", "org.freedesktop.StatusNotifierItem"];
+        if (ifaceIndex >= ifaces.length) {
+            backend.menuLoading = false;
+            backend.menuError = "App menu unavailable";
+            backend.openNativeContextMenu(dataEngineSource);
+            return;
+        }
+        const propReply = DBus.SessionBus.asyncCall({
+            service: ep.service,
+            path: ep.path,
+            iface: "org.freedesktop.DBus.Properties",
+            member: "Get",
+            signature: "(ss)",
+            arguments: [ifaces[ifaceIndex], "Menu"]
+        });
+
+        propReply.finished.connect(function() {
+            if (seq !== backend.menuRequestSeq) return;
+            if (propReply.isError) {
+                backend.queryMenuPath(seq, ep, dataEngineSource, ifaceIndex + 1);
+                return;
+            }
+            const mp = String(backend.unwrapDbus(propReply.value) || "").trim();
+            if (!mp || mp.indexOf("/") !== 0 || mp === "/NO_DBUSMENU") {
+                backend.menuLoading = false;
+                backend.menuError = "This app uses its own window menu";
+                backend.openNativeContextMenu(dataEngineSource);
+                return;
+            }
+            backend.fetchDbusMenuLayout(seq, ep.service, mp);
+        });
+    }
+
     function openAppMenu(appKey, title, iconSource, dataEngineSource) {
         const ep = parseSource(dataEngineSource);
         menuRequestSeq++;
@@ -262,78 +346,7 @@ Item {
             return;
         }
 
-        const propReply = DBus.SessionBus.asyncCall({
-            service: ep.service,
-            path: ep.path,
-            iface: "org.freedesktop.DBus.Properties",
-            member: "Get",
-            arguments: [
-                new DBus.string("org.kde.StatusNotifierItem"),
-                new DBus.string("Menu")
-            ]
-        });
-
-        propReply.finished.connect(function() {
-            if (seq !== backend.menuRequestSeq) return;
-            if (propReply.isError) {
-                backend.menuLoading = false;
-                backend.menuError = "App menu unavailable";
-                backend.openNativeContextMenu(dataEngineSource);
-                return;
-            }
-            const mp = String(backend.unwrapDbus(propReply.value) || "").trim();
-            if (!mp || mp.indexOf("/") !== 0 || mp === "/NO_DBUSMENU") {
-                backend.menuLoading = false;
-                backend.menuError = "This app uses its own window menu";
-                backend.openNativeContextMenu(dataEngineSource);
-                return;
-            }
-
-            backend.menuObjectPath = mp;
-
-            // Notify app before reading layout so lazy menus (Steam, Electron) populate
-            const aboutReply = DBus.SessionBus.asyncCall({
-                service: ep.service,
-                path: mp,
-                iface: "com.canonical.dbusmenu",
-                member: "AboutToShow",
-                arguments: [new DBus.int32(0)]
-            });
-
-            const fetchLayout = function() {
-                if (seq !== backend.menuRequestSeq) return;
-                const layoutReply = DBus.SessionBus.asyncCall({
-                    service: ep.service,
-                    path: mp,
-                    iface: "com.canonical.dbusmenu",
-                    member: "GetLayout",
-                    arguments: [
-                        new DBus.int32(0),
-                        new DBus.int32(3),
-                        ["label", "enabled", "visible", "type", "children-display", "toggle-type", "toggle-state", "icon-name"]
-                    ]
-                });
-
-                layoutReply.finished.connect(function() {
-                    if (seq !== backend.menuRequestSeq) return;
-                    backend.menuLoading = false;
-                    if (layoutReply.isError) {
-                        backend.menuError = "Could not load app menu";
-                        return;
-                    }
-                    const vals = layoutReply.values;
-                    const rootNode = (vals && vals.length >= 2) ? vals[1] : null;
-                    const rawChildren = (rootNode && rootNode.length >= 3) ? rootNode[2] : [];
-                    const parsed = backend.parseMenuChildren(rawChildren);
-                    backend.menuRootItems = parsed;
-                    if (parsed.length === 0) {
-                        backend.menuError = "No menu actions available";
-                    }
-                });
-            };
-
-            aboutReply.finished.connect(fetchLayout);
-        });
+        queryMenuPath(seq, ep, dataEngineSource, 0);
     }
 
     function triggerMenuItem(itemId) {
@@ -343,11 +356,12 @@ Item {
             path: menuObjectPath,
             iface: "com.canonical.dbusmenu",
             member: "Event",
+            signature: "(isvu)",
             arguments: [
-                new DBus.int32(Number(itemId)),
-                new DBus.string("clicked"),
+                Number(itemId),
+                "clicked",
                 new DBus.variant(0),
-                new DBus.uint32(Math.floor(Date.now() / 1000))
+                Math.floor(Date.now() / 1000)
             ]
         });
     }
@@ -372,7 +386,8 @@ Item {
                 path: "/",
                 iface: "org.kde.Spectacle",
                 member: method,
-                arguments: [new DBus.int32(-1)]
+                signature: "(i)",
+                arguments: [-1]
             });
         }
     }

@@ -16,6 +16,9 @@ import org.kde.plasma.networkmanagement as PlasmaNM
 PlasmoidItem {
     id: root
 
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     // Configuration bindings
     readonly property int cfgPopupWidth: Plasmoid.configuration.popupWidth !== undefined ? Plasmoid.configuration.popupWidth : 350
     readonly property bool cfgShowSpeed: Plasmoid.configuration.showSpeed !== false
@@ -156,22 +159,6 @@ PlasmoidItem {
         Layout.maximumHeight: 540
 
         // Minimal borderless translucent hover hint (matches Monochrome Launcher)
-        component MiniTip: QQC2.ToolTip {
-            id: tipControl
-            delay: 400
-            horizontalPadding: 7
-            verticalPadding: 3
-            contentItem: Text {
-                text: tipControl.text
-                font.family: root.regularUiFont
-                font.pixelSize: 11
-                color: Qt.rgba(1, 1, 1, 0.88)
-            }
-            background: Rectangle {
-                radius: 6
-                color: Qt.rgba(0, 0, 0, 0.42)
-            }
-        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -287,10 +274,6 @@ PlasmoidItem {
                             onClicked: handler.requestScan()
                         }
 
-                        MiniTip {
-                            visible: scanHover.hovered
-                            text: handler.scanning ? "Scanning..." : "Scan Wi-Fi"
-                        }
                     }
 
                     // Open System Settings -> Wi-Fi & Networking (circular glass)
@@ -326,10 +309,6 @@ PlasmoidItem {
                             }
                         }
 
-                        MiniTip {
-                            visible: cfgHover.hovered
-                            text: "Network Settings"
-                        }
                     }
                 }
 

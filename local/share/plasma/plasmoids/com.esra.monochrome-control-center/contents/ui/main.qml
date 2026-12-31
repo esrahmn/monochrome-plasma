@@ -36,6 +36,9 @@ import "ToastOwner.js" as ToastOwner
 PlasmoidItem {
     id: root
 
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     // Configuration
     readonly property int cfgIconSize: Plasmoid.configuration.iconSize !== undefined ? Plasmoid.configuration.iconSize : 25
     readonly property string cfgWheelAction: Plasmoid.configuration.wheelAction || "volume"
@@ -69,7 +72,7 @@ PlasmoidItem {
     readonly property bool cfgShowToasts: Plasmoid.configuration.showToasts !== false
     readonly property int cfgToastTimeoutSec: Plasmoid.configuration.toastTimeoutSec !== undefined ? Plasmoid.configuration.toastTimeoutSec : 5
 
-    // Navigation state: "home" | "audio" | "bt" | "notif" | "clip" | "apps" | "app-menu"
+    // Navigation state: "home" | "audio" | "bt" | "power" | "notif" | "clip" | "apps" | "app-menu"
     property string currentView: "home"
     property string btBusyAddress: ""
     property string btErrorAddress: ""
@@ -140,10 +143,8 @@ PlasmoidItem {
             path: pth,
             iface: "org.freedesktop.DBus.Properties",
             member: "Get",
-            arguments: [
-                new DBus.string("org.kde.StatusNotifierItem"),
-                new DBus.string("Id")
-            ]
+            signature: "(ss)",
+            arguments: ["org.kde.StatusNotifierItem", "Id"]
         });
         idReply.finished.connect(function() {
             if (idReply.error.isValid) return;
@@ -164,10 +165,8 @@ PlasmoidItem {
                 path: pth,
                 iface: "org.freedesktop.DBus.Properties",
                 member: "Get",
-                arguments: [
-                    new DBus.string("org.kde.StatusNotifierItem"),
-                    new DBus.string("IconName")
-                ]
+                signature: "(ss)",
+                arguments: ["org.kde.StatusNotifierItem", "IconName"]
             });
             iconReply.finished.connect(function() {
                 if (iconReply.error.isValid) return;
@@ -192,10 +191,8 @@ PlasmoidItem {
             path: "/StatusNotifierWatcher",
             iface: "org.freedesktop.DBus.Properties",
             member: "Get",
-            arguments: [
-                new DBus.string("org.kde.StatusNotifierWatcher"),
-                new DBus.string("RegisteredStatusNotifierItems")
-            ]
+            signature: "(ss)",
+            arguments: ["org.kde.StatusNotifierWatcher", "RegisteredStatusNotifierItems"]
         });
         reply.finished.connect(function() {
             if (reply.error.isValid) return;
@@ -215,7 +212,8 @@ PlasmoidItem {
             path: pth,
             iface: "org.kde.StatusNotifierItem",
             member: "Activate",
-            arguments: [new DBus.int32(0), new DBus.int32(0)]
+            signature: "(ii)",
+            arguments: [0, 0]
         });
         reply.finished.connect(function() {
             if (reply.error.isValid) {
@@ -329,6 +327,10 @@ PlasmoidItem {
 
     BatteryControl.BatteryControlModel {
         id: batteryModel
+    }
+
+    BatteryMonitor.InhibitionControl {
+        id: inhibitionControl
     }
 
     property double dndNowMs: Date.now()
@@ -489,6 +491,17 @@ PlasmoidItem {
         return raw || "notifications";
     }
 
+    function resolveToastIconSource(itemModel) {
+        const namedIcon = resolveToastIcon(itemModel);
+        // Notifications with only an image hint (avatars, Chromium/Electron
+        // notification icons) have no iconName role. Reuse that image as the
+        // header icon instead of showing it as a large content preview.
+        if (namedIcon === "notifications" && itemModel.image) {
+            return itemModel.image;
+        }
+        return namedIcon;
+    }
+
     function resolveModelIndex(modelObj, fallbackRow, persistentIdx) {
         if (!modelObj) return null;
         if (persistentIdx && persistentIdx.valid) {
@@ -579,8 +592,8 @@ PlasmoidItem {
             backgroundHints: PlasmaCore.Window.StandardBackground
             flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
 
-            readonly property int targetWidth: Math.max(408, Math.ceil(toastContent.implicitWidth + leftPadding + rightPadding))
-            readonly property int targetHeight: Math.max(88, Math.ceil(toastContent.implicitHeight + topPadding + bottomPadding))
+            readonly property int targetWidth: Math.ceil(toastContent.implicitWidth + leftPadding + rightPadding)
+            readonly property int targetHeight: Math.max(72, Math.ceil(toastContent.implicitHeight + topPadding + bottomPadding))
 
             width: targetWidth
             height: targetHeight
@@ -633,14 +646,60 @@ PlasmoidItem {
 
             mainItem: Item {
                 id: toastContent
-                implicitWidth: 396
-                implicitHeight: toastCol.implicitHeight + 20
 
                 readonly property string appLabel: model.applicationName || "Notification"
                 readonly property string summaryText: root.cleanNotifText(model.summary)
                 readonly property string bodyText: root.cleanNotifText(model.body)
                 readonly property bool duplicateSummary: summaryText.length > 0
                     && summaryText.toLowerCase() === appLabel.toLowerCase()
+                readonly property bool hasVisibleAppLabel: !duplicateSummary && appLabel.length > 0
+                readonly property bool hasActions: (model.actionNames || []).length > 0
+                readonly property int toastDurationMs: model.timeout > 0
+                    ? model.timeout
+                    : Math.max(0, root.cfgToastTimeoutSec * 1000)
+                readonly property bool timedToast: !toastWin.isCritical
+                    && model.timeout !== 0
+                    && toastDurationMs > 0
+                property real timeoutProgress: 1.0
+
+                TextMetrics {
+                    id: appLabelMetrics
+                    font.family: root.uiFont
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    text: toastContent.hasVisibleAppLabel ? toastContent.appLabel : ""
+                }
+
+                TextMetrics {
+                    id: summaryMetrics
+                    font.family: root.uiFont
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                    text: toastContent.summaryText
+                }
+
+                TextMetrics {
+                    id: bodyMetrics
+                    font.family: root.regularUiFont
+                    font.pixelSize: 13
+                    text: toastContent.bodyText.replace(/\n/g, " ")
+                }
+
+                readonly property real naturalTextWidth: Math.ceil(Math.max(
+                    summaryText.length > 0 ? summaryMetrics.advanceWidth : 0,
+                    bodyText.length > 0 ? bodyMetrics.advanceWidth : 0,
+                    hasVisibleAppLabel ? appLabelMetrics.advanceWidth : 0
+                ))
+                readonly property real compactWidth: {
+                    const chrome = 24 + 42 + 24 + 28;
+                    let w = chrome + Math.max(0, naturalTextWidth);
+                    if (hasActions) w = Math.max(w, 340);
+                    if (previewUrl.length > 0) w = Math.max(w, 400);
+                    return Math.max(300, Math.min(400, w));
+                }
+
+                implicitWidth: compactWidth
+                implicitHeight: toastCol.implicitHeight + 24
 
                 readonly property string urlImageSource: root.extractImageUrl(model.urls)
                 readonly property bool isClipboardScreenshot: urlImageSource.length === 0
@@ -718,23 +777,14 @@ PlasmoidItem {
                     }
                 }
 
-                Kirigami.Icon {
-                    id: toastPreviewProbe
-                    visible: false
-                    width: 1
-                    height: 1
-                    source: toastContent.previewUrl.length === 0 ? (model.image || "") : ""
-                }
-
                 ColumnLayout {
                     id: toastCol
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    anchors.topMargin: 10
-                    anchors.bottomMargin: 10
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.topMargin: 12
                     spacing: 10
 
                     RowLayout {
@@ -743,37 +793,39 @@ PlasmoidItem {
 
                         // App icon in dark translucent circle
                         Rectangle {
-                            Layout.preferredWidth: 40
-                            Layout.preferredHeight: 40
+                            Layout.preferredWidth: 42
+                            Layout.preferredHeight: 42
                             Layout.alignment: Qt.AlignTop
-                            radius: 20
+                            radius: 21
                             color: Qt.rgba(1, 1, 1, 0.09)
                             border.width: 1
                             border.color: Qt.rgba(1, 1, 1, 0.14)
 
                             Kirigami.Icon {
-                                readonly property string resolvedIcon: root.resolveToastIcon(toastWin.model)
+                                readonly property var resolvedIconSource: root.resolveToastIconSource(toastWin.model)
+                                readonly property bool namedIcon: typeof resolvedIconSource === "string"
                                 anchors.centerIn: parent
-                                width: 22
-                                height: 22
+                                width: 24
+                                height: 24
                                 roundToIconSize: false
                                 smooth: true
-                                source: resolvedIcon
+                                source: resolvedIconSource
                                 fallback: "notifications"
-                                isMask: resolvedIcon.indexOf("-symbolic") !== -1
-                                    || resolvedIcon === "notifications"
-                                    || resolvedIcon === "network-wireless-disconnected"
-                                    || resolvedIcon === "quickopen"
+                                isMask: namedIcon && (resolvedIconSource.indexOf("-symbolic") !== -1
+                                    || resolvedIconSource === "notifications"
+                                    || resolvedIconSource === "network-wireless-disconnected"
+                                    || resolvedIconSource === "quickopen")
                                 color: "#ffffff"
                             }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 3
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 4
 
                             Text {
-                                visible: !toastContent.duplicateSummary
+                                visible: toastContent.hasVisibleAppLabel
                                 Layout.fillWidth: true
                                 text: toastContent.appLabel
                                 textFormat: Text.PlainText
@@ -791,7 +843,7 @@ PlasmoidItem {
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 font.family: root.uiFont
-                                font.pixelSize: 14
+                                font.pixelSize: 15
                                 font.weight: Font.DemiBold
                                 color: "#ffffff"
                             }
@@ -814,7 +866,7 @@ PlasmoidItem {
                         Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            Layout.alignment: Qt.AlignTop
+                            Layout.alignment: Qt.AlignVCenter
                             z: 2
 
                             Rectangle {
@@ -850,14 +902,15 @@ PlasmoidItem {
                         }
                     }
 
-                    // Rounded image preview for saved files (model.urls), clipboard screenshots, or image-data hints
+                    // Rounded image preview for saved files (model.urls) or clipboard screenshots.
+                    // Notification image hints are icons/avatars and stay in the header instead.
                     Loader {
                         id: toastPreviewLoader
-                        active: toastContent.previewUrl.length > 0 || toastPreviewProbe.valid
+                        active: toastContent.previewUrl.length > 0
                         visible: active
                         Layout.fillWidth: true
                         Layout.preferredHeight: active ? 212 : 0
-                        sourceComponent: toastContent.previewUrl.length > 0 ? toastUrlPreviewComp : toastHintPreviewComp
+                        sourceComponent: toastUrlPreviewComp
 
                         Component {
                             id: toastUrlPreviewComp
@@ -918,51 +971,13 @@ PlasmoidItem {
                             }
                         }
 
-                        Component {
-                            id: toastHintPreviewComp
-                            Item {
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: 11
-                                    color: Qt.rgba(0, 0, 0, 0.28)
-                                    border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.12)
-                                }
-
-                                Kirigami.Icon {
-                                    id: toastPreviewIcon
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    source: toastWin.model.image || ""
-                                    roundToIconSize: false
-                                    smooth: true
-                                    visible: false
-                                }
-
-                                Rectangle {
-                                    id: toastPreviewMask
-                                    anchors.fill: toastPreviewIcon
-                                    radius: 9
-                                    visible: false
-                                    layer.enabled: true
-                                }
-
-                                MultiEffect {
-                                    anchors.fill: toastPreviewIcon
-                                    source: toastPreviewIcon
-                                    maskEnabled: true
-                                    maskSource: toastPreviewMask
-                                    visible: toastPreviewIcon.valid
-                                }
-                            }
-                        }
                     }
 
                     // Action buttons (dark translucent pills, only when notification defines actions)
                     RowLayout {
-                        visible: (model.actionNames || []).length > 0
+                        visible: toastContent.hasActions
                         Layout.fillWidth: true
-                        Layout.leftMargin: toastPreviewLoader.active ? 0 : 52
+                        Layout.leftMargin: toastPreviewLoader.active ? 0 : 54
                         spacing: 8
 
                         Repeater {
@@ -1019,6 +1034,41 @@ PlasmoidItem {
                             }
                         }
                     }
+                }
+
+                // Subtle timeout progress line
+                Rectangle {
+                    id: toastProgressTrack
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    anchors.bottomMargin: 3
+                    height: 2
+                    radius: 1
+                    visible: toastContent.timedToast && toastWin.visible
+                    color: Qt.rgba(1, 1, 1, 0.08)
+
+                    Rectangle {
+                        height: parent.height
+                        width: Math.max(0, parent.width * toastContent.timeoutProgress)
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.42)
+                    }
+                }
+
+                NumberAnimation {
+                    id: toastProgressAnim
+                    target: toastContent
+                    property: "timeoutProgress"
+                    from: 1.0
+                    to: 0.0
+                    duration: Math.max(1, toastContent.toastDurationMs)
+                    running: toastWin.visible
+                        && !toastHover.hovered
+                        && !toastDrag.active
+                        && toastContent.timedToast
                 }
             }
         }
@@ -1398,27 +1448,6 @@ PlasmoidItem {
                             }
                         }
 
-                        QQC2.ToolTip {
-                            id: pinnedTip
-                            visible: pinItemHover.hovered
-                            delay: 420
-                            horizontalPadding: 7
-                            verticalPadding: 3
-                            text: pinnedSlot.appTitle
-                            contentItem: Text {
-                                text: pinnedTip.text
-                                textFormat: Text.PlainText
-                                font.family: root.regularUiFont
-                                font.pixelSize: 11
-                                color: Qt.rgba(1, 1, 1, 0.90)
-                            }
-                            background: Rectangle {
-                                radius: 6
-                                color: Qt.rgba(0, 0, 0, 0.56)
-                                border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.14)
-                            }
-                        }
                     }
                 }
             }
@@ -1490,27 +1519,6 @@ PlasmoidItem {
                     onClicked: root.stopRecording()
                 }
 
-                QQC2.ToolTip {
-                    id: recTip
-                    visible: recHover.hovered
-                    delay: 350
-                    horizontalPadding: 7
-                    verticalPadding: 3
-                    text: root.recordingLabel + " · Click to stop"
-                    contentItem: Text {
-                        text: recTip.text
-                        textFormat: Text.PlainText
-                        font.family: root.regularUiFont
-                        font.pixelSize: 11
-                        color: Qt.rgba(1, 1, 1, 0.90)
-                    }
-                    background: Rectangle {
-                        radius: 6
-                        color: Qt.rgba(0, 0, 0, 0.56)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
-                    }
-                }
             }
 
             // Control Center 2-Toggle Top Bar Icon
@@ -1652,22 +1660,6 @@ PlasmoidItem {
         }
 
         // Minimal translucent hover tooltip
-        component MiniTip: QQC2.ToolTip {
-            id: tipControl
-            delay: 420
-            horizontalPadding: 7
-            verticalPadding: 3
-            contentItem: Text {
-                text: tipControl.text
-                font.family: root.regularUiFont
-                font.pixelSize: 11
-                color: Qt.rgba(1, 1, 1, 0.90)
-            }
-            background: Rectangle {
-                radius: 6
-                color: Qt.rgba(0, 0, 0, 0.52)
-            }
-        }
 
         // Thick Mac-style Pill Slider with dark translucent grey fill (never bright white)
         component MonoThickSlider: Item {
@@ -1750,10 +1742,6 @@ PlasmoidItem {
                         onClicked: sliderRoot.iconClicked()
                     }
 
-                    MiniTip {
-                        visible: iconHover.hovered && sliderRoot.iconTip.length > 0
-                        text: sliderRoot.iconTip
-                    }
                 }
             }
 
@@ -1907,10 +1895,6 @@ PlasmoidItem {
                 }
             }
 
-            MiniTip {
-                visible: rowHover.hovered && rowRoot.tooltipText.length > 0
-                text: rowRoot.tooltipText
-            }
         }
 
         // Circular Translucent Icon Button (sub-view headers & dismiss)
@@ -1954,10 +1938,6 @@ PlasmoidItem {
                 onClicked: cBtn.clicked()
             }
 
-            MiniTip {
-                visible: cHover.hovered && cBtn.tip.length > 0
-                text: cBtn.tip
-            }
         }
 
         // Dark Translucent Switch
@@ -2009,11 +1989,13 @@ PlasmoidItem {
                     ? audioView.implicitHeight
                     : (root.currentView === "bt"
                         ? btView.implicitHeight
-                        : (root.currentView === "notif"
-                            ? notifView.implicitHeight
-                            : (root.currentView === "clip"
-                                ? clipView.implicitHeight
-                                : trayAppsView.implicitHeight))))
+                        : (root.currentView === "power"
+                            ? powerView.implicitHeight
+                            : (root.currentView === "notif"
+                                ? notifView.implicitHeight
+                                : (root.currentView === "clip"
+                                    ? clipView.implicitHeight
+                                    : trayAppsView.implicitHeight)))))
 
             // -----------------------------------------------------------------
             // VIEW 1: HOME (Style 1 - Mac Modular Asymmetric Grid)
@@ -2087,8 +2069,10 @@ PlasmoidItem {
                                 iconSize: 22
                                 title: "Power"
                                 subtitle: root.powerSubtext
-                                tooltipText: "Click to cycle profile, right-click for settings"
+                                tooltipText: "Click to cycle profile, arrow for battery, right-click for settings"
+                                showChevron: true
                                 onClicked: root.cyclePowerProfile()
+                                onChevronClicked: root.currentView = "power"
                                 onSecondaryClicked: KCM.KCMLauncher.openSystemSettings("kcm_powerdevilprofilesconfig")
                             }
                         }
@@ -2189,10 +2173,6 @@ PlasmoidItem {
                                 }
                             }
 
-                            MiniTip {
-                                visible: dndHover.hovered
-                                text: "Toggle Do Not Disturb, right-click for settings"
-                            }
                         }
 
                         // Bottom Right: Twin Square Shortcuts (Notif & Clip)
@@ -2486,12 +2466,6 @@ PlasmoidItem {
                             }
                         }
 
-                        MiniTip {
-                            visible: recTileHover.hovered
-                            text: root.recordingActive
-                                ? "Click to stop recording"
-                                : "Record " + root.recordModeLabel.toLowerCase() + ", right-click for Spectacle"
-                        }
                     }
                 }
 
@@ -2634,10 +2608,6 @@ PlasmoidItem {
                                     onClicked: root.currentView = "audio"
                                 }
 
-                                MiniTip {
-                                    visible: soundDrillHover.hovered
-                                    text: "Audio devices & app mixer"
-                                }
                             }
                         }
 
@@ -3806,6 +3776,25 @@ PlasmoidItem {
                     trayBackend.clearMenuState();
                     root.currentView = "apps";
                 }
+                onClosePopup: root.expanded = false
+            }
+
+            // -----------------------------------------------------------------
+            // VIEW 8: POWER & BATTERY (Modular Component)
+            // -----------------------------------------------------------------
+            PowerView {
+                id: powerView
+                visible: root.currentView === "power"
+                anchors.fill: parent
+                batteryControl: batteryModel
+                profilesControl: powerProfiles
+                inhibition: inhibitionControl
+                uiFont: root.uiFont
+                regularUiFont: root.regularUiFont
+                moduleRadius: root.cfgModuleRadius
+                moduleOpacity: root.cfgModuleOpacity
+                activeFillOpacity: root.cfgActiveFillOpacity
+                onBackToHome: root.currentView = "home"
                 onClosePopup: root.expanded = false
             }
         }

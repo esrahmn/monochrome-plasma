@@ -21,22 +21,6 @@ Item {
 
     implicitHeight: showingMenu ? menuPage.implicitHeight : appsPage.implicitHeight
 
-    component MiniTip: QQC2.ToolTip {
-        id: tipControl
-        delay: 420
-        horizontalPadding: 7
-        verticalPadding: 3
-        contentItem: Text {
-            text: tipControl.text
-            font.family: trayView.regularUiFont
-            font.pixelSize: 11
-            color: Qt.rgba(1, 1, 1, 0.90)
-        }
-        background: Rectangle {
-            radius: 6
-            color: Qt.rgba(0, 0, 0, 0.56)
-        }
-    }
 
     component CircleActionBtn: Item {
         id: cBtn
@@ -80,10 +64,6 @@ Item {
             onClicked: cBtn.clicked()
         }
 
-        MiniTip {
-            visible: cHover.hovered && cBtn.tip.length > 0
-            text: cBtn.tip
-        }
     }
 
     // =========================================================================

@@ -15,6 +15,9 @@ import org.kde.plasma.private.mpris as Mpris
 PlasmoidItem {
     id: root
 
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     Mpris.Mpris2Model {
         id: mprisModel
         onCurrentPlayerChanged: autoSelectTimer.restart()

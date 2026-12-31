@@ -22,6 +22,9 @@ import org.kde.plasma.private.sessions as Sessions
 PlasmoidItem {
     id: root
 
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     // Active rail selection:
     //   "pinned"   -> favoritesModel
     //   "all"      -> rootModel's "All Applications" submodel
@@ -263,22 +266,6 @@ PlasmoidItem {
         }
 
         // Minimal borderless translucent hover hint
-        component MiniTip: QQC2.ToolTip {
-            id: tipControl
-            delay: 400
-            horizontalPadding: 7
-            verticalPadding: 3
-            contentItem: Text {
-                text: tipControl.text
-                font.family: root.regularUiFont
-                font.pixelSize: 11
-                color: Qt.rgba(1, 1, 1, 0.88)
-            }
-            background: Rectangle {
-                radius: 6
-                color: Qt.rgba(0, 0, 0, 0.42)
-            }
-        }
 
         // Native Plasma context menu for right-click Pin/Unpin + Desktop actions
         PlasmaComponents3.Menu {
@@ -492,10 +479,6 @@ PlasmoidItem {
                             }
                         }
 
-                        MiniTip {
-                            visible: userHover.hovered
-                            text: "Configure User Account"
-                        }
                     }
 
                     // Hairline below profile
@@ -679,10 +662,6 @@ PlasmoidItem {
                                 onClicked: parent.triggered()
                             }
 
-                            MiniTip {
-                                visible: pHover.hovered && tipText.length > 0 && !highlighted
-                                text: tipText
-                            }
                         }
 
                         PowerBtn {
@@ -879,10 +858,6 @@ PlasmoidItem {
                                 onClicked: root.toggleViewMode()
                             }
 
-                            MiniTip {
-                                visible: viewToggleHover.hovered
-                                text: root.viewMode === "grid" ? "Switch to List View" : "Switch to Grid View"
-                            }
                         }
                     }
 

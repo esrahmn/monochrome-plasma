@@ -17,6 +17,9 @@ import org.kde.plasma.clock as PlasmaClock
 PlasmoidItem {
     id: root
 
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     // Configuration
     readonly property bool cfgUse24h: Plasmoid.configuration.use24hFormat !== false
     readonly property bool cfgShowSecondsBar: Plasmoid.configuration.showSecondsBar === true

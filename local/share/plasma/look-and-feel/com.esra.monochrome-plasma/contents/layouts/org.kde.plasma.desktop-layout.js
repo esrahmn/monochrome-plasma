@@ -33,14 +33,6 @@ top.addWidget("org.kde.plasma.marginsseparator");
 
 top.addWidget("com.esra.monochrome-network");
 
-var tray = top.addWidget("org.kde.plasma.systemtray");
-tray.currentConfigGroup = ["General"];
-tray.writeConfig("scaleIconsToFit", true);
-tray.writeConfig("showAllItems", true);
-tray.writeConfig("extraItems", "");
-tray.writeConfig("hiddenItems", "");
-tray.reloadConfig();
-
 top.addWidget("com.esra.monochrome-control-center");
 
 top.addWidget("org.kde.plasma.marginsseparator");
