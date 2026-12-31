@@ -98,6 +98,11 @@ PlasmoidItem {
     readonly property string artistName: player ? (player.artist || player.identity || "") : ""
     readonly property string albumName: player ? (player.album || "") : ""
     readonly property string artUrl: player ? (player.artUrl || "") : ""
+    readonly property string trackKey: root.currentPlayerActive
+        ? (root.trackTitle + "|" + root.artUrl + "|" + (root.player ? (root.player.identity || "") : ""))
+        : ""
+    property int trackRevealToken: 0
+    onTrackKeyChanged: root.trackRevealToken++
     readonly property real trackLengthUs: player && player.length > 0 ? player.length : 0
     readonly property real trackPosUs: player && player.position > 0 ? Math.min(player.position, trackLengthUs || player.position) : 0
     readonly property real progressRatio: trackLengthUs > 0 ? Math.max(0.0, Math.min(1.0, trackPosUs / trackLengthUs)) : 0.0
@@ -180,6 +185,20 @@ PlasmoidItem {
         readonly property int targetWidth: root.hasPlayer
             ? Math.min(root.cfgPillMaxWidth, Math.max(root.cfgPillMinWidth, Math.ceil(pillRow.implicitWidth) + 18))
             : 0
+        property real trackReveal: 1
+        property bool trackRevealAnimating: false
+
+        Connections {
+            target: root
+            function onTrackRevealTokenChanged() {
+                compactRoot.trackRevealAnimating = false;
+                compactRoot.trackReveal = 0;
+                Qt.callLater(function() {
+                    compactRoot.trackRevealAnimating = true;
+                    compactRoot.trackReveal = 1;
+                });
+            }
+        }
 
         Layout.minimumWidth: targetWidth
         Layout.preferredWidth: targetWidth
@@ -259,6 +278,24 @@ PlasmoidItem {
                     Layout.preferredWidth: 18
                     Layout.preferredHeight: 18
                     Layout.alignment: Qt.AlignVCenter
+                    opacity: compactRoot.trackReveal
+                    scale: 0.9 + 0.1 * compactRoot.trackReveal
+                    transformOrigin: Item.Center
+                    transform: Translate {
+                        y: (1 - compactRoot.trackReveal) * 3
+                        Behavior on y {
+                            enabled: compactRoot.trackRevealAnimating
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
+                    }
+                    Behavior on opacity {
+                        enabled: compactRoot.trackRevealAnimating
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on scale {
+                        enabled: compactRoot.trackRevealAnimating
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
 
                     Rectangle {
                         anchors.fill: parent
@@ -310,6 +347,18 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.max(120, root.cfgPillMaxWidth - 96)
                     Layout.alignment: Qt.AlignVCenter
+                    opacity: compactRoot.trackReveal
+                    transform: Translate {
+                        y: (1 - compactRoot.trackReveal) * 3
+                        Behavior on y {
+                            enabled: compactRoot.trackRevealAnimating
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
+                    }
+                    Behavior on opacity {
+                        enabled: compactRoot.trackRevealAnimating
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
                     text: root.pillDisplayText
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
@@ -365,6 +414,15 @@ PlasmoidItem {
                 Row {
                     Layout.alignment: Qt.AlignVCenter
                     visible: root.cfgPillHoverControls && pillHover.hovered
+                    opacity: visible ? 1 : 0
+                    scale: visible ? 1 : 0.9
+                    transformOrigin: Item.Right
+                    transform: Translate {
+                        x: visible ? 0 : 4
+                        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     spacing: 4
 
                     Item {
@@ -460,6 +518,21 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: fullRoot
 
+        property real heroReveal: 1
+        property bool heroRevealAnimating: false
+
+        Connections {
+            target: root
+            function onTrackRevealTokenChanged() {
+                fullRoot.heroRevealAnimating = false;
+                fullRoot.heroReveal = 0;
+                Qt.callLater(function() {
+                    fullRoot.heroRevealAnimating = true;
+                    fullRoot.heroReveal = 1;
+                });
+            }
+        }
+
         Layout.minimumWidth: root.cfgPopupWidth
         Layout.preferredWidth: root.cfgPopupWidth
         Layout.maximumWidth: root.cfgPopupWidth + 24
@@ -475,7 +548,11 @@ PlasmoidItem {
             height: root.cfgCoverSize + 26
             source: bigArt
             visible: root.cfgAmbientGlow && root.cfgAmbientGlowOpacity > 0 && bigArt.status === Image.Ready
-            opacity: root.cfgAmbientGlowOpacity
+            opacity: root.cfgAmbientGlowOpacity * (0.4 + 0.6 * fullRoot.heroReveal)
+            Behavior on opacity {
+                enabled: fullRoot.heroRevealAnimating
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
             saturation: root.cfgMonochromeArt ? -1.0 : 0.0
             blurEnabled: true
             blur: 1.0
@@ -518,8 +595,10 @@ PlasmoidItem {
                             color: activeTab
                                 ? Qt.rgba(1, 1, 1, 0.16)
                                 : (tabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                            scale: tabMouse.pressed ? 0.95 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: 110 } }
+                            Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                             Text {
                                 id: tabLabel
@@ -530,6 +609,7 @@ PlasmoidItem {
                                 font.pixelSize: 12
                                 font.weight: activeTab ? Font.Medium : Font.Normal
                                 color: activeTab ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.56)
+                                Behavior on color { ColorAnimation { duration: 110 } }
                             }
 
                             MouseArea {
@@ -549,6 +629,17 @@ PlasmoidItem {
                 Layout.preferredWidth: root.cfgCoverSize
                 Layout.preferredHeight: root.cfgCoverSize
                 Layout.alignment: Qt.AlignHCenter
+                opacity: 0.25 + 0.75 * fullRoot.heroReveal
+                scale: 1.015 - 0.015 * fullRoot.heroReveal
+                transformOrigin: Item.Center
+                Behavior on opacity {
+                    enabled: fullRoot.heroRevealAnimating
+                    NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
+                }
+                Behavior on scale {
+                    enabled: fullRoot.heroRevealAnimating
+                    NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -615,6 +706,18 @@ PlasmoidItem {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
+                opacity: fullRoot.heroReveal
+                transform: Translate {
+                    y: (1 - fullRoot.heroReveal) * 6
+                    Behavior on y {
+                        enabled: fullRoot.heroRevealAnimating
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+                Behavior on opacity {
+                    enabled: fullRoot.heroRevealAnimating
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
 
                 Text {
                     Layout.fillWidth: true
@@ -682,11 +785,17 @@ PlasmoidItem {
                             radius: height / 2
                             width: Math.round(parent.width * scrubArea.shownRatio)
                             color: Qt.rgba(1, 1, 1, 0.42)
+                            Behavior on width {
+                                enabled: !scrubArea.dragging
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
                         }
                     }
 
                     Rectangle {
-                        visible: root.player && root.player.canSeek && (scrubMouse.containsMouse || scrubArea.dragging)
+                        readonly property bool shown: root.player && root.player.canSeek && (scrubMouse.containsMouse || scrubArea.dragging)
+                        visible: opacity > 0.01
+                        opacity: shown ? 1 : 0
                         width: 12
                         height: 12
                         radius: 6
@@ -695,6 +804,10 @@ PlasmoidItem {
                         border.color: Qt.rgba(0, 0, 0, 0.45)
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width, Math.round(parent.width * scrubArea.shownRatio) - width / 2))
+                        transformOrigin: Item.Center
+                        scale: 0.6 + 0.4 * opacity
+                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
 
                     MouseArea {
@@ -772,6 +885,9 @@ PlasmoidItem {
                         anchors.fill: parent
                         radius: 17
                         color: shuffleMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        scale: shuffleMouse.pressed ? 0.9 : 1.0
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     }
 
                     Kirigami.Icon {
@@ -780,6 +896,9 @@ PlasmoidItem {
                         source: "media-playlist-shuffle"
                         isMask: true
                         color: Qt.rgba(1, 1, 1, parent.active ? 0.98 : 0.56)
+                        scale: parent.active ? 1.1 : 1.0
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                     }
 
                     MouseArea {
@@ -806,6 +925,9 @@ PlasmoidItem {
                         anchors.fill: parent
                         radius: 19
                         color: prevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        scale: prevMouse.pressed ? 0.9 : 1.0
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     }
 
                     Kirigami.Icon {
@@ -849,6 +971,8 @@ PlasmoidItem {
                         source: root.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                         isMask: true
                         color: "#ffffff"
+                        scale: playMouse.pressed ? 0.86 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     }
 
                     MouseArea {
@@ -872,6 +996,9 @@ PlasmoidItem {
                         anchors.fill: parent
                         radius: 19
                         color: nextMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        scale: nextMouse.pressed ? 0.9 : 1.0
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     }
 
                     Kirigami.Icon {
@@ -905,6 +1032,9 @@ PlasmoidItem {
                         anchors.fill: parent
                         radius: 17
                         color: loopMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        scale: loopMouse.pressed ? 0.9 : 1.0
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     }
 
                     Kirigami.Icon {
@@ -915,6 +1045,9 @@ PlasmoidItem {
                             : "media-playlist-repeat"
                         isMask: true
                         color: Qt.rgba(1, 1, 1, parent.active ? 0.98 : 0.56)
+                        scale: parent.active ? 1.1 : 1.0
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                     }
 
                     MouseArea {
