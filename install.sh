@@ -1258,6 +1258,20 @@ def ensure_dependencies(
 GRUB_D_SCRIPTS = ("10_linux", "30_os-prober", "30_uefi-firmware", "41_snapshots-btrfs")
 
 
+def sudo_copy(src: str, dst: str, check: bool = True) -> subprocess.CompletedProcess:
+    """Copy as root; fall back to a plain copy on filesystems like VFAT.
+
+    `cp -a` fails on VFAT because ownership cannot be preserved, so retry with
+    `cp -r` when the metadata-preserving copy returns non-zero.
+    """
+    result = subprocess.run(["sudo", "cp", "-a", src, dst], check=False)
+    if result.returncode != 0:
+        result = subprocess.run(["sudo", "cp", "-r", src, dst], check=False)
+    if check and result.returncode != 0:
+        raise subprocess.CalledProcessError(result.returncode, result.args)
+    return result
+
+
 def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     theme_src = repo_dir / "system/grub/themes/monogrub"
     ref_grub = repo_dir / "system/grub/grub"
@@ -1319,10 +1333,19 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
             if result.returncode != 0:
                 failures.append(label)
 
+        def run_copy(label: str, src: Path, dst: Path) -> None:
+            try:
+                result = sudo_copy(str(src), str(dst), check=False)
+            except OSError:
+                failures.append(label)
+                return
+            if result.returncode != 0:
+                failures.append(label)
+
         run_restore("temporary theme cleanup", ["sudo", "rm", "-rf", str(theme_staging)])
         run_restore("installed theme cleanup", ["sudo", "rm", "-rf", str(theme_dst)])
         if theme_backed_up and theme_backup.exists():
-            run_restore("previous GRUB theme", ["sudo", "cp", "-a", str(theme_backup), str(theme_dst)])
+            run_copy("previous GRUB theme", theme_backup, theme_dst)
         pairs = [
             (backup_dir / "system/etc/default/grub", grub_default),
             (backup_dir / "system/boot/grub/grub.cfg", grub_cfg),
@@ -1330,7 +1353,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         pairs += [(backup_dir / "system/etc/grub.d" / path.name, path) for path in grub_d_files]
         for src_backup, dst in pairs:
             if src_backup.exists():
-                run_restore(str(dst), ["sudo", "cp", "-a", str(src_backup), str(dst)])
+                run_copy(str(dst), src_backup, dst)
 
         if failures:
             emit("[GRUB] rollback incomplete; failed to restore: " + ", ".join(failures))
@@ -1343,9 +1366,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     try:
         subprocess.run(["sudo", "rm", "-rf", str(theme_staging)], check=True)
         subprocess.run(["sudo", "mkdir", "-p", str(theme_dst.parent)], check=True)
-        subprocess.run(
-            ["sudo", "cp", "-a", f"{theme_src}/.", str(theme_staging)], check=True
-        )
+        sudo_copy(f"{theme_src}/.", str(theme_staging))
     except (OSError, subprocess.CalledProcessError) as exc:
         try:
             cleanup = subprocess.run(["sudo", "rm", "-rf", str(theme_staging)], check=False)
@@ -1609,24 +1630,18 @@ def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> b
             return
         saved = backup_dir / "system" / path.relative_to("/")
         if saved.exists():
-            subprocess.run(["sudo", "cp", "-a", str(saved), str(path)], check=False)
+            sudo_copy(str(saved), str(path), check=False)
 
     def restore_plymouth() -> None:
         subprocess.run(["sudo", "rm", "-rf", str(dst_theme)], check=False)
         if theme_backed_up:
             saved_theme = backup_dir / "system" / dst_theme.relative_to("/")
             if saved_theme.exists():
-                subprocess.run(
-                    ["sudo", "cp", "-a", str(saved_theme), str(dst_theme)],
-                    check=False,
-                )
+                sudo_copy(str(saved_theme), str(dst_theme), check=False)
         if conf_backed_up:
             saved_conf = backup_dir / "system" / plymouth_conf.relative_to("/")
             if saved_conf.exists():
-                subprocess.run(
-                    ["sudo", "cp", "-a", str(saved_conf), str(plymouth_conf)],
-                    check=False,
-                )
+                sudo_copy(str(saved_conf), str(plymouth_conf), check=False)
         restore_root_file(mkinitcpio_conf, mkinitcpio_backed_up)
         restore_root_file(grub_default, grub_default_backed_up)
         restore_root_file(grub_cfg, grub_cfg_backed_up)
@@ -2768,7 +2783,7 @@ def restore_from_backup(backup_dir: Path, dry_run: bool, emit) -> bool:
                     subprocess.run(["sudo", "mkdir", "-p", str(dst_file.parent)], check=True)
                     if src_file.is_symlink():
                         subprocess.run(["sudo", "rm", "-rf", str(dst_file)], check=True)
-                    subprocess.run(["sudo", "cp", "-a", str(src_file), str(dst_file)], check=True)
+                    sudo_copy(str(src_file), str(dst_file))
                     emit(f"[RESTORE] restored (sudo) {dst_file}")
                     restored_count += 1
                 except (OSError, subprocess.CalledProcessError) as exc:
