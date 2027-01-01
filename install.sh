@@ -969,36 +969,54 @@ def write_nixos_snippet(
     return path
 
 
+AUR_BUILD_TOOLS = ("git", "makepkg", "gcc", "g++", "make", "fakeroot")
+
+
+def _missing_aur_build_tools() -> List[str]:
+    return [tool for tool in AUR_BUILD_TOOLS if not shutil.which(tool)]
+
+
+def _ensure_aur_build_tools(emit) -> bool:
+    missing = _missing_aur_build_tools()
+    if not missing:
+        return True
+    emit("[DEPS] installing base-devel and git for AUR builds")
+    result = _run(
+        install_command("arch", ["base-devel", "git"]),
+        env=install_environment("arch"),
+    )
+    missing = _missing_aur_build_tools()
+    if missing:
+        detail = "could not install" if result is None or result.returncode != 0 else "still missing"
+        emit(f"[DEPS] AUR build tools {detail}: " + " ".join(missing))
+        return False
+    return True
+
+
 def _bootstrap_aur_helper(emit) -> Optional[str]:
     helper = _aur_helper()
     if helper:
         return helper
 
-    if not shutil.which("makepkg"):
-        emit("[DEPS] installing base-devel and git for AUR builds")
-        subprocess.run(
-            ["sudo", "pacman", "-S", "--needed", "--noconfirm", "base-devel", "git"],
-            check=False,
-        )
+    if not _ensure_aur_build_tools(emit):
+        return None
 
     build_dir = Path(tempfile.mkdtemp(prefix="monochrome-paru-"))
     try:
         emit("[DEPS] bootstrapping paru-bin from AUR")
-        clone = subprocess.run(
+        clone = _run(
             [
                 "git",
                 "clone",
                 "--depth=1",
                 "https://aur.archlinux.org/paru-bin.git",
                 str(build_dir / "paru-bin"),
-            ],
-            check=False,
+            ]
         )
-        if clone.returncode == 0:
-            subprocess.run(
+        if clone is not None and clone.returncode == 0:
+            _run(
                 ["makepkg", "-si", "--noconfirm"],
                 cwd=build_dir / "paru-bin",
-                check=False,
             )
     finally:
         shutil.rmtree(build_dir, ignore_errors=True)
@@ -1083,7 +1101,10 @@ def ensure_dependencies(
                 + " ".join(group[0] for _, group in aur_groups)
             )
         else:
-            helper = _bootstrap_aur_helper(emit)
+            if not _ensure_aur_build_tools(emit):
+                helper = None
+            else:
+                helper = _bootstrap_aur_helper(emit)
             if helper is None:
                 emit(
                     "[DEPS] AUR helper unavailable; packages skipped: "
@@ -2655,10 +2676,15 @@ class TuiInstaller:
             for index, group in enumerate(self.groups):
                 if group.key == "plymouth":
                     self.selected[index] = True
+        if "--wallpaper-classic" in args:
+            for index, group in enumerate(self.groups):
+                if group.key == "wallpaper_classic":
+                    self.selected[index] = True
         self.current = 0
         self.dry_run = "--dry-run" in args
         self.verbose = "--verbose" in args
         self.theme_build = "--no-theme-build" not in args
+        self.reload_after_install = "--reload" in args
         self.status = ""
         self.current_label = ""
         self.mode = "select"
@@ -3218,6 +3244,14 @@ class TuiInstaller:
                 f"[COMPLETE] {self.applied} targets applied. Log out or reboot when convenient."
             )
         self.draw()
+
+        if (
+            self.reload_after_install
+            and not self.dry_run
+            and not self.failed
+            and not self.had_errors
+        ):
+            self.reload_plasma()
 
     def run(self) -> int:
         global WALLPAPER_NAME
