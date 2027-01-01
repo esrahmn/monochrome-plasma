@@ -28,10 +28,23 @@ def send_command(cmd: str) -> bool:
 
 def run_daemon(open_immediately: bool = False) -> int:
     import shiboken6
-    from PySide6.QtCore import QMetaObject, QObject, QRectF, QSocketNotifier, SLOT, Slot
+    from PySide6.QtCore import (
+        QCoreApplication,
+        QMetaObject,
+        QObject,
+        QRectF,
+        QSocketNotifier,
+        SLOT,
+        Slot,
+    )
     from PySide6.QtDBus import QDBusConnection, QDBusMessage
     from PySide6.QtGui import QGuiApplication, QPainterPath, QRegion
     from PySide6.QtQml import QQmlApplicationEngine
+
+    # KIO jobs used by Milou's KRunner model release QEventLoopLockers.  With
+    # the default quit-lock enabled, that posts a Quit event to our daemon
+    # while the hidden window is not shown, causing a restart loop.
+    QCoreApplication.setQuitLockEnabled(False)
 
     app = QGuiApplication(sys.argv)
     app.setApplicationName("monochrome-runner")

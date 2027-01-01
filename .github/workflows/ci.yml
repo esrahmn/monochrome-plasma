@@ -210,13 +210,15 @@ jobs:
                   assert not (dst_clock.parent / ".com.esra.monochrome-clock.monochrome-new").exists()
                   assert not (dst_clock.parent / ".com.esra.monochrome-clock.monochrome-old").exists()
 
-                  # Lockscreen greeter merge preserves Timeout
+                  # Lockscreen merge preserves Timeout and syncs wallpaper
                   installer.merge_kscreenlocker_theme(
                       repo / "config/kscreenlockerrc",
                       fake_home / ".config/kscreenlockerrc",
                   )
                   ksl = (fake_home / ".config/kscreenlockerrc").read_text(encoding="utf-8")
                   assert "Timeout=12" in ksl and "Theme=org.kde.plasma.desktop" in ksl
+                  assert "WallpaperPlugin=org.kde.image" in ksl
+                  assert f"Image=file://{fake_home}/.local/share/monochrome-plasma/wallpaper.jpg" in ksl
 
                   # Restore brings original kscreenlockerrc back
                   msgs = []

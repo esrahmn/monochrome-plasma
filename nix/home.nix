@@ -11,8 +11,8 @@
 #   * config/plasma-org.kde.plasma.desktop-appletsrc (panel layout; it carries
 #     the activity id and the wallpaper placeholder that only install.sh can
 #     resolve for the running session)
-#   * config/kscreenlockerrc (install.sh merges only the greeter theme and
-#     keeps the wallpaper and timing you already chose)
+#   * config/kscreenlockerrc (install.sh merges the greeter theme and syncs
+#     the bundled lock-screen wallpaper while keeping timing preferences)
 { config, lib, pkgs, ... }:
 
 let

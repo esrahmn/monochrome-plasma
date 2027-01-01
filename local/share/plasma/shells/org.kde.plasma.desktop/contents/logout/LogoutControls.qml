@@ -178,7 +178,7 @@ Item {
     }
 
     function syncDefaultFocus() {
-        for (var i = 0; i < actionList.length; i++) {
+        for (let i = 0; i < actionList.length; i++) {
             if (actionList[i].isDefault) {
                 activeIndex = i;
                 return;
@@ -218,7 +218,7 @@ Item {
     Keys.onEscapePressed: controls.hostRoot.cancelRequested()
 
     Keys.onPressed: function(event) {
-        for (var i = 0; i < actionList.length; i++) {
+        for (let i = 0; i < actionList.length; i++) {
             if (event.key === actionList[i].shortcutKey) {
                 activeIndex = i;
                 actionList[i].trigger();

@@ -1,6 +1,9 @@
 [Greeter]
 Theme=org.kde.plasma.desktop
+WallpaperPlugin=org.kde.image
 
 [Greeter][Wallpaper][org.kde.image][General]
 DynamicMode=2
+Image=file://__MONOCHROME_HOME__/.local/share/monochrome-plasma/__MONOCHROME_WALLPAPER__
+PreviewImage=file://__MONOCHROME_HOME__/.local/share/monochrome-plasma/__MONOCHROME_WALLPAPER__
 SlidePaths=/usr/share/wallpapers/

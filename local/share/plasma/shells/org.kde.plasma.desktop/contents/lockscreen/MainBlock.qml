@@ -348,7 +348,7 @@ Item {
                 var want = passwordInput.text.length
                 var alive = 0
 
-                for (var i = 0; i < dotModel.count; i++) {
+                for (let i = 0; i < dotModel.count; i++) {
                     if (!dotModel.get(i).dying) {
                         alive++
                     }
@@ -359,7 +359,7 @@ Item {
                     alive++
                 }
 
-                for (var j = dotModel.count - 1; j >= 0 && alive > want; j--) {
+                for (let j = dotModel.count - 1; j >= 0 && alive > want; j--) {
                     if (!dotModel.get(j).dying) {
                         dotModel.setProperty(j, "dying", true)
                         alive--
@@ -433,7 +433,7 @@ Item {
                                 id: removeDot
                                 interval: 240
                                 onTriggered: {
-                                    for (var i = dotModel.count - 1; i >= 0; i--) {
+                                    for (let i = dotModel.count - 1; i >= 0; i--) {
                                         if (dotModel.get(i).uid === dotCell.uid) {
                                             dotModel.remove(i)
                                             break

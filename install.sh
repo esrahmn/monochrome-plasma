@@ -97,10 +97,11 @@ import tempfile
 import textwrap
 import time
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 
 # The package managers this installer can drive. Detection is by binary name,
@@ -459,6 +460,61 @@ WALLPAPER_NAME = "wallpaper.jpg"
 # with krohnkiteEnabled=true, so without the script it has to be switched off.
 KROHNKITE_SELECTED = False
 
+# Human-readable skipped/failed components collected during one install run.
+# The CLI and TUI print this at the end so fallbacks to Breeze are never silent.
+INSTALL_ISSUES: List[str] = []
+
+# Configuration files that prove a non-GRUB bootloader is active. GRUB theme
+# installation must skip instead of writing to /boot on those systems.
+NON_GRUB_BOOTLOADER_MARKERS = (
+    (
+        "systemd-boot",
+        (
+            "/boot/loader/loader.conf",
+            "/boot/EFI/systemd/systemd-bootx64.efi",
+        ),
+    ),
+    (
+        "limine",
+        (
+            "/boot/limine.conf",
+            "/boot/limine/limine.conf",
+            "/boot/EFI/limine/limine.conf",
+            "/boot/EFI/limine/limine.efi",
+            "/boot/EFI/BOOT/limine.conf",
+            "/etc/default/limine",
+        ),
+    ),
+)
+
+
+def reset_install_issues() -> None:
+    INSTALL_ISSUES.clear()
+
+
+def record_issue(component: str, reason: str) -> None:
+    entry = f"{component}: {reason}"
+    if entry not in INSTALL_ISSUES:
+        INSTALL_ISSUES.append(entry)
+
+
+def detect_non_grub_bootloader(markers=None) -> Optional[str]:
+    for name, paths in NON_GRUB_BOOTLOADER_MARKERS if markers is None else markers:
+        for raw_path in paths:
+            path = Path(raw_path)
+            if path.exists():
+                return f"{name} ({path})"
+    return None
+
+
+def issue_summary_lines() -> List[str]:
+    """Lines printed at the end of a run so skipped fallbacks stay visible."""
+    if not INSTALL_ISSUES:
+        return []
+    lines = ["Skipped/failed components (fallbacks may use Breeze or stock defaults):"]
+    lines.extend(f"  - {issue}" for issue in INSTALL_ISSUES)
+    return lines
+
 
 @dataclass
 class TargetItem:
@@ -732,6 +788,7 @@ def build_theme(name: str, family: str, dry_run: bool, emit) -> bool:
     for tool in ("git", "cmake"):
         if not shutil.which(tool):
             emit(f"[DEPS] {tool} is required to build {name}")
+            record_issue(f"{name} build", f"{tool} is required")
             return False
 
     build_dir = Path(tempfile.mkdtemp(prefix=f"monochrome-{name}-"))
@@ -743,6 +800,7 @@ def build_theme(name: str, family: str, dry_run: bool, emit) -> bool:
         )
         if clone.returncode != 0:
             emit(f"[DEPS] could not clone {url}")
+            record_issue(f"{name} build", f"could not clone {url}")
             return False
         configure = subprocess.run(
             [
@@ -757,18 +815,21 @@ def build_theme(name: str, family: str, dry_run: bool, emit) -> bool:
         )
         if configure.returncode != 0:
             emit(f"[DEPS] {name}: cmake failed; install the Qt6/KF6 development packages")
+            record_issue(f"{name} build", "cmake configure failed")
             return False
         build = subprocess.run(
             ["cmake", "--build", "build", "-j"], cwd=source, check=False
         )
         if build.returncode != 0:
             emit(f"[DEPS] {name}: build failed; see {url}")
+            record_issue(f"{name} build", "compile failed")
             return False
         install = subprocess.run(
             ["sudo", "cmake", "--install", "build"], cwd=source, check=False
         )
         if install.returncode != 0:
             emit(f"[DEPS] {name}: install step failed; see {url}")
+            record_issue(f"{name} build", "install step failed")
             return False
     finally:
         shutil.rmtree(build_dir, ignore_errors=True)
@@ -810,6 +871,7 @@ def build_monoplasma_kdecoration(
 
     if not shutil.which("cmake"):
         emit("[DEPS] cmake is required to build MonoPlasma window decoration")
+        record_issue("MonoPlasma window decoration", "cmake is required")
         return False
 
     cmake_args = [
@@ -832,12 +894,15 @@ def build_monoplasma_kdecoration(
         emit("[DEPS] building MonoPlasma window decoration & KCM (src/kdecoration)")
         if subprocess.run(cmake_args, check=False).returncode != 0:
             emit("[DEPS] monoplasma-kdecoration: cmake configure failed; install Qt6/KF6 KDecoration3 dev packages")
+            record_issue("MonoPlasma window decoration", "cmake configure failed (install Qt6/KF6 KDecoration3 dev packages)")
             return False
         if subprocess.run(["cmake", "--build", str(build_dir), "-j"], check=False).returncode != 0:
             emit("[DEPS] monoplasma-kdecoration: build failed")
+            record_issue("MonoPlasma window decoration", "compile failed")
             return False
         if subprocess.run(["sudo", "cmake", "--install", str(build_dir)], check=False).returncode != 0:
             emit("[DEPS] monoplasma-kdecoration: install step failed")
+            record_issue("MonoPlasma window decoration", "install step failed")
             return False
     finally:
         shutil.rmtree(build_dir, ignore_errors=True)
@@ -880,6 +945,7 @@ def fetch_archive(url: str, dest: Path, dry_run: bool, emit, label: str) -> bool
                 tar.extractall(dest)
     except (OSError, tarfile.TarError) as exc:
         emit(f"[DEPS] could not install {label}: {exc}")
+        record_issue(label, f"download/extract failed: {exc}")
         return False
     finally:
         if archive.exists():
@@ -887,8 +953,9 @@ def fetch_archive(url: str, dest: Path, dry_run: bool, emit, label: str) -> bool
     return True
 
 
-def install_assets(dry_run: bool, emit) -> None:
+def install_assets(dry_run: bool, emit) -> bool:
     """Fonts and cursor, from the distro when possible, upstream otherwise."""
+    ok = True
     if not font_installed():
         if fetch_archive(
             FONT_ARCHIVE,
@@ -896,16 +963,21 @@ def install_assets(dry_run: bool, emit) -> None:
             dry_run,
             emit,
             "Nerd-patched JetBrains Mono",
-        ) and not dry_run:
-            _run(["fc-cache", "-f"], stdout=subprocess.DEVNULL)
+        ):
+            if not dry_run:
+                _run(["fc-cache", "-f"], stdout=subprocess.DEVNULL)
+        else:
+            ok = False
     if not cursor_installed():
-        fetch_archive(
+        if not fetch_archive(
             CURSOR_ARCHIVE,
             Path.home() / ".local/share/icons",
             dry_run,
             emit,
             "Bibata cursor theme",
-        )
+        ):
+            ok = False
+    return ok
 
 
 def nixos_skip_component(key: str) -> bool:
@@ -1035,9 +1107,11 @@ def ensure_dependencies(
     repo_dir: Optional[Path] = None,
 ) -> bool:
     """Install what this distro packages and report what it does not."""
+    reset_install_issues()
     family = detect_family()
     if family == "unknown":
         emit("[DEPS] no pacman, apt-get, dnf or zypper found; install packages manually")
+        record_issue("dependencies", "no supported package manager found")
         return False
 
     emit(f"[DEPS] {distro_name()} · {family} ({FAMILY_MANAGER[family]})")
@@ -1047,8 +1121,7 @@ def ensure_dependencies(
     if family == "nixos":
         # Nothing can be installed imperatively here; the module covers packages.
         emit("[DEPS] NixOS: packages live in nix/module.nix")
-        install_assets(dry_run, emit)
-        return True
+        return install_assets(dry_run, emit)
 
     wanted = BASE_PACKAGES + (APP_PACKAGES if with_apps else [])
     pending, _satisfied, missing = resolve_packages(wanted, family)
@@ -1084,6 +1157,10 @@ def ensure_dependencies(
                     f"[DEPS] {FAMILY_MANAGER[family]} install failed; "
                     "continuing with configs"
                 )
+                record_issue(
+                    "packages",
+                    f"{FAMILY_MANAGER[family]} install failed for: " + " ".join(pending),
+                )
                 ok = False
     else:
         emit("[DEPS] every packaged dependency is already installed")
@@ -1106,9 +1183,14 @@ def ensure_dependencies(
             else:
                 helper = _bootstrap_aur_helper(emit)
             if helper is None:
+                aur_names = " ".join(group[0] for _, group in aur_groups)
                 emit(
                     "[DEPS] AUR helper unavailable; packages skipped: "
-                    + " ".join(group[0] for _, group in aur_groups)
+                    + aur_names
+                )
+                record_issue(
+                    "AUR packages",
+                    f"helper unavailable; skipped: {aur_names}; Plasma may fall back to Breeze",
                 )
                 ok = False
             else:
@@ -1128,6 +1210,10 @@ def ensure_dependencies(
                             f"[DEPS] could not install {'/'.join(group)}; "
                             f"run: {helper} -S {' '.join(group)}"
                         )
+                        record_issue(
+                            f"AUR package {'/'.join(group)}",
+                            f"install failed via {helper}",
+                        )
                         ok = False
 
     if themes:
@@ -1135,11 +1221,21 @@ def ensure_dependencies(
             for name in themes:
                 if not build_theme(name, family, dry_run, emit):
                     emit(f"[DEPS] {name} missing; Plasma falls back to Breeze")
+                    record_issue(
+                        name,
+                        "build failed; Plasma falls back to Breeze",
+                    )
+                    ok = False
         else:
             emit(
                 f"[DEPS] {' and '.join(themes)} not packaged on {family}; "
                 "build skipped (--no-theme-build)"
             )
+            for name in themes:
+                record_issue(
+                    name,
+                    "build skipped by --no-theme-build; Plasma falls back to Breeze",
+                )
 
     if repo_dir is not None and (repo_dir / "src/kdecoration/CMakeLists.txt").is_file():
         if theme_build:
@@ -1148,8 +1244,13 @@ def ensure_dependencies(
                 ok = False
         else:
             emit("[DEPS] MonoPlasma window decoration build skipped (--no-theme-build)")
+            record_issue(
+                "MonoPlasma window decoration",
+                "build skipped by --no-theme-build; Plasma falls back to Breeze",
+            )
 
-    install_assets(dry_run, emit)
+    if not install_assets(dry_run, emit):
+        ok = False
     return ok
 
 
@@ -1168,18 +1269,26 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
 
     if not (theme_src.exists() and ref_grub.exists() and patch_script.exists()):
         emit("[GRUB] source files missing; skipping")
+        record_issue("GRUB theme", "source files missing")
+        return False
+
+    bootloader = detect_non_grub_bootloader()
+    if bootloader:
+        emit(f"[GRUB] {bootloader} detected; skipping the GRUB theme")
+        record_issue(
+            "GRUB theme",
+            f"skipped: non-GRUB bootloader detected ({bootloader})",
+        )
         return False
 
     if not shutil.which("grub-mkconfig"):
         emit("[GRUB] grub-mkconfig not found; install the GRUB package first")
+        record_issue("GRUB theme", "grub-mkconfig not found")
         return False
 
     if not grub_default.exists():
         emit("[GRUB] /etc/default/grub not found; is GRUB your bootloader?")
-        return False
-
-    if Path("/boot/loader/loader.conf").exists() and not grub_cfg.exists():
-        emit("[GRUB] systemd-boot detected; skipping the GRUB theme")
+        record_issue("GRUB theme", "/etc/default/grub not found")
         return False
 
     if dry_run:
@@ -1245,6 +1354,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         except OSError as cleanup_exc:
             emit(f"[GRUB] could not remove the incomplete staged theme: {cleanup_exc}")
         emit(f"[GRUB] theme staging failed; existing theme was left untouched: {exc}")
+        record_issue("GRUB theme", f"theme staging failed: {exc}")
         return False
 
     try:
@@ -1254,6 +1364,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     except (OSError, subprocess.CalledProcessError) as exc:
         emit(f"[GRUB] theme replacement failed; restoring backups: {exc}")
         restore()
+        record_issue("GRUB theme", f"theme replacement failed: {exc}")
         return False
 
     # Merge only the theme-related keys into the existing /etc/default/grub.
@@ -1268,7 +1379,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
 
     existing = ""
     if grub_default.exists():
-        existing = grub_default.read_text(encoding="utf-8")
+        existing = enable_grub_gfxterm(grub_default.read_text(encoding="utf-8"))
     output_lines = []
     seen = set()
     for line in existing.splitlines():
@@ -1300,6 +1411,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
     except (OSError, subprocess.CalledProcessError) as exc:
         emit(f"[GRUB] updating /etc/default/grub failed; restoring backups: {exc}")
         restore()
+        record_issue("GRUB theme", f"updating /etc/default/grub failed: {exc}")
         return False
     finally:
         if temp_file is not None:
@@ -1320,6 +1432,7 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         tail = (patched.stderr or patched.stdout or "").strip().splitlines()[-5:]
         for line in tail:
             emit(f"[GRUB] {line}")
+        record_issue("GRUB theme", "patching /etc/grub.d entries failed")
         return False
 
     emit("[GRUB] running grub-mkconfig")
@@ -1335,38 +1448,168 @@ def install_grub(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
         for line in tail:
             emit(f"[GRUB] {line}")
+        record_issue("GRUB theme", "grub-mkconfig failed")
         return False
     emit("[GRUB] bootloader configuration updated")
     return True
 
 
+def add_hook_to_mkinitcpio(text: str, hook: str = "plymouth") -> str:
+    """Insert the Plymouth hook into HOOKS after systemd/udev/base."""
+    match = re.search(r"(?ms)^HOOKS=\((.*?)\)[ \t]*$", text)
+    if not match:
+        suffix = "\n" if text.endswith("\n") else "\n"
+        return text + suffix + f"HOOKS=(base udev {hook})\n"
+    hooks = shlex.split(match.group(1))
+    if hook in hooks:
+        return text
+    anchor = "systemd" if "systemd" in hooks else ("udev" if "udev" in hooks else None)
+    if anchor:
+        hooks.insert(hooks.index(anchor) + 1, hook)
+    elif hooks and hooks[0] == "base":
+        hooks.insert(1, hook)
+    else:
+        hooks.insert(0, hook)
+    replacement = f"HOOKS=({' '.join(hooks)})"
+    return text[: match.start()] + replacement + text[match.end() :]
+
+
+def enable_grub_gfxterm(text: str) -> str:
+    """Ensure GRUB's output terminal includes gfxterm for graphical themes."""
+    output: List[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            output.append(line)
+            continue
+        key, raw = stripped.split("=", 1)
+        key = key.strip()
+        value = raw.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        tokens = value.split()
+        if key == "GRUB_TERMINAL" and "gfxterm" not in tokens:
+            other = [token for token in tokens if token != "gfxterm"]
+            output.append("#" + line)
+            if other:
+                output.append(f'GRUB_TERMINAL_INPUT="{" ".join(other)}"')
+            output.append(f'GRUB_TERMINAL_OUTPUT="{" ".join(["gfxterm"] + other)}"')
+            continue
+        if key == "GRUB_TERMINAL_OUTPUT" and tokens and "gfxterm" not in tokens:
+            output.append(f'GRUB_TERMINAL_OUTPUT="{" ".join(["gfxterm"] + tokens)}"')
+            continue
+        output.append(line)
+    newline = "\n" if text.endswith("\n") else ""
+    return "\n".join(output) + newline
+
+
+def add_splash_to_grub_default(text: str) -> str:
+    """Ensure quiet and splash are present on the main GRUB command line."""
+    lines = text.splitlines()
+    target: Optional[int] = None
+    present: set = set()
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        match = re.match(r"^(GRUB_CMDLINE_LINUX(?:_DEFAULT)?)=(.*)$", stripped)
+        if not match:
+            continue
+        raw = match.group(2).strip()
+        value = raw[1:-1] if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'" else raw
+        present.update(value.split())
+        if match.group(1) == "GRUB_CMDLINE_LINUX_DEFAULT":
+            if target is None or not lines[target].strip().startswith("GRUB_CMDLINE_LINUX_DEFAULT="):
+                target = index
+        elif target is None:
+            target = index
+
+    missing = [token for token in ("quiet", "splash") if token not in present]
+    if not missing:
+        return text
+    if target is None:
+        lines.append(f'GRUB_CMDLINE_LINUX_DEFAULT="{" ".join(missing)}"')
+    else:
+        line = lines[target]
+        match = re.match(r"^(\s*)(GRUB_CMDLINE_LINUX(?:_DEFAULT)?=)(.*?)(\s*)$", line)
+        assert match is not None
+        prefix, key, raw, trailing = match.groups()
+        if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+            quote = raw[0]
+            value = raw[1:-1]
+            addition = (" " if value.strip() else "") + " ".join(missing)
+            lines[target] = f"{prefix}{key}{quote}{value}{addition}{quote}{trailing}"
+        elif not raw.strip():
+            lines[target] = f'{prefix}{key}"{" ".join(missing)}"{trailing}'
+        else:
+            lines[target] = f"{prefix}{key}{raw} {' '.join(missing)}{trailing}"
+    newline = "\n" if text.endswith("\n") else ""
+    return "\n".join(lines) + newline
+
+
 def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> bool:
-    """Install the monochrome-plasma Plymouth boot theme and rebuild initramfs."""
+    """Install the monochrome-plasma Plymouth theme and rebuild initramfs."""
     src_theme = repo_dir / "system/plymouth/themes/monochrome-plasma"
     dst_theme = Path("/usr/share/plymouth/themes/monochrome-plasma")
     plymouth_conf = Path("/etc/plymouth/plymouthd.conf")
+    mkinitcpio_conf = Path("/etc/mkinitcpio.conf")
+    grub_default = Path("/etc/default/grub")
+    grub_cfg = Path("/boot/grub/grub.cfg")
 
     if not (src_theme / "monochrome-plasma.plymouth").is_file():
         emit("[PLYMOUTH] theme files missing in repo; skipped.")
+        record_issue("Plymouth theme", "theme files missing in repo")
         return False
 
     if not shutil.which("plymouth-set-default-theme"):
         emit("[PLYMOUTH] plymouth-set-default-theme not found; install plymouth first.")
+        record_issue("Plymouth theme", "plymouth-set-default-theme not found")
+        return False
+
+    if not mkinitcpio_conf.is_file():
+        emit("[PLYMOUTH] /etc/mkinitcpio.conf not found; cannot enable boot splash.")
+        record_issue("Plymouth boot splash", "/etc/mkinitcpio.conf not found")
+        return False
+
+    if not grub_default.is_file():
+        emit("[PLYMOUTH] /etc/default/grub not found; cannot add splash kernel parameter.")
+        record_issue("Plymouth boot splash", "/etc/default/grub not found")
+        return False
+
+    if not shutil.which("grub-mkconfig"):
+        emit("[PLYMOUTH] grub-mkconfig not found; cannot apply splash kernel parameter.")
+        record_issue("Plymouth boot splash", "grub-mkconfig not found")
         return False
 
     if dry_run:
         emit(f"[PLYMOUTH] would copy {src_theme.name} -> {dst_theme}")
         if plymouth_conf.exists():
             emit(f"[PLYMOUTH] would back up {plymouth_conf}")
-        emit("[PLYMOUTH] would run plymouth-set-default-theme -R monochrome-plasma")
+        emit(f"[PLYMOUTH] would back up {mkinitcpio_conf} and {grub_default}")
+        emit("[PLYMOUTH] would add the plymouth hook to mkinitcpio and quiet+splash to GRUB")
+        emit("[PLYMOUTH] would rebuild GRUB config and initramfs")
         return True
 
     conf_backed_up = False
     theme_backed_up = False
+    mkinitcpio_backed_up = False
+    grub_default_backed_up = False
+    grub_cfg_backed_up = False
     if plymouth_conf.exists():
         conf_backed_up = backup_path(plymouth_conf, backup_dir, elevate_cmd="sudo")
     if target_exists(dst_theme):
         theme_backed_up = backup_path(dst_theme, backup_dir, elevate_cmd="sudo")
+    mkinitcpio_backed_up = backup_path(mkinitcpio_conf, backup_dir, elevate_cmd="sudo")
+    grub_default_backed_up = backup_path(grub_default, backup_dir, elevate_cmd="sudo")
+    if grub_cfg.exists():
+        grub_cfg_backed_up = backup_path(grub_cfg, backup_dir, elevate_cmd="sudo")
+
+    def restore_root_file(path: Path, backed_up: bool) -> None:
+        if not backed_up:
+            return
+        saved = backup_dir / "system" / path.relative_to("/")
+        if saved.exists():
+            subprocess.run(["sudo", "cp", "-a", str(saved), str(path)], check=False)
 
     def restore_plymouth() -> None:
         subprocess.run(["sudo", "rm", "-rf", str(dst_theme)], check=False)
@@ -1384,15 +1627,67 @@ def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> b
                     ["sudo", "cp", "-a", str(saved_conf), str(plymouth_conf)],
                     check=False,
                 )
+        restore_root_file(mkinitcpio_conf, mkinitcpio_backed_up)
+        restore_root_file(grub_default, grub_default_backed_up)
+        restore_root_file(grub_cfg, grub_cfg_backed_up)
+
+    def write_root_file(path: Path, content: str) -> None:
+        temp_file: Optional[Path] = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                "w", prefix="monochrome-plymouth-", delete=False, encoding="utf-8"
+            ) as handle:
+                handle.write(content)
+                temp_file = Path(handle.name)
+            subprocess.run(["sudo", "cp", str(temp_file), str(path)], check=True)
+        finally:
+            if temp_file is not None:
+                temp_file.unlink(missing_ok=True)
 
     try:
         copy_sudo(src_theme, dst_theme, "sudo")
     except (OSError, subprocess.CalledProcessError) as exc:
         emit(f"[PLYMOUTH] copying theme failed; restoring previous state: {exc}")
         restore_plymouth()
+        record_issue("Plymouth theme", f"copying theme failed: {exc}")
         return False
 
-    emit("[PLYMOUTH] copied monochrome-plasma theme; rebuilding initramfs...")
+    emit("[PLYMOUTH] copied monochrome-plasma theme; enabling boot splash...")
+    try:
+        mkinitcpio_text = mkinitcpio_conf.read_text(encoding="utf-8")
+        updated_mkinitcpio = add_hook_to_mkinitcpio(mkinitcpio_text)
+        if updated_mkinitcpio != mkinitcpio_text:
+            write_root_file(mkinitcpio_conf, updated_mkinitcpio)
+            emit("[PLYMOUTH] added plymouth hook to /etc/mkinitcpio.conf")
+
+        grub_text = grub_default.read_text(encoding="utf-8")
+        updated_grub = add_splash_to_grub_default(grub_text)
+        if updated_grub != grub_text:
+            write_root_file(grub_default, updated_grub)
+            emit("[PLYMOUTH] added quiet+splash to the GRUB kernel command line")
+        grub_text = grub_default.read_text(encoding="utf-8")
+        updated_grub = enable_grub_gfxterm(grub_text)
+        if updated_grub != grub_text:
+            write_root_file(grub_default, updated_grub)
+            emit("[PLYMOUTH] enabled the GRUB graphical terminal for the boot menu")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        emit(f"[PLYMOUTH] updating boot configuration failed; restoring previous state: {exc}")
+        restore_plymouth()
+        record_issue("Plymouth boot splash", f"updating boot configuration failed: {exc}")
+        return False
+
+    grub_res = subprocess.run(
+        ["sudo", "grub-mkconfig", "-o", str(grub_cfg)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    if grub_res.returncode != 0:
+        emit("[PLYMOUTH] grub-mkconfig failed; restoring previous config and theme.")
+        restore_plymouth()
+        record_issue("Plymouth boot splash", "grub-mkconfig failed")
+        return False
 
     res = subprocess.run(
         ["sudo", "plymouth-set-default-theme", "-R", "monochrome-plasma"],
@@ -1404,6 +1699,7 @@ def install_plymouth(repo_dir: Path, backup_dir: Path, dry_run: bool, emit) -> b
     if res.returncode != 0:
         emit("[PLYMOUTH] plymouth-set-default-theme -R failed; restoring previous config and theme.")
         restore_plymouth()
+        record_issue("Plymouth theme", "plymouth-set-default-theme -R failed")
         return False
 
     emit("[PLYMOUTH] monochrome-plasma active and initramfs rebuilt.")
@@ -2017,6 +2313,42 @@ def current_activity_id() -> str:
     return ""
 
 
+def ensure_activity_id() -> str:
+    """Return the Plasma activity id, seeding a default one when none exists.
+
+    Running the installer over SSH before the first Plasma login means
+    kactivitymanagerd has not created its config yet.  Without a matching
+    activity id Plasma replaces the whole desktop containment, dropping the
+    bundled wallpaper.  Seed the default activity once so the rendered layout
+    and kactivitymanagerd agree on the same UUID.
+    """
+    activity = current_activity_id()
+    if activity:
+        return activity
+
+    activity = str(uuid.uuid4())
+    config = Path.home() / ".config/kactivitymanagerdrc"
+    try:
+        config.parent.mkdir(parents=True, exist_ok=True)
+        if config.exists():
+            content = config.read_text(encoding="utf-8")
+            lines = content.splitlines()
+            try:
+                header = lines.index("[activities]")
+            except ValueError:
+                lines.extend(["", "[activities]", f"{activity}=Default"])
+            else:
+                lines.insert(header + 1, f"{activity}=Default")
+            config.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+        else:
+            config.write_text(
+                f"[activities]\n{activity}=Default\n", encoding="utf-8"
+            )
+    except OSError:
+        return ""
+    return activity
+
+
 def _desktop_file(name: str) -> Optional[Path]:
     if not name.endswith(".desktop"):
         name += ".desktop"
@@ -2211,7 +2543,7 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
             dst,
             {
                 "__MONOCHROME_HOME__": home,
-                "__MONOCHROME_ACTIVITY__": current_activity_id(),
+                "__MONOCHROME_ACTIVITY__": ensure_activity_id(),
                 "__MONOCHROME_WALLPAPER__": WALLPAPER_NAME,
             },
         )
@@ -2219,18 +2551,56 @@ def copy_regular(src: Path, dst: Path, src_rel: str = "") -> None:
 
 
 def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
-    """Apply only the greeter theme, keeping the user's lock-screen settings.
+    """Apply the greeter theme and bundled wallpaper, preserving other settings.
 
-    kscreenlockerrc also stores the lock-screen wallpaper and timing options,
-    so replacing the whole file would reset them. This edits just
-    [Greeter] Theme and leaves every other group untouched.
+    kscreenlockerrc also stores timing options and other greeter preferences, so
+    only [Greeter] Theme/WallpaperPlugin and the org.kde.image wallpaper image
+    are updated. Everything else is left untouched.
     """
-    theme = "org.kde.plasma.desktop"
-    for line in src.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("Theme="):
-            theme = stripped.split("=", 1)[1].strip()
-            break
+    def parse_sections(text: str) -> Dict[str, Dict[str, str]]:
+        sections: Dict[str, Dict[str, str]] = {}
+        current: Optional[str] = None
+        for raw in text.splitlines():
+            stripped = raw.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                current = stripped[1:-1]
+                sections.setdefault(current, {})
+            elif (
+                current is not None
+                and stripped
+                and not stripped.startswith(("#", ";"))
+                and "=" in stripped
+            ):
+                key, value = stripped.split("=", 1)
+                sections[current][key.strip()] = value.strip()
+        return sections
+
+    src_sections = parse_sections(src.read_text(encoding="utf-8"))
+    greeter = src_sections.get("Greeter", {})
+    theme = greeter.get("Theme", "org.kde.plasma.desktop")
+    plugin = greeter.get("WallpaperPlugin", "org.kde.image")
+    home = str(Path.home())
+
+    def render(value: str) -> str:
+        return value.replace("__MONOCHROME_HOME__", home).replace(
+            "__MONOCHROME_WALLPAPER__", WALLPAPER_NAME
+        )
+
+    updates: Dict[str, Dict[str, str]] = {
+        "Greeter": {
+            "Theme": theme,
+            "WallpaperPlugin": plugin,
+        }
+    }
+    wallpaper_section = f"Greeter][Wallpaper][{plugin}][General"
+    wallpaper_src = src_sections.get(wallpaper_section)
+    if wallpaper_src:
+        wallpaper_keys = ("DynamicMode", "Image", "PreviewImage", "SlidePaths")
+        updates[wallpaper_section] = {
+            key: render(wallpaper_src[key])
+            for key in wallpaper_keys
+            if key in wallpaper_src
+        }
 
     lines: List[str] = []
     if target_exists(dst):
@@ -2240,29 +2610,65 @@ def merge_kscreenlocker_theme(src: Path, dst: Path) -> None:
             lines = []
 
     output: List[str] = []
-    in_greeter = False
-    replaced = False
-    for line in lines:
+    seen_sections = set()
+    index = 0
+    total = len(lines)
+    while index < total:
+        line = lines[index]
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
-            in_greeter = stripped == "[Greeter]"
-        if in_greeter and stripped.startswith("Theme="):
-            output.append(f"Theme={theme}")
-            replaced = True
-            continue
-        output.append(line)
-
-    if not replaced:
-        header = next(
-            (index for index, line in enumerate(output) if line.strip() == "[Greeter]"),
-            None,
-        )
-        if header is None:
-            if output and output[-1].strip():
-                output.append("")
-            output.extend(["[Greeter]", f"Theme={theme}"])
+            section = stripped[1:-1]
+            end = index + 1
+            while end < total:
+                next_line = lines[end].strip()
+                if next_line.startswith("[") and next_line.endswith("]"):
+                    break
+                end += 1
+            block = lines[index + 1 : end]
+            if section in updates:
+                seen_sections.add(section)
+                desired = updates[section]
+                found = set()
+                new_block: List[str] = []
+                for block_line in block:
+                    candidate = block_line.strip()
+                    if (
+                        candidate
+                        and not candidate.startswith(("#", ";"))
+                        and "=" in candidate
+                    ):
+                        key = candidate.split("=", 1)[0].strip()
+                        if key in desired:
+                            if key not in found:
+                                new_block.append(f"{key}={desired[key]}")
+                                found.add(key)
+                            continue
+                    new_block.append(block_line)
+                trailing: List[str] = []
+                while new_block and not new_block[-1].strip():
+                    trailing.insert(0, new_block.pop())
+                for key, value in desired.items():
+                    if key not in found:
+                        new_block.append(f"{key}={value}")
+                new_block.extend(trailing)
+                output.append(line)
+                output.extend(new_block)
+            else:
+                output.append(line)
+                output.extend(block)
+            index = end
         else:
-            output.insert(header + 1, f"Theme={theme}")
+            output.append(line)
+            index += 1
+
+    for section, values in updates.items():
+        if section in seen_sections:
+            continue
+        if output and output[-1].strip():
+            output.append("")
+        output.append(f"[{section}]")
+        for key, value in values.items():
+            output.append(f"{key}={value}")
 
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text("\n".join(output).rstrip("\n") + "\n", encoding="utf-8")
@@ -2517,6 +2923,7 @@ def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None
 
         if grp.key == "sddm" and not shutil.which("sddm"):
             print("  \033[91m[SDDM]\033[0m sddm is not installed; skipping the login theme.")
+            record_issue("SDDM theme", "sddm is not installed; skipped")
             if not dry_run:
                 failed = True
             continue
@@ -2528,6 +2935,10 @@ def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None
             )
             print(
                 "  \033[93m[WARN]\033[0m Lockscreen component requires Plasma desktop; skipping."
+            )
+            record_issue(
+                "Lockscreen",
+                "system Plasma shell directory missing; requires Plasma desktop",
             )
             if not dry_run:
                 failed = True
@@ -2607,6 +3018,8 @@ def run_cli_mode(repo_dir: Path, args: set, raw_args: Optional[List[str]] = None
                 print(f"  \033[1;37m✓\033[0m {grp.title:<34} \033[90m{grp_applied} targets applied\033[0m")
 
     print("\033[90m" + "─" * 64 + "\033[0m")
+    for line in issue_summary_lines():
+        print(f"  \033[93m{line}\033[0m" if line.startswith("  -") else f"  \033[93m{line}\033[0m")
     if dry_run:
         print(f"Simulated \033[1;37m{total_applied}\033[0m targets ({total_backed} would be backed up to {short_path(backup_dir)}).")
         print("\033[90mTip: Run ./install.sh in an interactive terminal to launch the TUI.\033[0m\n")
@@ -2772,9 +3185,13 @@ class TuiInstaller:
             "  Monochrome Plasma Lockscreen  - custom QML lockscreen + logout",
             "  Icons + GTK + Colors + Themes - icons, GTK theme, color schemes",
             "  Terminal & CLI                - Kitty, Konsole, Fish, Starship, Fastfetch, Cava",
-            "  SDDM Login Theme              - MacSDDM (needs sddm + sudo)",
-            "  GRUB Boot Theme               - MonoGrub glass theme (needs GRUB + sudo)",
+            "  SDDM Login Theme              - MacSDDM, opt-in (needs sddm + sudo)",
+            "  GRUB Boot Theme               - MonoGrub, opt-in (needs GRUB + sudo)",
+            "  Plymouth Boot Theme           - opt-in boot splash (needs plymouth + sudo)",
             "  Krohnkite Tiling              - KWin tiling script",
+            "",
+            "For the full 100% reference look, opt in to SDDM, GRUB and Plymouth;",
+            "otherwise those stay on your current/default login and boot theme.",
             "",
             "Keys:",
             "  Up/Down or j/k  - move",
@@ -3146,6 +3563,17 @@ class TuiInstaller:
                 continue
             if group.key == "sddm" and not shutil.which("sddm"):
                 self.log.append("[SDDM] sddm is not installed; skipping the login theme.")
+                record_issue("SDDM theme", "sddm is not installed; skipped")
+                if not self.dry_run:
+                    self.had_errors = True
+                self.draw()
+                continue
+            if group.key == "lockscreen" and not Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents").is_dir():
+                self.log.append("[WARN] System Plasma shell directory not found; skipping lockscreen.")
+                record_issue(
+                    "Lockscreen",
+                    "system Plasma shell directory missing; requires Plasma desktop",
+                )
                 if not self.dry_run:
                     self.had_errors = True
                 self.draw()
@@ -3243,6 +3671,8 @@ class TuiInstaller:
             self.log.append(
                 f"[COMPLETE] {self.applied} targets applied. Log out or reboot when convenient."
             )
+        for line in issue_summary_lines():
+            self.log.append(f"[ISSUES] {line.strip()}" if line.startswith("  -") else f"[ISSUES] {line}")
         self.draw()
 
         if (

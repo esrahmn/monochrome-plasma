@@ -1177,7 +1177,7 @@ Rectangle {
                 var want = passwordInput.text.length
                 var alive = 0
 
-                for (var i = 0; i < dotModel.count; i++) {
+                for (let i = 0; i < dotModel.count; i++) {
                     if (!dotModel.get(i).dying)
                         alive++
                 }
@@ -1192,7 +1192,7 @@ Rectangle {
                 }
 
                 for (
-                    var j = dotModel.count - 1;
+                    let j = dotModel.count - 1;
                     j >= 0 && alive > want;
                     j--
                 ) {
@@ -1285,7 +1285,7 @@ Rectangle {
 
                                 onTriggered: {
                                     for (
-                                        var i = dotModel.count - 1;
+                                        let i = dotModel.count - 1;
                                         i >= 0;
                                         i--
                                     ) {

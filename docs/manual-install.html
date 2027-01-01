@@ -149,6 +149,7 @@ for item in "$sys"/contents/configuration/*; do
 done
 cp -a local/share/plasma/shells/org.kde.plasma.desktop/contents/configuration/AboutPlugin.qml "$dst/contents/configuration/"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme org.kde.plasma.desktop</code></pre></div>
+          <p class="dim">The installer also points Screen Locking at the bundled wallpaper so it matches the desktop (including <code>--wallpaper-classic</code>). If applying manually, pick the same wallpaper in System Settings → Screen Locking → Appearance.</p>
         </section>
 
         <section class="doc-section" id="step-6">

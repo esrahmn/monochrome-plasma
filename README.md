@@ -65,7 +65,7 @@ All desktop widgets and overlays share native KDE Plasma 6.8 glass blur, dark tr
 ./install.sh --restore DIR # restore files from a backup directory
 ```
 
-Optional stuff (SDDM, GRUB, Plymouth, Krohnkite) stays off unless you pick it, either in the menu or with `--include-sddm`, `--include-grub`, `--include-plymouth`, `--include-krohnkite`. `--wallpaper-classic` swaps in the original PNG.
+Optional stuff (SDDM, GRUB, Plymouth, Krohnkite) stays off unless you pick it, either in the menu or with `--include-sddm`, `--include-grub`, `--include-plymouth`, `--include-krohnkite`. **For the full 100% reference look, explicitly opt in to SDDM, GRUB and Plymouth**; otherwise your current/default login screen, boot menu and boot splash stay untouched (Plasma also falls back to Breeze if the optional window decoration or Darkly theme cannot be built). `--wallpaper-classic` swaps in the original PNG.
 
 ## Other distributions
 
@@ -87,7 +87,7 @@ It fills the gaps itself: the bundled **MonoPlasma** window decoration (`src/kde
 
 `--no-theme-build` skips compiling the window decoration and Darkly if you'd rather do that by hand. Without them Plasma falls back to Breeze and keeps only the colors, icons and wallpaper.
 
-Still Arch-only for now: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) get skipped elsewhere.
+Still Arch-only for now: the GRUB step edits `/etc/grub.d` scripts, which differ per distro, and the AUR-only apps (Chrome, Spotify, VS Code, Claude Desktop) get skipped elsewhere. On systemd-boot or Limine systems the GRUB step safely skips instead of writing to `/boot`. Anything skipped or failed is listed at the end of the run, and `--no-theme-build` leaves Plasma on Breeze as expected.
 
 ### NixOS
 
