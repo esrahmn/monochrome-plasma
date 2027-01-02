@@ -484,7 +484,7 @@ PlasmoidItem {
                 // Hairline separator
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
+                    height: 1
                     color: Qt.rgba(1, 1, 1, 0.07)
                 }
             }

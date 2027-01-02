@@ -374,7 +374,7 @@ PlasmoidItem {
                     Layout.alignment: Qt.AlignVCenter
                     visible: root.cfgPillShowEq && !(root.cfgPillHoverControls && pillHover.hovered)
                     spacing: 2
-                    Layout.preferredHeight: 10
+                    height: 10
                     opacity: root.isPlaying ? 0.85 : 0.32
 
                     Repeater {

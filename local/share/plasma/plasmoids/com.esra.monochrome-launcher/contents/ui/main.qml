@@ -591,7 +591,7 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
-                        Layout.preferredHeight: 1
+                        height: 1
                         color: Qt.rgba(1, 1, 1, 0.07)
                     }
 
@@ -716,7 +716,7 @@ PlasmoidItem {
                                 Layout.bottomMargin: 5
                                 Layout.leftMargin: 8
                                 Layout.rightMargin: 8
-                                Layout.preferredHeight: 1
+                                height: 1
                                 color: Qt.rgba(1, 1, 1, 0.07)
                             }
 
@@ -747,7 +747,7 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
-                        Layout.preferredHeight: 1
+                        height: 1
                         color: Qt.rgba(1, 1, 1, 0.08)
                     }
 
