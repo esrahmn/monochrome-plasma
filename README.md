@@ -23,7 +23,7 @@
 
 | Lockscreen | Logout |
 | :---: | :---: |
-| ![Lockscreen](screenshots/lockscreen-preview.png) | ![Logout](screenshots/logout.png) |
+| ![Lockscreen](screenshots/lockscreen-preview.png) | ![Logout](screenshots/logout-new.png) |
 | **Desktop** | **Fullscreen** |
 | ![Desktop](screenshots/desktop.png) | ![Fullscreen](screenshots/fullscreenpreview.jpg) |
 
