@@ -165,7 +165,7 @@ Monochrome Plasma is built on top of these projects:
       <td><a href="https://github.com/Mortal-Jelly/DedSec_Splash">DedSec_Splash</a></td>
     </tr>
     <tr>
-      <td>MonoPlasma (WhiteSur-kde fork)</td>
+      <td>WhiteSur-kde</td>
       <td><img src="https://github.com/vinceliuice.png?size=64" width="28" height="28"> Vince Liuice</td>
       <td>GPLv3</td>
       <td><a href="https://github.com/vinceliuice/WhiteSur-kde">WhiteSur-kde</a></td>
