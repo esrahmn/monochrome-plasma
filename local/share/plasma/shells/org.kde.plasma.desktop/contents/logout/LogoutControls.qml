@@ -10,6 +10,8 @@ import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.sessions
 
+import "../lockscreen/third_party/maclock"
+
 Item {
     id: controls
     Kirigami.Theme.inherit: false
@@ -20,6 +22,8 @@ Item {
     readonly property bool showAllOptions:
     sdtype === ShutdownType.ShutdownTypeDefault
     readonly property real u: Math.max(0.75, height / 1080)
+    readonly property real clockU: Math.max(0.6, height / 1200)
+    readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
     readonly property string uiFont:
     regularFont.status === FontLoader.Ready ? regularFont.name : "Inter"
 
@@ -228,56 +232,197 @@ Item {
         }
     }
 
-    // 1. JAM & TANGGAL
+    // 1. JAM & TANGGAL — Liquid Glass clock synced with lockscreen
+    Item {
+        id: glassBackdrop
+        anchors.fill: parent
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#16181d" }
+                GradientStop { position: 0.45; color: "#0a0b0d" }
+                GradientStop { position: 1.0; color: "#121419" }
+            }
+        }
+    }
+
+    ShaderEffectSource {
+        id: glassTexture
+        sourceItem: glassBackdrop
+        hideSource: true
+        live: true
+        mipmap: true
+        visible: false
+    }
+
     Item {
         id: clockBlock
-        y: (controls.shown ? 0.085 : 0.055) * controls.height
+        y: (controls.shown ? 0.075 : 0.035) * controls.height
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.max(dateLabel.implicitWidth, timeLabel.implicitWidth)
-        height: dateLabel.implicitHeight + timeLabel.implicitHeight
-        - 16 * controls.u
+        width: Math.max(dateTxt.implicitWidth, timeItem.width)
+        height: dateTxt.implicitHeight + timeItem.y - dateTxt.height + timeItem.height
         opacity: controls.shown ? 1 : 0
 
         Behavior on y {
-            NumberAnimation { duration: 600; easing.type: Easing.OutQuint }
+            NumberAnimation { duration: 650; easing.type: Easing.OutQuint }
         }
         Behavior on opacity {
-            NumberAnimation { duration: 500 }
+            NumberAnimation { duration: 650 }
         }
 
-        Text {
-            id: dateLabel
+        MorphText {
+            id: dateTxt
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(controls.now, "dddd, MMMM d")
-            color: "#E4EAF3"
-            font.family: controls.uiFont
-            font.pixelSize: 22 * controls.u
-            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
             renderType: Text.NativeRendering
-        }
-
-        Text {
-            id: timeLabel
-            anchors.top: dateLabel.bottom
-            anchors.topMargin: -14 * controls.u
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(controls.now, "h:mm ap")
-            .replace(/\s*(am|pm)$/i, "")
-            color: "#EDF2FA"
-            font.family: Qt.fontFamilies().indexOf("Nunito") >= 0
-            ? "Nunito" : controls.uiFont
-            font.pixelSize: 158 * controls.u
-            font.weight: 680
-            font.letterSpacing: -1.5 * controls.u
-            renderType: Text.QtRendering
-
-            layer.enabled: true
+            text: Qt.formatDate(controls.now, "dddd, MMMM d")
+            color: "#E8EEF6"
+            font.family: controls.uiFont
+            font.pixelSize: 25 * controls.clockU
+            font.weight: 600
+            layer.enabled: !controls.softwareRendering
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor: "#A0000000"
-                shadowBlur: 0.75
-                shadowOpacity: 0.42
-                shadowVerticalOffset: 6 * controls.u
+                shadowColor: "#99000000"
+                shadowBlur: 0.55
+                shadowOpacity: 0.30
+                shadowVerticalOffset: 1.5
+            }
+        }
+
+        Item {
+            id: timeItem
+            anchors.top: dateTxt.bottom
+            anchors.topMargin: -14 * controls.clockU
+            anchors.horizontalCenter: parent.horizontalCenter
+            readonly property real clockPx: 176 * controls.clockU
+            readonly property real mp: Math.max(48 * controls.clockU, clockPx * 0.5)
+            width: timeTxt.implicitWidth + 40
+            height: timeTxt.implicitHeight
+
+            MorphText {
+                id: timeTxt
+                anchors.centerIn: parent
+                horizontalAlignment: Text.AlignHCenter
+                duration: 560
+                useBlur: false
+                animateWidth: false
+                stretch: false
+                scaleIn: 1.03
+                scaleOut: 0.97
+                text: Qt.formatTime(controls.now, "h:mm ap").replace(/\s*(am|pm)$/i, "")
+                color: "white"
+                font.family: Qt.fontFamilies().indexOf("Nunito") >= 0 ? "Nunito" : controls.uiFont
+                font.pixelSize: timeItem.clockPx
+                font.weight: 680
+                font.letterSpacing: -1.5 * controls.clockU
+                renderType: Text.QtRendering
+                visible: false
+            }
+
+            ShaderEffectSource {
+                id: timeMaskRaw
+                sourceItem: timeTxt
+                hideSource: true
+                visible: false
+                smooth: true
+                sourceRect: Qt.rect(
+                    -timeItem.mp,
+                    -timeItem.mp,
+                    timeTxt.width + 2 * timeItem.mp,
+                    timeTxt.height + 2 * timeItem.mp
+                )
+            }
+
+            MultiEffect {
+                id: timeMaskFx
+                width: timeMaskRaw.sourceRect.width
+                height: timeMaskRaw.sourceRect.height
+                source: timeMaskRaw
+                blurEnabled: true
+                blurMax: 48
+                blur: timeTxt.morphBlur
+                autoPaddingEnabled: false
+                visible: false
+            }
+
+            ShaderEffectSource {
+                id: timeMask
+                sourceItem: timeMaskFx
+                visible: false
+                smooth: true
+            }
+
+            MultiEffect {
+                id: timeHeightFx
+                width: timeMaskFx.width
+                height: timeMaskFx.height
+                source: timeMask
+                blurEnabled: true
+                blurMax: 16
+                blur: Math.max(0.12, Math.min(0.6, timeItem.clockPx * 0.04 / 16))
+                autoPaddingEnabled: false
+                visible: false
+            }
+
+            ShaderEffectSource {
+                id: timeHeight
+                sourceItem: timeHeightFx
+                visible: false
+                smooth: true
+            }
+
+            MultiEffect {
+                x: timeTxt.x - timeItem.mp
+                y: timeTxt.y - timeItem.mp + 8 * controls.clockU
+                width: timeMaskFx.width
+                height: timeMaskFx.height
+                source: timeMask
+                blurEnabled: true
+                blurMax: 64
+                blur: 1.0
+                colorization: 1.0
+                colorizationColor: "black"
+                brightness: -1.0
+                opacity: 0.22
+            }
+
+            ShaderEffect {
+                id: timeGlass
+                visible: !controls.softwareRendering
+                x: timeTxt.x - timeItem.mp
+                y: timeTxt.y - timeItem.mp
+                width: timeMaskFx.width
+                height: timeMaskFx.height
+                fragmentShader: Qt.resolvedUrl("../lockscreen/third_party/maclock/glasstext.frag.qsb")
+                readonly property point fp: timeGlass.mapToItem(controls, 0, 0)
+                property variant src: glassTexture
+                property variant mask: timeMask
+                property variant hmap: timeHeight
+                property vector2d itemSize: Qt.vector2d(width, height)
+                property vector2d srcSize: Qt.vector2d(controls.width, controls.height)
+                property vector2d srcOffset: Qt.vector2d(fp.x, fp.y)
+                property real mode: 1.0
+                property real intensity: 0.34
+                property real refract: 13 * controls.clockU
+                property real bevel: 4.5
+                property color tint: Qt.color("#C8D4E3")
+                property vector2d lightDir: Qt.vector2d(-0.6, -0.8)
+            }
+
+            Text {
+                visible: controls.softwareRendering
+                z: 3
+                anchors.fill: timeTxt
+                text: timeTxt.text
+                font: timeTxt.font
+                color: "#FFFFFF"
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                renderType: Text.NativeRendering
+                style: Text.Outline
+                styleColor: "#55000000"
             }
         }
     }
