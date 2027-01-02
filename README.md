@@ -39,10 +39,7 @@ You need `sudo`, `git`, and internet. The installer detects your distro from `/e
 
 Log out or reboot after installing so Plasma saves the new layout.
 
-For the full feature tour, screenshots, and manual path:
-[Website](https://esrahmn.github.io/monochrome-plasma/) ·
-[Manual installation](https://esrahmn.github.io/monochrome-plasma/manual-install.html) ·
-[NixOS guide](https://esrahmn.github.io/monochrome-plasma/nix.html)
+Full feature tour and screenshots: [Website](https://esrahmn.github.io/monochrome-plasma/).
 
 ## What you get
 
@@ -51,8 +48,6 @@ For the full feature tour, screenshots, and manual path:
 - **Desktop screens**: MonoPlasma lockscreen and logout screen.
 - **Window decoration and widget style**: native MonoPlasma KDecoration plugin and Darkly widget style, built locally when needed.
 - **Opt-in boot extras**: MacSDDM login theme, MonoGRUB boot theme, Plymouth splash, and Krohnkite tiling.
-
-Details and screenshots for every component are on the [website](https://esrahmn.github.io/monochrome-plasma/).
 
 ## Installer keys
 
